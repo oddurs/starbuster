@@ -1,0 +1,29 @@
+{
+  "screen": [
+    {
+      "fitted": 3,
+      "skipped": 98,
+      "passed": 38,
+      "failed": 3
+    },
+    {
+      "fitted": 3,
+      "skipped": 98,
+      "passed": 38,
+      "failed": 3
+    },
+    {
+      "fitted": 0,
+      "skipped": 101,
+      "passed": 38,
+      "failed": 0
+    }
+  ],
+  "eclipse": {
+    "scored": 5,
+    "excluded": 128,
+    "error": 1,
+    "cached": 131
+  },
+  "eclipse_outcomes_unchanged": true
+}

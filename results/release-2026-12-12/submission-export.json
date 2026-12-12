@@ -1,0 +1,15 @@
+{
+  "out_dir": "submission",
+  "n_total_vetted": 38,
+  "n_publishable": 12,
+  "n_excluded": 26,
+  "files": {
+    "manuscript": "submission/manuscript_rnaas.tex",
+    "bibtex": "submission/references.bib",
+    "ecsv": "submission/catalog_publishable.ecsv",
+    "votable": "submission/catalog_publishable.vot",
+    "excluded": "submission/excluded_systems.json",
+    "zenodo": "submission/.zenodo.json",
+    "checksums": "submission/SHA256SUMS.txt"
+  }
+}

@@ -1,0 +1,737 @@
+{
+  "scope": "Observation-selection correction only. Fixed fit jitter and local posterior. No refit or new discovery.",
+  "sample": "All passing astrometric and joint fits in the release snapshot. Only changed masks trigger posterior replay.",
+  "hashes": "SHA-256 of numeric solver input rows with string transit IDs. Input order canonical, retained order as sampled.",
+  "settings": {
+    "seed": 0,
+    "n_samples": 4000,
+    "n_walkers": 32,
+    "n_steps": 300,
+    "burn": 100,
+    "max_period": 20000.0,
+    "clip_sigma": 3.0,
+    "transit_clip_sigma": 3.0,
+    "rv_clip_sigma": 4.0
+  },
+  "n_sources": 38,
+  "changed": 2,
+  "records": [
+    {
+      "source_id": "106051542927008128",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "15559a63ea515b6fd7081b66fc68a8ab42fed15616534709add4133808bac829",
+        "exact_sha256": "4169229d7c86d63be8cf2770305059aa6640caef6bd61c8341d84bae355474e4",
+        "legacy_sha256": "4169229d7c86d63be8cf2770305059aa6640caef6bd61c8341d84bae355474e4",
+        "exact_rows": 471,
+        "legacy_rows": 471,
+        "exact_transits": 60,
+        "legacy_transits": 60
+      },
+      "rv": {
+        "input_sha256": "229c32ce60f722f70ab600869e1bb4df477c6711a4c8d723badc2b16c982faff",
+        "exact_sha256": "ab83d03a921bd4ccc663773e9ceab709e0d50ce5ffda307a80c1b623ccb0deff",
+        "legacy_sha256": "ab83d03a921bd4ccc663773e9ceab709e0d50ce5ffda307a80c1b623ccb0deff",
+        "exact_rows": 35,
+        "legacy_rows": 35,
+        "exact_transits": 35,
+        "legacy_transits": 35
+      }
+    },
+    {
+      "source_id": "180245178822473344",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "c044c98da97600e1e25334e025c44253d2812f01bca90d148b88abd221ae727f",
+        "exact_sha256": "30213b794dfb191731b0288675c29245d964773746cdf3e224d02a99325d3939",
+        "legacy_sha256": "30213b794dfb191731b0288675c29245d964773746cdf3e224d02a99325d3939",
+        "exact_rows": 622,
+        "legacy_rows": 622,
+        "exact_transits": 71,
+        "legacy_transits": 71
+      }
+    },
+    {
+      "source_id": "236674348946904192",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "830a3c5521a01ff70cef09ffb17d1b14f9f2abdd8ff48b0bec8327fe90b59f99",
+        "exact_sha256": "21fbe366e76662d739128e46e62d373e431301cd2872ce81114f945aca13aa22",
+        "legacy_sha256": "21fbe366e76662d739128e46e62d373e431301cd2872ce81114f945aca13aa22",
+        "exact_rows": 667,
+        "legacy_rows": 667,
+        "exact_transits": 78,
+        "legacy_transits": 78
+      }
+    },
+    {
+      "source_id": "620063608185118464",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "eb458fc758ae7aa3f490a0fb5b86200d573e2bfa2b1f18657550fe167f6a31b7",
+        "exact_sha256": "81e9c9aca1b1e27f5cd8842d89d71ee379ab605a888e8377a0ede21856858c98",
+        "legacy_sha256": "81e9c9aca1b1e27f5cd8842d89d71ee379ab605a888e8377a0ede21856858c98",
+        "exact_rows": 431,
+        "legacy_rows": 431,
+        "exact_transits": 49,
+        "legacy_transits": 49
+      }
+    },
+    {
+      "source_id": "843829411442724864",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "7f36f63ded2adbd29921403b3d510e8776e46843201f6d70a5fca2d041cc5b1c",
+        "exact_sha256": "23cacc322fb6d4cdf72b284241cba67a28b4d3b3b143e4e165c9d76fa0b99bea",
+        "legacy_sha256": "23cacc322fb6d4cdf72b284241cba67a28b4d3b3b143e4e165c9d76fa0b99bea",
+        "exact_rows": 1333,
+        "legacy_rows": 1333,
+        "exact_transits": 154,
+        "legacy_transits": 154
+      },
+      "rv": {
+        "input_sha256": "112380b9ac7ad3f877291c2972ecc3c130ae5395453a9772bf7b072bf9962936",
+        "exact_sha256": "b6b26a98eb66a76fb379a2b311e4bb9c566426b363bf14080338f91d2534cb14",
+        "legacy_sha256": "b6b26a98eb66a76fb379a2b311e4bb9c566426b363bf14080338f91d2534cb14",
+        "exact_rows": 64,
+        "legacy_rows": 64,
+        "exact_transits": 64,
+        "legacy_transits": 64
+      }
+    },
+    {
+      "source_id": "1092115045554263296",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "ee2b3263076c0d14f64a7c8c671f8733a76c9cfc1246a5a78d9bc0dde144483e",
+        "exact_sha256": "b9c1a01ac73a8b134ced1434e6960aee1e92664993f09ad29c291b001890266b",
+        "legacy_sha256": "b9c1a01ac73a8b134ced1434e6960aee1e92664993f09ad29c291b001890266b",
+        "exact_rows": 1519,
+        "legacy_rows": 1519,
+        "exact_transits": 176,
+        "legacy_transits": 176
+      }
+    },
+    {
+      "source_id": "1293857493467063168",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "41b9a28822251244d4217ef85b98d81d8e866c78b65eb0dc7c80b5b6c3acf23b",
+        "exact_sha256": "dfef7df65a1d60f67645edb91468af13714c84d92ee3f8aad572426d0157e203",
+        "legacy_sha256": "dfef7df65a1d60f67645edb91468af13714c84d92ee3f8aad572426d0157e203",
+        "exact_rows": 973,
+        "legacy_rows": 973,
+        "exact_transits": 112,
+        "legacy_transits": 112
+      }
+    },
+    {
+      "source_id": "1409536042377187072",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "3ef3531a03e11c27998178e99909902bcf933c1cce3f0f6db363a1ae509f3233",
+        "exact_sha256": "63b8c9f2b14b4d0f6808537b1e56147953115186364468b50d364d42ad18ad8e",
+        "legacy_sha256": "63b8c9f2b14b4d0f6808537b1e56147953115186364468b50d364d42ad18ad8e",
+        "exact_rows": 638,
+        "legacy_rows": 638,
+        "exact_transits": 74,
+        "legacy_transits": 74
+      },
+      "rv": {
+        "input_sha256": "3f34647efa402603a50ae23adb700c6d5f3332f1265d10114fcda21f1ce6276f",
+        "exact_sha256": "51df07282114134eea46ad1d460566dcc96df2a3b6a7329399e9e1523a2a761e",
+        "legacy_sha256": "51df07282114134eea46ad1d460566dcc96df2a3b6a7329399e9e1523a2a761e",
+        "exact_rows": 32,
+        "legacy_rows": 32,
+        "exact_transits": 32,
+        "legacy_transits": 32
+      }
+    },
+    {
+      "source_id": "1422607311486149760",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "c453de3b9431a50e0bcb6485a5952e1ba529f216294a058ac0a2413c43a97336",
+        "exact_sha256": "50ff5a10ba215df5212b83770595f1f0e7540f2a31559674c20ed023203d93e9",
+        "legacy_sha256": "50ff5a10ba215df5212b83770595f1f0e7540f2a31559674c20ed023203d93e9",
+        "exact_rows": 672,
+        "legacy_rows": 672,
+        "exact_transits": 77,
+        "legacy_transits": 77
+      }
+    },
+    {
+      "source_id": "1741667001544338176",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "1e9286f9e23a30cef689dd0444a733f1b5decc1969b205299eb472ef6ed79098",
+        "exact_sha256": "74eb37f983ffbbc7e9925461bf7ff0c4ca55994df7c8287b6a944a7409a7b117",
+        "legacy_sha256": "74eb37f983ffbbc7e9925461bf7ff0c4ca55994df7c8287b6a944a7409a7b117",
+        "exact_rows": 523,
+        "legacy_rows": 523,
+        "exact_transits": 61,
+        "legacy_transits": 61
+      }
+    },
+    {
+      "source_id": "1864682733293254016",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "f1335b71eca79c2c6f23745e5450cc6c1b43fa9c8f2732394a9f6ca222e34f67",
+        "exact_sha256": "79bdbdd8fbc0520e3e406bdc394db83986eaf201a49301cbebb3ca7733988aa9",
+        "legacy_sha256": "79bdbdd8fbc0520e3e406bdc394db83986eaf201a49301cbebb3ca7733988aa9",
+        "exact_rows": 1448,
+        "legacy_rows": 1448,
+        "exact_transits": 165,
+        "legacy_transits": 165
+      }
+    },
+    {
+      "source_id": "1906892022602372480",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "61ea59d2274a79b91bed2a13ed5efbaa84d5b109c20f6cb860b8dae85247bf2c",
+        "exact_sha256": "26b6bbae47cd3cc54b7e2b9cddcd83a7980dc00a841d7e69896074b174dba362",
+        "legacy_sha256": "26b6bbae47cd3cc54b7e2b9cddcd83a7980dc00a841d7e69896074b174dba362",
+        "exact_rows": 1298,
+        "legacy_rows": 1298,
+        "exact_transits": 153,
+        "legacy_transits": 153
+      }
+    },
+    {
+      "source_id": "1949386600828819968",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "074586e6d72f336f1adf5c30ea0eb84be284e7be72ccadf280f65c5c4984ca91",
+        "exact_sha256": "d26d68055f1896b0037c4b0c4601fd74165fafad6e18771e60dddde0cff42960",
+        "legacy_sha256": "d26d68055f1896b0037c4b0c4601fd74165fafad6e18771e60dddde0cff42960",
+        "exact_rows": 1315,
+        "legacy_rows": 1315,
+        "exact_transits": 151,
+        "legacy_transits": 151
+      }
+    },
+    {
+      "source_id": "1977099276019785984",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "32bb3f386ea76474f770447e259cbfb4c72582e6b493d9a4a53b7347a3988df5",
+        "exact_sha256": "34a7c7d5f3bf731eff672bb63ddef6fa7e12057fda7b257d7222cbe9586d62ed",
+        "legacy_sha256": "34a7c7d5f3bf731eff672bb63ddef6fa7e12057fda7b257d7222cbe9586d62ed",
+        "exact_rows": 869,
+        "legacy_rows": 869,
+        "exact_transits": 100,
+        "legacy_transits": 100
+      }
+    },
+    {
+      "source_id": "2085303692775557120",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "0d2145299c200343f2da7cab1354d67465611c1f7eb53d6bc9717a936330ee79",
+        "exact_sha256": "664aaee2eda3b755cf1379ba566f58ca01aff932265860eb9f415b911c67246b",
+        "legacy_sha256": "664aaee2eda3b755cf1379ba566f58ca01aff932265860eb9f415b911c67246b",
+        "exact_rows": 831,
+        "legacy_rows": 831,
+        "exact_transits": 95,
+        "legacy_transits": 95
+      }
+    },
+    {
+      "source_id": "2106240558825758336",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "f6c889ef538602b5cdef12275ae8e5d8994f573d5152e28144c15985240daba9",
+        "exact_sha256": "5016acdb385e2a76f208a9e1a1cefa962721d59ec90cd70b4e16a45ea3b20dc5",
+        "legacy_sha256": "5016acdb385e2a76f208a9e1a1cefa962721d59ec90cd70b4e16a45ea3b20dc5",
+        "exact_rows": 731,
+        "legacy_rows": 731,
+        "exact_transits": 84,
+        "legacy_transits": 84
+      }
+    },
+    {
+      "source_id": "2106590508461039232",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "4c2b714ebc24f8553ce28652f0af505351a6de0ae7d0fcc2bb3a683753c5a8ac",
+        "exact_sha256": "4c9eca056f6a5e4e171fdab2281f8348bdff5d70b75395ad21e2eb0d6fecfb6d",
+        "legacy_sha256": "4c9eca056f6a5e4e171fdab2281f8348bdff5d70b75395ad21e2eb0d6fecfb6d",
+        "exact_rows": 797,
+        "legacy_rows": 797,
+        "exact_transits": 92,
+        "legacy_transits": 92
+      }
+    },
+    {
+      "source_id": "2259369440143024128",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "bda99a3ef50d2c1280bbc73ea6d84a904d3ac05ed706e22891fd57e2963b6209",
+        "exact_sha256": "81e0d7d04e574a663552223e79b5521bf5ac9e2686d7ab3c83e781aa193af000",
+        "legacy_sha256": "81e0d7d04e574a663552223e79b5521bf5ac9e2686d7ab3c83e781aa193af000",
+        "exact_rows": 634,
+        "legacy_rows": 634,
+        "exact_transits": 74,
+        "legacy_transits": 74
+      }
+    },
+    {
+      "source_id": "2282249624284239232",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "2585a03deddade47e5d775e1e47652b208011a589dc6a263905df8b4efe38ad6",
+        "exact_sha256": "05759f85a7225f8564cda450c019bda46549702127e322f6bfad160e0fef5888",
+        "legacy_sha256": "05759f85a7225f8564cda450c019bda46549702127e322f6bfad160e0fef5888",
+        "exact_rows": 698,
+        "legacy_rows": 698,
+        "exact_transits": 79,
+        "legacy_transits": 79
+      }
+    },
+    {
+      "source_id": "2633584305645296768",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "49cdd66014324eccc7c7b0c4b8f22bc020341f57582f0187738f171269c9cbb2",
+        "exact_sha256": "0ce91bce3b860a62641cb558d97720fae623c037b8a9c2857b047fba56928b73",
+        "legacy_sha256": "0ce91bce3b860a62641cb558d97720fae623c037b8a9c2857b047fba56928b73",
+        "exact_rows": 571,
+        "legacy_rows": 571,
+        "exact_transits": 78,
+        "legacy_transits": 78
+      }
+    },
+    {
+      "source_id": "2919620228391326464",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "2f6dbde9bcbd760d22586e135d15cd230422547639d29fe199c00c65b3540e80",
+        "exact_sha256": "4529f452cc361e8ad77b024d778be4b408b579a0faf7b71ac0c0c084e182fa3f",
+        "legacy_sha256": "4529f452cc361e8ad77b024d778be4b408b579a0faf7b71ac0c0c084e182fa3f",
+        "exact_rows": 910,
+        "legacy_rows": 910,
+        "exact_transits": 104,
+        "legacy_transits": 104
+      },
+      "rv": {
+        "input_sha256": "31ad8f47ffeec866ec2fe32d93cacec838cb543fd873cbb0a2db3e2b2d1954c3",
+        "exact_sha256": "70dc078cb908de07d571ead9f82fbb16eb243dc35d2fc34c83ac9de4f84adc37",
+        "legacy_sha256": "70dc078cb908de07d571ead9f82fbb16eb243dc35d2fc34c83ac9de4f84adc37",
+        "exact_rows": 62,
+        "legacy_rows": 62,
+        "exact_transits": 62,
+        "legacy_transits": 62
+      }
+    },
+    {
+      "source_id": "2923950964174723584",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "67a0e2bef9f9e1a031b83c000859eede2183180fd7df28df8887c1456b6a1d65",
+        "exact_sha256": "35fb05d5dc444108513e05bd68ba3929e973bb118f6160046768b0e0c820c885",
+        "legacy_sha256": "35fb05d5dc444108513e05bd68ba3929e973bb118f6160046768b0e0c820c885",
+        "exact_rows": 1526,
+        "legacy_rows": 1526,
+        "exact_transits": 180,
+        "legacy_transits": 180
+      }
+    },
+    {
+      "source_id": "3316078695157768448",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "37b22ec4514f04221780016e6e975b164100ab9b0aa5643a79e91aa72d0056b2",
+        "exact_sha256": "6278d2cbd35caf2d1ce93ef46cf4ee4687f9a476c0319b19c8c52ce60757f000",
+        "legacy_sha256": "6278d2cbd35caf2d1ce93ef46cf4ee4687f9a476c0319b19c8c52ce60757f000",
+        "exact_rows": 399,
+        "legacy_rows": 399,
+        "exact_transits": 53,
+        "legacy_transits": 53
+      }
+    },
+    {
+      "source_id": "3552871134222794880",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "e603b32089bc6575d2ca5a761356d7f248868f1f27198133637825fdf4c92733",
+        "exact_sha256": "b8d89139f888e91fd1ae700de1945892ec5bf0f32c8dd031e2df4a95209be502",
+        "legacy_sha256": "b8d89139f888e91fd1ae700de1945892ec5bf0f32c8dd031e2df4a95209be502",
+        "exact_rows": 1020,
+        "legacy_rows": 1020,
+        "exact_transits": 117,
+        "legacy_transits": 117
+      }
+    },
+    {
+      "source_id": "4003416983143535104",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "791865023c47100a3b5da80350b08ca77b132a0d7f614a37e573426e65e9dcf7",
+        "exact_sha256": "231fa590f767dd74b01d7057f4f476d92e8c53b9cd792851bd4ef57d0fe1c152",
+        "legacy_sha256": "231fa590f767dd74b01d7057f4f476d92e8c53b9cd792851bd4ef57d0fe1c152",
+        "exact_rows": 347,
+        "legacy_rows": 347,
+        "exact_transits": 41,
+        "legacy_transits": 41
+      },
+      "rv": {
+        "input_sha256": "8895da0d99c71cec5610c9dfca2449dbf3aa1e5be981d3bb14be5bbaaa9c3e19",
+        "exact_sha256": "cabad2b3c167b2e1248e32b09ceccf388050990cdd54c5596af202ef7118207e",
+        "legacy_sha256": "cabad2b3c167b2e1248e32b09ceccf388050990cdd54c5596af202ef7118207e",
+        "exact_rows": 28,
+        "legacy_rows": 28,
+        "exact_transits": 28,
+        "legacy_transits": 28
+      }
+    },
+    {
+      "source_id": "4009121799224513280",
+      "mode": "joint",
+      "changed": true,
+      "astrometry": {
+        "input_sha256": "8fdc9afc16f12cc8f01ce160332eb104aa3488447c09388675c38995fd5e8379",
+        "exact_sha256": "2003e74744f600318c85a0a47c165cc642fa18355c200ffbbec4e3355e57908e",
+        "legacy_sha256": "d1e21b797a9d0df118a6c966394ab7df666621da2bfabd25784af8e3e94a4af3",
+        "exact_rows": 459,
+        "legacy_rows": 450,
+        "exact_transits": 54,
+        "legacy_transits": 53,
+        "legacy_only_ids": [],
+        "exact_only_ids": [
+          "52891311467196728"
+        ]
+      },
+      "rv": {
+        "input_sha256": "f231c2f1b57513116d789ee8fae248f0137ac03d96600231383d23b63f49c01e",
+        "exact_sha256": "3c0a03b36807a4e0ba70f53a18f7866d5bdf42b815a742290f9a69078bd79b4c",
+        "legacy_sha256": "3c0a03b36807a4e0ba70f53a18f7866d5bdf42b815a742290f9a69078bd79b4c",
+        "exact_rows": 22,
+        "legacy_rows": 22,
+        "exact_transits": 22,
+        "legacy_transits": 22
+      },
+      "legacy": {
+        "method": "goodman_weare_mcmc",
+        "ess": 75.43155769819562,
+        "draws": 6400,
+        "period_days": {
+          "p16": 2944.5337384890377,
+          "p50": 3260.237763184244,
+          "p84": 3526.66295936603,
+          "plus": 266.42519618178585,
+          "minus": 315.7040246952065
+        },
+        "mask": "legacy residual reconstruction, exact fit membership unverified"
+      },
+      "exact": {
+        "method": "goodman_weare_mcmc",
+        "ess": 78.73269866202767,
+        "draws": 6400,
+        "period_days": {
+          "p16": 2996.739192227044,
+          "p50": 3271.489998803076,
+          "p84": 3572.8801884766203,
+          "plus": 301.3901896735442,
+          "minus": 274.7508065760321
+        },
+        "mask": "exact retained fit observations"
+      }
+    },
+    {
+      "source_id": "4478420918484111360",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "c906589d34b661bd43669f811b2d6c353091899f1c400bbfb023e87856d7c296",
+        "exact_sha256": "d6a7ccf0196faa2af66f8e48d8a4121eb4d5d20ef5311c7b7541c24fbfb273fb",
+        "legacy_sha256": "d6a7ccf0196faa2af66f8e48d8a4121eb4d5d20ef5311c7b7541c24fbfb273fb",
+        "exact_rows": 579,
+        "legacy_rows": 579,
+        "exact_transits": 85,
+        "legacy_transits": 85
+      }
+    },
+    {
+      "source_id": "4520630207806279168",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "1b7fea978a281bd577fdf6cae08019c1cc65378905409d51847e53f4996887d0",
+        "exact_sha256": "cfcc47f911e8b2463eaadc52fb3d26a1f9249a0f80569847e839b49edda8ff4d",
+        "legacy_sha256": "cfcc47f911e8b2463eaadc52fb3d26a1f9249a0f80569847e839b49edda8ff4d",
+        "exact_rows": 1309,
+        "legacy_rows": 1309,
+        "exact_transits": 151,
+        "legacy_transits": 151
+      },
+      "rv": {
+        "input_sha256": "157eb29909cc249d74241689cefaa0f0880869bfdd244b0a26e2029cf02b955c",
+        "exact_sha256": "932ae0e84ff21efcd885f29c00edf730e6801a39a8d51490c2008d4a30604c75",
+        "legacy_sha256": "932ae0e84ff21efcd885f29c00edf730e6801a39a8d51490c2008d4a30604c75",
+        "exact_rows": 80,
+        "legacy_rows": 80,
+        "exact_transits": 80,
+        "legacy_transits": 80
+      }
+    },
+    {
+      "source_id": "4806196806567227008",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "66f9b4b8976face8765be553d1beb7bcdc9fdef06be31011cd5716d4445ecf6a",
+        "exact_sha256": "645915f1f03deca98c78c08a67e9a515bd232cfd03821b6f6abe1116d89b36eb",
+        "legacy_sha256": "645915f1f03deca98c78c08a67e9a515bd232cfd03821b6f6abe1116d89b36eb",
+        "exact_rows": 592,
+        "legacy_rows": 592,
+        "exact_transits": 68,
+        "legacy_transits": 68
+      },
+      "rv": {
+        "input_sha256": "71641605e2ac810ce031274c840703d5f76d451114ed02baa99271e9a5eb5edb",
+        "exact_sha256": "a7001ef07401ec7f3f4a9ce556ebbb916ff9769f74dfd1358d682b7b5a382bb6",
+        "legacy_sha256": "a7001ef07401ec7f3f4a9ce556ebbb916ff9769f74dfd1358d682b7b5a382bb6",
+        "exact_rows": 40,
+        "legacy_rows": 40,
+        "exact_transits": 40,
+        "legacy_transits": 40
+      }
+    },
+    {
+      "source_id": "4883510895115548928",
+      "mode": "astro",
+      "changed": true,
+      "astrometry": {
+        "input_sha256": "4a89b12a38b441057dba48036d55bd0c6dae56e97b2366a4df8a44738ee7e454",
+        "exact_sha256": "df32e3b8069d945b8e67be0bfb820524e36b4dafb2a7599c4546dc5afc783c70",
+        "legacy_sha256": "5db1c53c7d0cc23bd9eb4fe103021857f954257c24b1faa0b0ade37ee05d9a11",
+        "exact_rows": 789,
+        "legacy_rows": 575,
+        "exact_transits": 89,
+        "legacy_transits": 65,
+        "legacy_only_ids": [
+          "52927706209100956"
+        ],
+        "exact_only_ids": [
+          "100155690296190552",
+          "100165431083811173",
+          "108046186436667059",
+          "109110632571532534",
+          "111550063470065034",
+          "112107369138017548",
+          "121867549305922052",
+          "122403060177052976",
+          "24242586696562107",
+          "27986085682091198",
+          "27990177978962916",
+          "28898604323858098",
+          "28902696608121067",
+          "56763741150540322",
+          "61089417796915704",
+          "64517278600405784",
+          "66175420715775112",
+          "69811156176347986",
+          "70461136351277776",
+          "70465228660056223",
+          "73862576791803685",
+          "76030879652156551",
+          "79288473728857417",
+          "79292566015632065",
+          "82052525145617022"
+        ]
+      },
+      "legacy": {
+        "method": "marginalized_student_t_is",
+        "ess": 829.2294891143608,
+        "draws": 4000,
+        "period_days": {
+          "p16": 1701.422747493801,
+          "p50": 1725.5265795997539,
+          "p84": 1755.4927056418246,
+          "plus": 29.966126042070755,
+          "minus": 24.10383210595296
+        },
+        "mask": "legacy residual reconstruction, exact fit membership unverified"
+      },
+      "exact": {
+        "method": "marginalized_student_t_is",
+        "ess": 3529.126537821352,
+        "draws": 4000,
+        "period_days": {
+          "p16": 1754.0445827991778,
+          "p50": 1778.2614879077857,
+          "p84": 1804.4028978405415,
+          "plus": 26.141409932755778,
+          "minus": 24.21690510860799
+        },
+        "mask": "exact retained fit observations"
+      }
+    },
+    {
+      "source_id": "4911326821311168768",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "5a322ada1cb2c007f35a7030e5d8b808ddc28de8ea530ecb836c86b9c65a10e3",
+        "exact_sha256": "7d26dc80b0e1b32f2142eac7c7869f148cc174c3d7fdce8776b4096de74cdeaf",
+        "legacy_sha256": "7d26dc80b0e1b32f2142eac7c7869f148cc174c3d7fdce8776b4096de74cdeaf",
+        "exact_rows": 764,
+        "legacy_rows": 764,
+        "exact_transits": 89,
+        "legacy_transits": 89
+      },
+      "rv": {
+        "input_sha256": "2b69108eae88b344bdeb879f2c76af0e6c6cea9c9a4055a871d5378c9d6a04e8",
+        "exact_sha256": "e089846b7ac4c527c529b54408e04070d951d16609e6aefd89e90b50992f130f",
+        "legacy_sha256": "e089846b7ac4c527c529b54408e04070d951d16609e6aefd89e90b50992f130f",
+        "exact_rows": 35,
+        "legacy_rows": 35,
+        "exact_transits": 35,
+        "legacy_transits": 35
+      }
+    },
+    {
+      "source_id": "5033362304072191872",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "35d9cdc5b99000f26932740926b8c6df830b99cd16c9ecc3ae613bc92dadda2b",
+        "exact_sha256": "ddfe5378addd41244f2b4c394f960b5b3d7cdd189288640fc52049e0d05b4628",
+        "legacy_sha256": "ddfe5378addd41244f2b4c394f960b5b3d7cdd189288640fc52049e0d05b4628",
+        "exact_rows": 820,
+        "legacy_rows": 820,
+        "exact_transits": 94,
+        "legacy_transits": 94
+      }
+    },
+    {
+      "source_id": "5257513176953227648",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "175889e63171f4d5179c0ef571ebf5aacfb41d8d2f20f44e6f691645fee424ee",
+        "exact_sha256": "9b34d8ab45430db132dffe6eb8001653591e444a7d66e17bfa084a31d7971b95",
+        "legacy_sha256": "9b34d8ab45430db132dffe6eb8001653591e444a7d66e17bfa084a31d7971b95",
+        "exact_rows": 598,
+        "legacy_rows": 598,
+        "exact_transits": 81,
+        "legacy_transits": 81
+      }
+    },
+    {
+      "source_id": "5308601194447335296",
+      "mode": "astro",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "0a8d81544ad8d629162daaccb331cd4695a3f81f0c769362746ac35488449c42",
+        "exact_sha256": "954795273592ee8cd11df7a87f1d46ac38e576cdbb38ffb73c010e009b8619a9",
+        "legacy_sha256": "954795273592ee8cd11df7a87f1d46ac38e576cdbb38ffb73c010e009b8619a9",
+        "exact_rows": 775,
+        "legacy_rows": 775,
+        "exact_transits": 90,
+        "legacy_transits": 90
+      }
+    },
+    {
+      "source_id": "5406865785567348480",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "4a15817c450fc30951e56410f2670278a008b14740d0949d9ee8dd52b9675217",
+        "exact_sha256": "dbe63c50f314c3e3bfb47ecd3b8a69c2a92fd0deca0fbce59b446e14fce48d89",
+        "legacy_sha256": "dbe63c50f314c3e3bfb47ecd3b8a69c2a92fd0deca0fbce59b446e14fce48d89",
+        "exact_rows": 807,
+        "legacy_rows": 807,
+        "exact_transits": 92,
+        "legacy_transits": 92
+      },
+      "rv": {
+        "input_sha256": "bf5f1f9029f6b17b96d3a2eeed38d0a26b4b566e820618b8789f324b10770184",
+        "exact_sha256": "cc30b6e754ec7646e780c0cfab2950b9afb3c37ee13b37ffd46ca9508193287a",
+        "legacy_sha256": "cc30b6e754ec7646e780c0cfab2950b9afb3c37ee13b37ffd46ca9508193287a",
+        "exact_rows": 30,
+        "legacy_rows": 30,
+        "exact_transits": 30,
+        "legacy_transits": 30
+      }
+    },
+    {
+      "source_id": "5409048316153889792",
+      "mode": "joint",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "cd84970fd1cffb33edd55e68ab87041c81f30885c446c23c09610b1bf72c1fca",
+        "exact_sha256": "807b83a3b14a2413892d84b044a27c579fec1caaa7e1343e802f43a2698c3156",
+        "legacy_sha256": "807b83a3b14a2413892d84b044a27c579fec1caaa7e1343e802f43a2698c3156",
+        "exact_rows": 789,
+        "legacy_rows": 789,
+        "exact_transits": 91,
+        "legacy_transits": 91
+      },
+      "rv": {
+        "input_sha256": "37b4ebbd1ef51734ca67d2ce5659042f8ca11efd2f93b566db3049841d35349d",
+        "exact_sha256": "3c957839491c71a35a1efe2048b3edd79a0395a61b4dcacb77f45284edea1688",
+        "legacy_sha256": "3c957839491c71a35a1efe2048b3edd79a0395a61b4dcacb77f45284edea1688",
+        "exact_rows": 27,
+        "legacy_rows": 27,
+        "exact_transits": 27,
+        "legacy_transits": 27
+      }
+    },
+    {
+      "source_id": "5518145394599285248",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "8997491ab7a743e85b5fd12acd52dd72249b30d8c42787c63f2542b6addda8b1",
+        "exact_sha256": "ebf446358959a3b97ccad3f4ad9555677fbc745a8c46aad9b7e1de31e7297021",
+        "legacy_sha256": "ebf446358959a3b97ccad3f4ad9555677fbc745a8c46aad9b7e1de31e7297021",
+        "exact_rows": 704,
+        "legacy_rows": 704,
+        "exact_transits": 81,
+        "legacy_transits": 81
+      }
+    },
+    {
+      "source_id": "6569742852554137088",
+      "mode": "triple",
+      "changed": false,
+      "astrometry": {
+        "input_sha256": "13d37fcc0ce74d8faa3cd21408687862627f21d2f5b5088a359ea5b0de187abc",
+        "exact_sha256": "9fc697da5eecc9de3b9dc90dee30a66e6ae39963a9a71d4dc5082f8c10846112",
+        "legacy_sha256": "9fc697da5eecc9de3b9dc90dee30a66e6ae39963a9a71d4dc5082f8c10846112",
+        "exact_rows": 661,
+        "legacy_rows": 661,
+        "exact_transits": 76,
+        "legacy_transits": 76
+      }
+    }
+  ]
+}

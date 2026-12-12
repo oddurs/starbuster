@@ -1,0 +1,13 @@
+{
+  "fits_compared": 101,
+  "fields": [
+    "period",
+    "eccentricity",
+    "semi_major_axis",
+    "parallax",
+    "n_transits",
+    "jitter",
+    "t_periastron"
+  ],
+  "changed": []
+}

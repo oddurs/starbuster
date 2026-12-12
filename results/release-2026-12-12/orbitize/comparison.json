@@ -1,0 +1,79 @@
+{
+  "source_id": "4318465066420528000",
+  "input_sha256": "03f02e835655984ef97e84043c6e9f5006a98413498e776b52e473456e4bb604",
+  "orbitize_commit": "f569658d603405fe86e1bc4875a336772fdc43f3",
+  "orbitize_version": "4.0.1",
+  "orbitize_modules_sha256": "3e51e483cf998b294c54d73db7b231aae959fca9a38cf17e4e5650f6a5b91d6d",
+  "n_input": 558,
+  "n_retained": 527,
+  "n_transits": 62,
+  "retained_sha256": "4e4f3d442f402795db082948c9d9c26d2e65682d558e2753687d33a6b2398545",
+  "period_days": 4171.509673919483,
+  "tp_days": 241.3042619153591,
+  "jitter_mas": 0.027469740190977948,
+  "axis_mas": 27.023816538985006,
+  "parallax_mas": 1.6598258523179499,
+  "inclination_deg": 110.53555497996784,
+  "omega_deg": 78.04831617445849,
+  "node_deg": 136.29485117184907,
+  "linear_coefficients": [
+    3.451866161159668,
+    2.473055110250609,
+    1.6598258523179499,
+    -28.367290911308373,
+    -155.13891433661158,
+    2.3623753520358193,
+    10.571062524208903,
+    20.468576252541386,
+    -16.848132014046758
+  ],
+  "cases": [
+    {
+      "eccentricity": 0.7272859466186478,
+      "node_and_omega_shift_deg": 0.0,
+      "max_delta_mas": 3.2969119825236668e-12,
+      "max_delta_formal_sigma": 1.1440701333665562e-10,
+      "reference_minus_fit_loglike": 1.0750511592050316e-10
+    },
+    {
+      "eccentricity": 0.7272859466186478,
+      "node_and_omega_shift_deg": 180.0,
+      "max_delta_mas": 3.2969119825236668e-12,
+      "max_delta_formal_sigma": 1.1440701333665562e-10,
+      "reference_minus_fit_loglike": 1.0682299489417346e-10
+    },
+    {
+      "eccentricity": 0.0,
+      "node_and_omega_shift_deg": 0.0,
+      "max_delta_mas": 1.307388232308692e-12,
+      "max_delta_formal_sigma": 5.0890487771222414e-11,
+      "reference_minus_fit_loglike": 4.330649971961975e-08
+    },
+    {
+      "eccentricity": 0.0,
+      "node_and_omega_shift_deg": 180.0,
+      "max_delta_mas": 1.307388232308692e-12,
+      "max_delta_formal_sigma": 5.0890487771222414e-11,
+      "reference_minus_fit_loglike": 4.284083843231201e-08
+    },
+    {
+      "eccentricity": 0.92,
+      "node_and_omega_shift_deg": 0.0,
+      "max_delta_mas": 7.2332952536292505e-12,
+      "max_delta_formal_sigma": 3.0674133601828836e-10,
+      "reference_minus_fit_loglike": -5.7392753660678864e-08
+    },
+    {
+      "eccentricity": 0.92,
+      "node_and_omega_shift_deg": 180.0,
+      "max_delta_mas": 7.2297936558404235e-12,
+      "max_delta_formal_sigma": 3.065928442526018e-10,
+      "reference_minus_fit_loglike": -5.704350769519806e-08
+    }
+  ],
+  "separate_reduction": {
+    "median_absolute_shift_mas": 0.012717163854169655,
+    "max_absolute_shift_mas": 0.05354941507260946,
+    "median_reference_over_fit_error": 1.3239089189584008
+  }
+}

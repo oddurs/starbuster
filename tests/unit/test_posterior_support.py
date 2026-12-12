@@ -1,13 +1,14 @@
 """Regression tests for equivalent orbital coordinates and RV-distinct node choices."""
 
+import json
 import unittest
-from dataclasses import asdict, replace
+from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
-from starnoodle.solvers.astrometry import OrbitResult, fit_orbit
+from starnoodle.solvers.astrometry import OrbitResult, _restore_observations, fit_orbit, fit_orbit_with_acceleration
 from starnoodle.solvers.kepler import DAYS_PER_YEAR, kepler_xy, thiele_innes
 from starnoodle.solvers.posterior import (
     _joint_log_prior,
@@ -16,7 +17,7 @@ from starnoodle.solvers.posterior import (
     _summarize_draws,
     sample_orbit_posterior,
 )
-from starnoodle.solvers.radial_velocity import JointOrbitResult, radial_velocity_model
+from starnoodle.solvers.radial_velocity import JointOrbitResult, fit_joint_orbit, radial_velocity_model
 from tests.integration.helpers import make_synthetic_dataset
 
 
@@ -138,7 +139,13 @@ class TestPosteriorSupport(unittest.TestCase):
                 "rv_err": 0.5,
             }
         )
-        joint = JointOrbitResult(**asdict(fit), n_rv=len(rv))
+        joint = replace(
+            fit_joint_orbit(astro, rv, min_period=85.0, max_period=105.0),
+            period=fit.period,
+            t_periastron=fit.t_periastron,
+            arg_periastron=fit.arg_periastron,
+            pos_ascending_node=fit.pos_ascending_node,
+        )
         for result, data in ((fit, None), (joint, rv)):
             with self.subTest(joint=data is not None):
                 opts = {"df_rv": data, "n_samples": 500, "n_steps": 15, "burn": 5, "max_period": 100.0}
@@ -149,7 +156,79 @@ class TestPosteriorSupport(unittest.TestCase):
                 self.assertLess(a.quantiles["period"]["p84"], 100.0)
                 self.assertIn("local", a.assumptions["scope"])
                 self.assertIn("fixed", a.assumptions["noise"])
-                self.assertIn("unverified", a.assumptions["mask"])
+                self.assertIn("exact retained", a.assumptions["mask"])
         for limit in (94.0, np.inf, np.nan):
             with self.assertRaisesRegex(ValueError, "finite max_period"):
                 sample_orbit_posterior(astro, fit, max_period=limit)
+
+    def test_exact_ccd_and_transit_masks_survive_reordering_and_json(self) -> None:
+        astro, _ = self._fixture()
+        astro.loc[astro.transit_id == 2, "w"] += 4.0
+        astro.loc[5, "w"] += 2.0
+        astro.transit_id += 2**59
+        ordinary = fit_orbit(astro, min_period=85.0, max_period=105.0)
+        accelerated = fit_orbit_with_acceleration(astro, orbit12=ordinary, min_period=85.0, max_period=105.0)
+        for result in (ordinary, accelerated):
+            with self.subTest(model=type(result).__name__):
+                restored = type(result)(**json.loads(json.dumps(result.to_dict())))
+                mask = restored.astrometry_mask
+                self.assertNotIn(str(2**59 + 2), mask["transit_ids"])
+                self.assertIn(str(2**59 + 1), mask["transit_ids"])
+                self.assertEqual(len(mask["retained_rows"]), result.n_ccd_kept)
+                reordered = astro.iloc[::-1].reset_index(drop=True)
+                kept = _restore_observations(reordered, mask, rv=False)
+                self.assertNotIn(astro.loc[5, "t"], kept.t.values)
+                first = sample_orbit_posterior(astro, result, n_samples=500)
+                second = sample_orbit_posterior(
+                    reordered, restored, n_samples=500, clip_sigma=None, transit_clip_sigma=None
+                )
+                self.assertEqual(first, second)
+                self.assertEqual(second.assumptions["n_transits"], result.n_transits)
+                self.assertEqual(second.assumptions["astrometry_sha256"], mask["retained_sha256"])
+
+    def test_joint_replays_actual_clipped_rv_rows(self) -> None:
+        astro, _ = self._fixture()
+        t = np.arange(0.0, 397.0, 11.0)
+        rv = pd.DataFrame(
+            {
+                "t": t / DAYS_PER_YEAR,
+                "rv": radial_velocity_model(t, 94.0, 0.35, 9.0, 2.0, 2.0, 65.0, 40.0, 0.0),
+                "rv_err": 0.5,
+                "transit_id": np.arange(len(t)) + 2**59,
+            }
+        )
+        rv.loc[3, "rv"] += 70
+        joint = fit_joint_orbit(astro, rv, min_period=85.0, max_period=105.0)
+        restored = JointOrbitResult(**json.loads(json.dumps(joint.to_dict())))
+        self.assertLess(restored.n_rv, len(rv))
+        self.assertNotIn(str(2**59 + 3), restored.rv_mask["transit_ids"])
+        self.assertEqual(len(restored.rv_mask["retained_rows"]), restored.n_rv)
+        original = sample_orbit_posterior(astro, joint, df_rv=rv, n_steps=15, burn=5)
+        replay = sample_orbit_posterior(
+            astro, restored, df_rv=rv.iloc[::-1].reset_index(drop=True), rv_clip_sigma=None, n_steps=15, burn=5
+        )
+        self.assertEqual(original, replay)
+        self.assertEqual(replay.assumptions["rv_sha256"], restored.rv_mask["retained_sha256"])
+        with self.assertRaisesRegex(ValueError, "requires the fitted radial velocities"):
+            sample_orbit_posterior(astro, joint)
+        with self.assertRaisesRegex(ValueError, "incomplete joint"):
+            sample_orbit_posterior(astro, replace(joint, rv_mask=None), df_rv=rv)
+        rv.loc[1, "rv"] += 1.0
+        with self.assertRaisesRegex(ValueError, "differ from fit inputs"):
+            sample_orbit_posterior(astro, joint, df_rv=rv)
+
+    def test_changed_inputs_and_invalid_masks_rejected(self) -> None:
+        astro, fit = self._fixture()
+        altered = astro.copy()
+        altered.loc[0, "err"] *= 1.01
+        with self.assertRaisesRegex(ValueError, "differ from fit inputs"):
+            sample_orbit_posterior(altered, fit)
+        ranks = fit.astrometry_mask["retained_rows"]
+        for bad in (ranks[::-1], [*ranks[1:], ranks[-1]], [*ranks[1:], -1]):
+            changed = replace(fit, astrometry_mask=fit.astrometry_mask | {"retained_rows": bad})
+            with self.assertRaisesRegex(ValueError, "retained observation"):
+                sample_orbit_posterior(astro, changed)
+        with self.assertRaisesRegex(ValueError, "counts differ"):
+            sample_orbit_posterior(astro, replace(fit, n_transits=fit.n_transits + 1))
+        legacy = sample_orbit_posterior(astro, replace(fit, astrometry_mask=None), n_samples=500)
+        self.assertIn("unverified", legacy.assumptions["mask"])

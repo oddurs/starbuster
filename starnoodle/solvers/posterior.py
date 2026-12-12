@@ -16,6 +16,7 @@ from scipy.special import gammaln
 from starnoodle.solvers.astrometry import (
     OrbitResult,
     OrbitWithAccelResult,
+    _restore_observations,
     acceleration_columns,
     design,
     full_jacobian,
@@ -596,7 +597,10 @@ def sample_orbit_posterior(
     burn: int = 100,
     seed: int = 0,
 ) -> PosteriorSummary:
-    """Compute local intervals at fixed fit jitter with a reconstructed observation mask.
+    """Compute local intervals at fixed fit jitter on the fitted measurements.
+
+    Stored observation masks take precedence over clipping arguments.
+    Only legacy results without masks use approximate residual clipping.
 
     A single phase cycle and one turn of each joint angle are centered on
     the canonical fitted coordinates to avoid cutting through a local mode.
@@ -615,31 +619,32 @@ def sample_orbit_posterior(
     ):
         raise ValueError("fitted orbit outside posterior support")
     rng = np.random.default_rng(seed)
-    dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
-    is_triple = isinstance(result, OrbitWithAccelResult)
-    base = acceleration_columns(dt) if is_triple else single_star_columns(dt)
-    w = dt.w.values
-    err = dt.err.values
-    sin_th, cos_th = np.sin(dt.theta.values), np.cos(dt.theta.values)
-    t_days = dt.t.values * DAYS_PER_YEAR
-    mat0 = design(
-        dt,
-        result.period,
-        result.eccentricity,
-        result.t_periastron,
-        base=base,
-        sin_th=sin_th,
-        cos_th=cos_th,
-        t_days=t_days,
-    )
-    coef0, _ = linear_fit(mat0, w, err, result.jitter)
-    if transit_clip_sigma is not None and len(dt) > result.n_transits:
-        inlier = np.abs(w - mat0 @ coef0) <= transit_clip_sigma * np.hypot(err, result.jitter)
-        min_keep = 15 if is_triple else 13
-        if int(np.sum(inlier)) >= min_keep and not bool(np.all(inlier)):
-            dt = dt.loc[inlier].reset_index(drop=True)
-
-    if isinstance(result, JointOrbitResult) and df_rv is not None and len(df_rv) > 0:
+    exact = result.astrometry_mask is not None
+    if result.astrometry_mask is not None:
+        kept = _restore_observations(df_astro, result.astrometry_mask, rv=False)
+        dt = transit_normal_points(kept, clip_sigma=None)
+        if len(dt) != result.n_transits or len(kept) != result.n_ccd_kept or len(df_astro) != result.n_ccd_total:
+            raise ValueError("astrometric observation counts differ from fit")
+    else:
+        dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
+        if transit_clip_sigma is not None and len(dt) > result.n_transits:
+            base = acceleration_columns(dt) if isinstance(result, OrbitWithAccelResult) else single_star_columns(dt)
+            w, err = dt.w.values, dt.err.values
+            mat = design(dt, result.period, result.eccentricity, result.t_periastron, base=base)
+            coef, _ = linear_fit(mat, w, err, result.jitter)
+            inlier = np.abs(w - mat @ coef) <= transit_clip_sigma * np.hypot(err, result.jitter)
+            if int(np.sum(inlier)) > base.shape[1] + 7:
+                dt = dt.loc[inlier].reset_index(drop=True)
+    if isinstance(result, JointOrbitResult):
+        if df_rv is None or df_rv.empty:
+            raise ValueError("joint posterior requires the fitted radial velocities")
+        if exact != (result.rv_mask is not None):
+            raise ValueError("incomplete joint observation masks")
+        if result.rv_mask is not None:
+            df_rv = _restore_observations(df_rv, result.rv_mask, rv=True)
+            if len(df_rv) != result.n_rv:
+                raise ValueError("radial velocity observation count differs from fit")
+            rv_clip_sigma = None
         summary = _sample_joint_mcmc(
             dt,
             df_rv,
@@ -664,7 +669,14 @@ def sample_orbit_posterior(
         assumptions={
             "scope": "local to fitted solution, competing modes not assessed",
             "noise": "fixed fitted jitter per channel",
-            "mask": "reconstructed from residuals, exact fit membership unverified",
+            "mask": "exact retained fit observations"
+            if exact
+            else "legacy residual reconstruction, exact fit membership unverified",
+            "n_transits": len(dt),
+            "astrometry_sha256": result.astrometry_mask["retained_sha256"] if result.astrometry_mask else None,
+            "rv_sha256": result.rv_mask["retained_sha256"]
+            if isinstance(result, JointOrbitResult) and result.rv_mask
+            else None,
             "period_days": f"uniform (2, {max_period})",
             "eccentricity": "uniform [0, 0.995)",
             "periastron_phase": "uniform over one cycle",

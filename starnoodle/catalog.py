@@ -44,7 +44,9 @@ from starnoodle.orbit import (
     screen_residual_orbit,
 )
 from starnoodle.plots import save_discovery_svg
-from starnoodle.verify import verify_discovery
+from starnoodle.solvers.astrometry import transit_normal_points
+from starnoodle.solvers.eclipse import EclipseLightCurve, compare_eclipse_motion
+from starnoodle.verify import check_original_scan_context, verify_discovery
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS targets (
@@ -102,6 +104,12 @@ CREATE TABLE IF NOT EXISTS fits (
     data_signature TEXT NOT NULL,
     fitted_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS eclipse_results (
+    source_id INTEGER PRIMARY KEY REFERENCES targets(source_id),
+    input_signature TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    scored_at TEXT NOT NULL
+);
 """
 
 _META_COLS = (
@@ -147,7 +155,7 @@ def _result_from_dict(mode: str, data: dict[str, Any]) -> OrbitResult:
     return cls(**kwargs)
 
 
-_SCREEN_MODEL_VERSION = 4
+_SCREEN_MODEL_VERSION = 6
 _MAX_FIT_ATTEMPTS = 3
 
 
@@ -387,7 +395,13 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
             if not np.isfinite(dbic_2nd) or not np.isfinite(secondary.period):
                 raise ValueError("nonfinite residual score or period")
             residual_2nd_dbic = float(dbic_2nd)
-            res_out.update(residual_status="scored", residual_period=float(secondary.period))
+            res_out.update(
+                residual_status="scored",
+                residual_period=float(secondary.period),
+                residual_alias_dbic=float(secondary.alias_dbic),
+                residual_distance_to_94_5d=float(abs(secondary.period - 94.5)),
+                residual_scan_context=check_original_scan_context(df_astro, res),
+            )
         except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
             res_out.update(residual_status="error", residual_error=str(exc))
 
@@ -926,6 +940,7 @@ class DiscoveryCatalog:
                         o["fit_attempts"],
                     ),
                 )
+                conn.execute("DELETE FROM eclipse_results WHERE source_id = ?", (o["source_id"],))
                 conn.commit()
             passed_row = conn.execute(
                 f"SELECT COUNT(*) AS n FROM fits f JOIN targets t ON t.source_id=f.source_id {where} AND f.passed=1",
@@ -1418,6 +1433,102 @@ class DiscoveryCatalog:
                 totals[k] += int(item[k])
         return {"db": str(self.db_path), "niches": niches, "totals": totals}
 
+    def score_eclipses(self, models: dict[str, Any], *, force: bool = False) -> dict[str, int]:
+        """Checkpoint conditional motion comparisons without changing primary tiers.
+
+        Each target has a scored, excluded or error outcome. Model absence is
+        a coverage limit, not evidence that no eclipse exists.
+        """
+        if not isinstance(models, dict) or any(
+            not isinstance(key, str)
+            or not key.isascii()
+            or not key.isdecimal()
+            or str(int(key)) != key
+            or not 0 < int(key) < 2**63
+            for key in models
+        ):
+            raise ValueError("eclipse cache keys must be exact decimal Gaia source IDs")
+        summary = {"scored": 0, "excluded": 0, "error": 0, "cached": 0}
+        with self._connect() as conn:
+            targets = conn.execute("SELECT * FROM targets ORDER BY source_id").fetchall()
+            for target in targets:
+                sid = str(target["source_id"])
+                photo = models.get(sid)
+                path = Path(target["astro_path"]) if target["astro_path"] else None
+                raw_hash = None
+                input_error = None
+                if path is not None:
+                    try:
+                        raw_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+                    except OSError as exc:
+                        input_error = type(exc).__name__
+                signature = hashlib.sha256(
+                    json.dumps(
+                        {
+                            "model_version": 2,
+                            "photometry": _public_catalog_value(photo),
+                            "raw_sha256": raw_hash,
+                            "input_error": input_error,
+                            "sb1_period": target["sb1_period"],
+                            "sb1_eccentricity": target["sb1_eccentricity"],
+                            "sb1_tp": target["sb1_t_periastron"],
+                        },
+                        sort_keys=True,
+                        allow_nan=False,
+                    ).encode()
+                ).hexdigest()
+                old = conn.execute("SELECT * FROM eclipse_results WHERE source_id=?", (sid,)).fetchone()
+                if not force and old is not None and old["input_signature"] == signature:
+                    result = json.loads(old["result_json"])
+                    summary["cached"] += 1
+                else:
+                    result = {"status": "excluded", "promoted": False}
+                    if photo is None:
+                        result["reason"] = "no_cached_eclipse_model"
+                    elif path is None:
+                        result["reason"] = "no_epoch_astrometry"
+                    elif input_error:
+                        result.update(status="error", error_type=input_error)
+                    else:
+                        try:
+                            if not isinstance(photo, dict):
+                                raise ValueError("eclipse model must be an object")
+                            if "source_id" in photo and str(photo["source_id"]) != sid:
+                                raise ValueError("eclipse source ID does not match target")
+                            light = EclipseLightCurve.from_catalog(photo)
+                            points = transit_normal_points(load_epoch_astrometry(path), clip_sigma=None)
+                            baseline = float(np.ptp(points.t.to_numpy()) * 365.25)
+                            starts = [
+                                (float(np.clip(baseline * f, 101, 9900)), 0.3, phase)
+                                for f, phase in ((0.5, 0.1), (1.0, 0.4), (2.0, -0.2))
+                            ]
+                            sb1 = tuple(target[k] for k in ("sb1_period", "sb1_eccentricity", "sb1_t_periastron"))
+                            if all(x is not None and np.isfinite(x) for x in sb1):
+                                p, e, tp = map(float, sb1)
+                                if 100 < p < 10000 and 0 <= e < 0.99:
+                                    starts.append((p, e, tp / p % 1))
+                            result = compare_eclipse_motion(points, light, starts=starts)
+                            result["photometry_origin"] = "Gaia catalog; not independent confirmation"
+                            result["start_origin"] = "cadence and catalog SB1; no fitted held-out centroids"
+                        except (
+                            ValueError,
+                            TypeError,
+                            KeyError,
+                            RuntimeError,
+                            OSError,
+                            ArithmeticError,
+                            np.linalg.LinAlgError,
+                        ) as exc:
+                            result.update(status="error", error_type=type(exc).__name__)
+                    result.update(input_signature=signature, raw_sha256=raw_hash)
+                    conn.execute(
+                        "INSERT OR REPLACE INTO eclipse_results VALUES (?, ?, ?, ?)",
+                        (sid, signature, json.dumps(result, allow_nan=False), _utc_now()),
+                    )
+                    conn.commit()
+                summary[result["status"]] += 1
+        return summary
+
     def query_results(self, *, niche: str | None = None, passed_only: bool = False) -> list[dict[str, Any]]:
         """Return joined target + fit rows from SQLite sorted by tier and significance."""
         clauses = ["1=1"]
@@ -1435,9 +1546,11 @@ class DiscoveryCatalog:
                 SELECT t.*, f.mode, f.passed, f.tier, f.classification, f.rv_confirmed,
                        f.loto_max_sigma, f.loto_max_dp_rel, f.loto_max_de,
                        f.sb1_metadata_json, f.dilution_ratio, f.m2_dyn_msun, f.residual_2nd_dbic,
-                       f.fit_attempts, f.posterior_json, f.verification_json, f.result_json, f.reasons_json, f.data_signature, f.fitted_at
+                       f.fit_attempts, f.posterior_json, f.verification_json, f.result_json, f.reasons_json, f.data_signature, f.fitted_at,
+                       e.result_json AS eclipse_json
                 FROM targets t
                 JOIN fits f ON f.source_id = t.source_id
+                LEFT JOIN eclipse_results e ON e.source_id = t.source_id
                 WHERE {where}
                 """,
                 params,
@@ -1470,6 +1583,7 @@ class DiscoveryCatalog:
                 "residual_2nd_dbic": r["residual_2nd_dbic"],
                 "posterior": json.loads(r["posterior_json"]) if r["posterior_json"] else None,
                 "verification": json.loads(r["verification_json"]) if r["verification_json"] else None,
+                "eclipse_motion": json.loads(r["eclipse_json"]) if r["eclipse_json"] else None,
                 "stellar_params": json.loads(r["stellar_params_json"]) if r["stellar_params_json"] else None,
                 "reasons": json.loads(r["reasons_json"]) if r["reasons_json"] else [],
                 "metadata": {c: r[c] for c in _META_COLS if r[c] is not None},

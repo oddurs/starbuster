@@ -1,0 +1,1755 @@
+{
+  "n_targets": 134,
+  "inputs": [
+    {
+      "source_id": "106051542927008128",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/106051542927008128.epoch_astrometry.csv",
+      "sha256": "9f09522bab0a44df98512f8559c444a90076423567e3afa83ef328c663e45f3b"
+    },
+    {
+      "source_id": "106051542927008128",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/106051542927008128.epoch_rv.csv",
+      "sha256": "ca57cf8963131bc68379e0aab7746449612460f2bb0e3057e85d9874ceb17556"
+    },
+    {
+      "source_id": "114832620743735808",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/114832620743735808.epoch_astrometry.csv",
+      "sha256": "8b298ba6cadff868933dc1434bbd4dd27273f0f9871a3d2295abe7a945d4dd1d"
+    },
+    {
+      "source_id": "114832620743735808",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/114832620743735808.epoch_rv.csv",
+      "sha256": "8d2abf7a30dadb5de0989d0d353a80c3be86000576005a59140f98920b701e8c"
+    },
+    {
+      "source_id": "180245178822473344",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/180245178822473344.epoch_astrometry.csv",
+      "sha256": "51c67c792e52085d60b1309fda0764dc6fca098417e90638b86e138c2eb55c40"
+    },
+    {
+      "source_id": "211963306146865792",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/211963306146865792.epoch_astrometry.csv",
+      "sha256": "19db49c6f936a8127c97af635f96c5c0ada58511c3359ad3ed38b1f6fb214e6f"
+    },
+    {
+      "source_id": "236674348946904192",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/236674348946904192.epoch_astrometry.csv",
+      "sha256": "9406b034bfdc3fb792c34204a79f52fc92f47240ec3662c85adf3bcd80385bb3"
+    },
+    {
+      "source_id": "381261811624433664",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_mdwarf_planet/381261811624433664.epoch_astrometry.csv",
+      "sha256": "ae46d944006c7ad37286ac69713ad61216eab663910fbb9a028c5a733b6658bf"
+    },
+    {
+      "source_id": "620063608185118464",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/620063608185118464.epoch_astrometry.csv",
+      "sha256": "0ad8d9080846e5f0a9228781dcf6afffbb5d04a276b21f4581d7420499a9df06"
+    },
+    {
+      "source_id": "704967037090946688",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/704967037090946688.epoch_astrometry.csv",
+      "sha256": "66ff25ab95625b9bd6bc9635bf1cdf88fef1ecdbdf0803cee0fb493af7d3b563"
+    },
+    {
+      "source_id": "843829411442724864",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/843829411442724864.epoch_astrometry.csv",
+      "sha256": "893063c01ff79d25192720d81963a05be3bda533c7e0e5e3850a9b1ae7bb2b85"
+    },
+    {
+      "source_id": "843829411442724864",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/843829411442724864.epoch_rv.csv",
+      "sha256": "705c4b24cc456db736f538146663e4291d7870a9dd69abff573212d64a71e870"
+    },
+    {
+      "source_id": "969777128375386496",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/969777128375386496.epoch_astrometry.csv",
+      "sha256": "4a45185f9502921832ada872fdaa5ee04f2ba4d5f614f33a481e16fd07a66873"
+    },
+    {
+      "source_id": "997092948579595008",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/997092948579595008.epoch_astrometry.csv",
+      "sha256": "f02a8abeffff523fc2bed26747143cff1e7139ab2574b7d48f1f3f657032b873"
+    },
+    {
+      "source_id": "1077943165305533440",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/1077943165305533440.epoch_astrometry.csv",
+      "sha256": "67017075e2336899f678a426d7417f7a27f52386f765cc1434b959f330e53070"
+    },
+    {
+      "source_id": "1092115045554263296",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/1092115045554263296.epoch_astrometry.csv",
+      "sha256": "599e0e6c49f4f0820d3587f8b4b4634c19a51fcc95834260a5aafa37700d577a"
+    },
+    {
+      "source_id": "1103217119400559104",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/1103217119400559104.epoch_astrometry.csv",
+      "sha256": "c31496708b238c62a6d303fdc293c55cadc8f6aa31ef34e824438b9bd7eff587"
+    },
+    {
+      "source_id": "1147945600312900608",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/1147945600312900608.epoch_astrometry.csv",
+      "sha256": "dfb8a5e3fa2a44669616c199cc9602d80f9d2551b09f58f2490ef33d7a800c54"
+    },
+    {
+      "source_id": "1231853730674378496",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/1231853730674378496.epoch_astrometry.csv",
+      "sha256": "499aea4b2875a4ef0f400e58d56e63d65a2c808b3218e0b6910754e635e89f37"
+    },
+    {
+      "source_id": "1237090738916392704",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/1237090738916392704.epoch_astrometry.csv",
+      "sha256": "181530bbff2c131b19d1f536e9f86a8a8c44390985d5c3cb0c22908a46229728"
+    },
+    {
+      "source_id": "1293857493467063168",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/1293857493467063168.epoch_astrometry.csv",
+      "sha256": "23b1376ae586e6c20c7c7dc2c1282ffd34adb5a78aa6690b174290973d94d70d"
+    },
+    {
+      "source_id": "1378163509599547520",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/1378163509599547520.epoch_astrometry.csv",
+      "sha256": "4a68929c81e1bb980c65224898b197b51f646717c412da540168a6eb70d4c045"
+    },
+    {
+      "source_id": "1409536042377187072",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/1409536042377187072.epoch_astrometry.csv",
+      "sha256": "e3a00588e282b3ea0417b2dea5b8c337a51269c5d42f508b1102c6d3a8837d93"
+    },
+    {
+      "source_id": "1409536042377187072",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/1409536042377187072.epoch_rv.csv",
+      "sha256": "c589a2c9278511bc0b18b1088356b884a9c816d8a84102ca39fcc5c6d50d2a70"
+    },
+    {
+      "source_id": "1422607311486149760",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/1422607311486149760.epoch_astrometry.csv",
+      "sha256": "59d56a3bba5fc61a3020e6cdcce3691ca342a93028905332b33dd85fdc380a0f"
+    },
+    {
+      "source_id": "1548104507825815296",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/1548104507825815296.epoch_astrometry.csv",
+      "sha256": "47b0e50218bb8d3cfdf9193c4501b5e0047c8df8b40f99077326acfa3220dfa4"
+    },
+    {
+      "source_id": "1741667001544338176",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/1741667001544338176.epoch_astrometry.csv",
+      "sha256": "03f7890d4df18e9f6c6df6d3bf17dd658291bb77183d29f31d5b8c113741b5eb"
+    },
+    {
+      "source_id": "1864682733293254016",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/1864682733293254016.epoch_astrometry.csv",
+      "sha256": "8d9dafa4e28c225eebad0ab3a4cdbca919f53c6cf311c8573135df61cb780cdb"
+    },
+    {
+      "source_id": "1904755323613463040",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_mdwarf_planet/1904755323613463040.epoch_astrometry.csv",
+      "sha256": "818031f051267082dd7158cbb3cf7883acacf5da8ec7848256316b9c1ecc5be0"
+    },
+    {
+      "source_id": "1906892022602372480",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/1906892022602372480.epoch_astrometry.csv",
+      "sha256": "dd302d0456d26cbde61b68198e5e8eada78868bd92d691abf2b97b3f4b3861dd"
+    },
+    {
+      "source_id": "1906892022602372480",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/1906892022602372480.epoch_rv.csv",
+      "sha256": "621d780cad866590a338ba74614da10cb3e633590ef15411449d6c4bad2b6838"
+    },
+    {
+      "source_id": "1929242139055896960",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_mdwarf_planet/1929242139055896960.epoch_astrometry.csv",
+      "sha256": "6b53197e279e25ab2e8e2d4f5835b7b152cdd39f991f2e46959214b72e9fd8da"
+    },
+    {
+      "source_id": "1949386600828819968",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/1949386600828819968.epoch_astrometry.csv",
+      "sha256": "fc62aa6f5132a31143c25f9a9fe6c5c13ba141921e343f1139c6c3421baaf3e7"
+    },
+    {
+      "source_id": "1977099276019785984",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/1977099276019785984.epoch_astrometry.csv",
+      "sha256": "9c9b18a59bb2762113f9470b74252417477564182a810603abdfbc5e09e1d732"
+    },
+    {
+      "source_id": "1980105753132084480",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/1980105753132084480.epoch_astrometry.csv",
+      "sha256": "87c0a677f1d036e7d5a650118b97d59d3c5aa83236b8b74ae41a52f6132f4ecb"
+    },
+    {
+      "source_id": "2004420593787924864",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/2004420593787924864.epoch_astrometry.csv",
+      "sha256": "59ff7fc4d184f800c5ede3225b44fe5663b767a059a07be775db8dcd0b421c06"
+    },
+    {
+      "source_id": "2015354309202181760",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/2015354309202181760.epoch_astrometry.csv",
+      "sha256": "576e48ceffa9b0d8bb0177579026e22814e009d0161a042b2db7f9710df2f544"
+    },
+    {
+      "source_id": "2068391795183876352",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_halo_bh/2068391795183876352.epoch_astrometry.csv",
+      "sha256": "9e3317273d0b57b3f4eb78b15787c0db9198a29251981c5d9cd3e8c1c8bc3c00"
+    },
+    {
+      "source_id": "2068391795183876352",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_halo_bh/2068391795183876352.epoch_rv.csv",
+      "sha256": "3106084cb36d7a4a5ec55fe08bca3d5b227cb013591dc8dfe291b0f5aff2528f"
+    },
+    {
+      "source_id": "2072289667014545792",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2072289667014545792.epoch_astrometry.csv",
+      "sha256": "678ef0b5ab350f27643c0b11f1265ee7c6f68c869f03de5aac193949b97e6ce7"
+    },
+    {
+      "source_id": "2077494755035436416",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/2077494755035436416.epoch_astrometry.csv",
+      "sha256": "e23e2ab7d736e393e992d82b2ba0b13ae2b567fdaa1678dc851ac97df78bdcc1"
+    },
+    {
+      "source_id": "2077494755035436416",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/2077494755035436416.epoch_rv.csv",
+      "sha256": "da464f43abce8f24ea74f1ffa7536cbc5ee283f5c076f9c7d5c6677d5d1032ac"
+    },
+    {
+      "source_id": "2085303692775557120",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2085303692775557120.epoch_astrometry.csv",
+      "sha256": "362cc622b956475abb3d916298ee7733d5ad6286b3338f54bc47934defd551b6"
+    },
+    {
+      "source_id": "2103564828559484544",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/2103564828559484544.epoch_astrometry.csv",
+      "sha256": "d4f65f28f56b822c233e94a433b86215b48a6a149b841d4d65bcce06163a9eb3"
+    },
+    {
+      "source_id": "2103564828559484544",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_dark/2103564828559484544.epoch_rv.csv",
+      "sha256": "181a4077cf6d9f0e384356f49e93eaa177ee9e70c4ca4bd0c31db019a50da522"
+    },
+    {
+      "source_id": "2106240558825758336",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/2106240558825758336.epoch_astrometry.csv",
+      "sha256": "ac0fc151ba21c8c7ec3f354cbe70c6ee10adad69e1c2026ff2cb4ac3a71b1dfe"
+    },
+    {
+      "source_id": "2106240558825758336",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/2106240558825758336.epoch_rv.csv",
+      "sha256": "db8c2a0ea95696ad191fb1c1984aaf5898b6f883c296f91c8141964664e9b345"
+    },
+    {
+      "source_id": "2106590508461039232",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/2106590508461039232.epoch_astrometry.csv",
+      "sha256": "f6a458f3944945d2bf57466baef39db219365e18b22f588a0e68fec129a5ca07"
+    },
+    {
+      "source_id": "2106590508461039232",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/2106590508461039232.epoch_rv.csv",
+      "sha256": "fddae9cdeed06df27100811fe3450d2720d71ecac3a618f9602a9a1591e64b0f"
+    },
+    {
+      "source_id": "2259369440143024128",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2259369440143024128.epoch_astrometry.csv",
+      "sha256": "bc115ce17d34d329dce98c44ebfed466d55cc831c9be01896ebed8f391b618d9"
+    },
+    {
+      "source_id": "2259369440143024128",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2259369440143024128.epoch_rv.csv",
+      "sha256": "936389f754e5586608a85829a94db8acde4984f03d895b1679e78219a82acd42"
+    },
+    {
+      "source_id": "2282249624284239232",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2282249624284239232.epoch_astrometry.csv",
+      "sha256": "2035e56344453809962664cb46572cba8c4243b534d34a65c055ad865e1ba747"
+    },
+    {
+      "source_id": "2391392641718846464",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/2391392641718846464.epoch_astrometry.csv",
+      "sha256": "bf6e912aa6ed8af7d251ff391d38cb663af37d144a8f487375d8ffe72acd5b74"
+    },
+    {
+      "source_id": "2451150072189347072",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_wd_companion/2451150072189347072.epoch_astrometry.csv",
+      "sha256": "9c7b62de67d5a2878e5ee03f8e5c9c7cf787418405eff5916cede28ce411952d"
+    },
+    {
+      "source_id": "2633584305645296768",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/2633584305645296768.epoch_astrometry.csv",
+      "sha256": "8bd4fd9462ae1645fcd2acd961b5220a2f178d425d56908aca5791d61c7c894b"
+    },
+    {
+      "source_id": "2706471240688162816",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/2706471240688162816.epoch_astrometry.csv",
+      "sha256": "9cc912f5c051ad3e7b84e6bbb346b0ed7ad19f039d556fc1ad5ee8926393e070"
+    },
+    {
+      "source_id": "2878280549688490240",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/2878280549688490240.epoch_astrometry.csv",
+      "sha256": "7c244f0b725f5eda8b7bd7092b0fedfa5a1957c6946f54bf0228b7f5c8e68626"
+    },
+    {
+      "source_id": "2903230942425903488",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/2903230942425903488.epoch_astrometry.csv",
+      "sha256": "50632ad0227dccbc1d8919c78fd93eb30bebe0d473185947cc54e8614f272a3b"
+    },
+    {
+      "source_id": "2919620228391326464",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/2919620228391326464.epoch_astrometry.csv",
+      "sha256": "467473901b02f16ce4fe856bc2feed0875caf66dbeb5f46426ba25aae4e8e24b"
+    },
+    {
+      "source_id": "2919620228391326464",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/2919620228391326464.epoch_rv.csv",
+      "sha256": "69538f2dfc159225b756cf704389fc44c90ebdc51e7ca43d085b60324ddc48a1"
+    },
+    {
+      "source_id": "2923950964174723584",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2923950964174723584.epoch_astrometry.csv",
+      "sha256": "21d16d505f879dbdba6c879fbdc5fee28c6716e6853f775c7b31286b37cf3b84"
+    },
+    {
+      "source_id": "2946055236704251520",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2946055236704251520.epoch_astrometry.csv",
+      "sha256": "ae62175dd1d97876bc45c632060e4fc269e4c666a0712a8ee335b055dc9c2151"
+    },
+    {
+      "source_id": "3060709457389900160",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/3060709457389900160.epoch_astrometry.csv",
+      "sha256": "7cb08df0bd7f717a6599886dd92c72c06254600ce644cb3c80d5c2f97b1a659c"
+    },
+    {
+      "source_id": "3099085814815953792",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/3099085814815953792.epoch_astrometry.csv",
+      "sha256": "983ddcfd846ed39656a08285eb94469c30b2ef9629ca144b1bd58207edc88700"
+    },
+    {
+      "source_id": "3316078695157768448",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/3316078695157768448.epoch_astrometry.csv",
+      "sha256": "91d3d1d58353a2933b5851e280a52017883e1cbf25d710c733d8f8f0b7006d91"
+    },
+    {
+      "source_id": "3531960553367496832",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/3531960553367496832.epoch_astrometry.csv",
+      "sha256": "71ee31d3c2326e458801d831768f3ae7956aa03d73b8349040e94460658abf1f"
+    },
+    {
+      "source_id": "3552871134222794880",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/3552871134222794880.epoch_astrometry.csv",
+      "sha256": "b481bb1d37f8b634c608ebacb97db3c94d9bfdc654339899ab8de50929c8976e"
+    },
+    {
+      "source_id": "4000255887213884416",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4000255887213884416.epoch_astrometry.csv",
+      "sha256": "61bce619739fb17507201bcb64c2a2fde3b3ba074cd5e7789bc50e2c1563698d"
+    },
+    {
+      "source_id": "4001290214122781312",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4001290214122781312.epoch_astrometry.csv",
+      "sha256": "cd049597e7724126d4983e7c1f32ce6b785c1925c296a0ed4fd101a855f50094"
+    },
+    {
+      "source_id": "4002255727066067968",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4002255727066067968.epoch_astrometry.csv",
+      "sha256": "379da075891d0ff9604aa8cbce3564fa5e15ff546fcf685b2d2d0b783b0cac93"
+    },
+    {
+      "source_id": "4002709138173500032",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4002709138173500032.epoch_astrometry.csv",
+      "sha256": "a05d70807aa245cfee53dd682234e3e09f67c7f2e153b1c0365b848bd2a02319"
+    },
+    {
+      "source_id": "4003072286249325056",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4003072286249325056.epoch_astrometry.csv",
+      "sha256": "7259b954e4f9b57ee9465c461a7fdc4e05c55174d2fc8a1c71688ad214669de1"
+    },
+    {
+      "source_id": "4003117194426649344",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4003117194426649344.epoch_astrometry.csv",
+      "sha256": "92b7a0d3ded3e1b4b702eab790cc58489a205b305ead8d8635ffd9b460bc657f"
+    },
+    {
+      "source_id": "4003416983143535104",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/4003416983143535104.epoch_astrometry.csv",
+      "sha256": "8dc60a3a4cfdee1a3780bf5e5971b04b14913817aebee31b5f98be84ab394548"
+    },
+    {
+      "source_id": "4003416983143535104",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/4003416983143535104.epoch_rv.csv",
+      "sha256": "59d6fc581a3c40bbbf9d7f3b77ba628b55f50e170a983d39571e599d910612cf"
+    },
+    {
+      "source_id": "4004727085608871936",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4004727085608871936.epoch_astrometry.csv",
+      "sha256": "b5bd38b75ad9742d8d86d2d99d4111f5a5192f6edadfa50b2a0e7f8583aa42d6"
+    },
+    {
+      "source_id": "4004983508039683584",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4004983508039683584.epoch_astrometry.csv",
+      "sha256": "6b0b456519567ab47433d6de50e6c2c083d4356074b32b9b3c81f04438519e47"
+    },
+    {
+      "source_id": "4005663457197960832",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4005663457197960832.epoch_astrometry.csv",
+      "sha256": "51ea0c124548bd605c587ace5ef18ebabe6ffaf03257208f335bb71aa964e411"
+    },
+    {
+      "source_id": "4006361436628142208",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4006361436628142208.epoch_astrometry.csv",
+      "sha256": "fe1e469d1e48e3f9c44d27ae3bebd2dd0bd85c1b5b635bf3e2d5fe4405c40975"
+    },
+    {
+      "source_id": "4006823304526521984",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4006823304526521984.epoch_astrometry.csv",
+      "sha256": "f2cb7457418bbc9f10b5086f7797cd8a411d2069e142c7c492074b1994097500"
+    },
+    {
+      "source_id": "4008066130623105024",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4008066130623105024.epoch_astrometry.csv",
+      "sha256": "1b019d08a35114bc1eadbeb437f474d94e4c1918c47ebebeaece1d3e029848f3"
+    },
+    {
+      "source_id": "4008797958691669504",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4008797958691669504.epoch_astrometry.csv",
+      "sha256": "84f47e956e31b90aaca83eafcb1c3d15e9dc064e5d4db7e8a8180a8ddc742da6"
+    },
+    {
+      "source_id": "4009121799224513280",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4009121799224513280.epoch_astrometry.csv",
+      "sha256": "87c5a250aad90e729076a1cf36aae31243c81784c721d3c6e69f131dde11dcd2"
+    },
+    {
+      "source_id": "4009121799224513280",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/candidates/4009121799224513280.epoch_rv.csv",
+      "sha256": "7cb4d14a5315d974abeedd5661bb5fb4a87839f416f36f512a9cd88dd8a0081d"
+    },
+    {
+      "source_id": "4195413394355137408",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/4195413394355137408.epoch_astrometry.csv",
+      "sha256": "fcb1feb122e66112a83fecae3a99cdb2d50322f3d3496cae2eb10ca7a111070a"
+    },
+    {
+      "source_id": "4478420918484111360",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/4478420918484111360.epoch_astrometry.csv",
+      "sha256": "5ad45e9fa8902189c9efc8eee94302a88c6f239cdf8acbe2c4fbe40dd586682c"
+    },
+    {
+      "source_id": "4520630207806279168",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/4520630207806279168.epoch_astrometry.csv",
+      "sha256": "19c1c17b7736dd6125b33a8da7a37353b5b5a152eb9df33db0f120d4c24908c3"
+    },
+    {
+      "source_id": "4520630207806279168",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/4520630207806279168.epoch_rv.csv",
+      "sha256": "bb197c08392296bdee0883dabac52ebd0ead58bcf02c84b2a625ff41a5be7361"
+    },
+    {
+      "source_id": "4632931233072288896",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/4632931233072288896.epoch_astrometry.csv",
+      "sha256": "cac0c76f5c991347bebd66c200496641369884ec078d9aca5dd03c89a18cb007"
+    },
+    {
+      "source_id": "4702006058222771072",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/4702006058222771072.epoch_astrometry.csv",
+      "sha256": "67d2328b6e0cd8c751395b24737dc02f94974106f17c2ccfa873736f78e7cb02"
+    },
+    {
+      "source_id": "4725889546721486976",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_mdwarf_planet/4725889546721486976.epoch_astrometry.csv",
+      "sha256": "3d8171b0db0adb64322406da60f3d6b794352fb543ac4f9ca683f543eead6fe2"
+    },
+    {
+      "source_id": "4806196806567227008",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/4806196806567227008.epoch_astrometry.csv",
+      "sha256": "0a2b545e42baf1b1149696125bececf8ce6b18785c82d8b57d870523cd7089cd"
+    },
+    {
+      "source_id": "4806196806567227008",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/4806196806567227008.epoch_rv.csv",
+      "sha256": "ffdd2bdf96f33e65806eb0a1a380c1a17e34a6fc68c75559d2f382c25e85b913"
+    },
+    {
+      "source_id": "4883510895115548928",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/4883510895115548928.epoch_astrometry.csv",
+      "sha256": "bfeaae7a0c2b14b54b34654240f98e6e2c32549aeb8a619ee7ff87a0ba61de9b"
+    },
+    {
+      "source_id": "4911306239828325632",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/4911306239828325632.epoch_astrometry.csv",
+      "sha256": "4b4b62922e07a8b9541aed8425ece6012b633a8312504f457c737966ab6081c0"
+    },
+    {
+      "source_id": "4911306239828325760",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/4911306239828325760.epoch_astrometry.csv",
+      "sha256": "d43335309484574098c56e58b0a1ed20d7b8bb657d02c81fd6c1ca7be83425f8"
+    },
+    {
+      "source_id": "4911326821311168768",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/4911326821311168768.epoch_astrometry.csv",
+      "sha256": "5fdf093554c93a6ab4bc62e1f830836632eab20834b35109e3eba4926e04f299"
+    },
+    {
+      "source_id": "4911326821311168768",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/4911326821311168768.epoch_rv.csv",
+      "sha256": "cf0fdefa489646cba6535b33ed3bc61a01be0621a32f86aa4f7e00f6bad14df8"
+    },
+    {
+      "source_id": "5033362304072191872",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/5033362304072191872.epoch_astrometry.csv",
+      "sha256": "56635929725a1ad619cd79aec9004bca25edbb5ff745bc912fc23c2abdc3580b"
+    },
+    {
+      "source_id": "5218112727494813952",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/5218112727494813952.epoch_astrometry.csv",
+      "sha256": "37f6c665784f17ddf38edd4e28db11e565f3b5833ded577c087ab622b45721b3"
+    },
+    {
+      "source_id": "5257513176953227648",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/5257513176953227648.epoch_astrometry.csv",
+      "sha256": "e9fe68c2d9411ef40985213dd6ba4ff68a6c2ca6a75714882ed8ca565ce1cc8d"
+    },
+    {
+      "source_id": "5308601194447335296",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/5308601194447335296.epoch_astrometry.csv",
+      "sha256": "027fb5a38a5acfba72ed38ce05f9019629ad82b6e5541ba6d6c2541f02125663"
+    },
+    {
+      "source_id": "5325454233787333632",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_halo_bh/5325454233787333632.epoch_astrometry.csv",
+      "sha256": "bf9e59e70e9346c2fd3ee514c2e3faefadf1554ae4f397d20803cd85270032ed"
+    },
+    {
+      "source_id": "5325454233787333632",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_halo_bh/5325454233787333632.epoch_rv.csv",
+      "sha256": "74890b8fe351f0ae6bc84821a378dd69c2b9f5411b7a983bbb02d10724076ef7"
+    },
+    {
+      "source_id": "5365624100832577536",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/5365624100832577536.epoch_astrometry.csv",
+      "sha256": "8db13b755bbf9c1e44becd85384818ce58f631eba9603d81fae2e6e708efde3f"
+    },
+    {
+      "source_id": "5379795671838999424",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/5379795671838999424.epoch_astrometry.csv",
+      "sha256": "28af734a65ef31d243f63720f3e810cb7c9fc29c2f1fd599e5de7182c92a5460"
+    },
+    {
+      "source_id": "5406412133949551744",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/5406412133949551744.epoch_astrometry.csv",
+      "sha256": "4e07d8e50b1562dc788726adb284ca81ff8eed367bcf3387e4e2694384771120"
+    },
+    {
+      "source_id": "5406412133949551744",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/5406412133949551744.epoch_rv.csv",
+      "sha256": "4982fdc2e109935bcb3e6dd5c50a0bdaa58e77bdb077bb5ea9548327b296a696"
+    },
+    {
+      "source_id": "5406865785567348480",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/5406865785567348480.epoch_astrometry.csv",
+      "sha256": "5ce30e8361c548ce0fe84e747487beb359a047aa761bca98581f2af1b1d73925"
+    },
+    {
+      "source_id": "5406865785567348480",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/5406865785567348480.epoch_rv.csv",
+      "sha256": "dc50d992e29391a01a18f86d2baf49b656dab69ce83097c82fa1d509d2a28b37"
+    },
+    {
+      "source_id": "5409048316153889792",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/5409048316153889792.epoch_astrometry.csv",
+      "sha256": "98aab39dd91e3987ed243045700ddee3f228d13109a8fdc97ff3f427674cb8b5"
+    },
+    {
+      "source_id": "5409048316153889792",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/5409048316153889792.epoch_rv.csv",
+      "sha256": "e0c31794f368a354930f6d088d3bb3f061fda51d779ea08be990b9921b0a31d1"
+    },
+    {
+      "source_id": "5450806599527252096",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_exoplanet/5450806599527252096.epoch_astrometry.csv",
+      "sha256": "ad5027d74d6bd4c887813290c3ee5769631dd56d1632446e321971c2a6ebe51b"
+    },
+    {
+      "source_id": "5518145394599285248",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/5518145394599285248.epoch_astrometry.csv",
+      "sha256": "38cf5bcd5bdab31e85b9bc3e34f31003987bb94642862acc5409d07f59fa995a"
+    },
+    {
+      "source_id": "6071009669625828224",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/6071009669625828224.epoch_astrometry.csv",
+      "sha256": "d21523ad68aa3ec3d766d57cede8752e91293cbd4cf0ba61d280c87fcd7580ab"
+    },
+    {
+      "source_id": "6107842789431593728",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/6107842789431593728.epoch_astrometry.csv",
+      "sha256": "71234d88fc1beceb05160297f4d04220a7fd4e81f84fd3803bd4066008987fdd"
+    },
+    {
+      "source_id": "6107842789431593728",
+      "kind": "rv_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_v2/6107842789431593728.epoch_rv.csv",
+      "sha256": "2e90028c0dbded0cd93fc14a214563a2d2515267f1fb5d98c69f6f6474ce47a7"
+    },
+    {
+      "source_id": "6130018289697379840",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/6130018289697379840.epoch_astrometry.csv",
+      "sha256": "bb28585886cdfb80f83a8ee0ccb5ea3281bccb102d1fb624abd782be5c35cee2"
+    },
+    {
+      "source_id": "6143989925688152320",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/6143989925688152320.epoch_astrometry.csv",
+      "sha256": "02d898045ab6a8529027fec2b1c1c637f96e9b487bf307c833b95cab70cc54c5"
+    },
+    {
+      "source_id": "6569212613070467712",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_wd_companion/6569212613070467712.epoch_astrometry.csv",
+      "sha256": "c08e4bd0a95712dbcc2f01835bd7af2222aca2ec89c0f48c92592aee20b88bb3"
+    },
+    {
+      "source_id": "6569742852554137088",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_sb1_compact/6569742852554137088.epoch_astrometry.csv",
+      "sha256": "a29bf51661268171fda72f726f561d84e6bc694a118b202552dec3e1cdc4bb08"
+    },
+    {
+      "source_id": "6651702304715212544",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_accel/6651702304715212544.epoch_astrometry.csv",
+      "sha256": "7644bc1480cfd5cf0fa94c29707316a69c63ed7045a6b442a3a04c210ec227b2"
+    },
+    {
+      "source_id": "6837921675666763264",
+      "kind": "astro_path",
+      "path": "2026-12-12/hunt/data/raw/hunt_mdwarf_planet/6837921675666763264.epoch_astrometry.csv",
+      "sha256": "43a6904f94db276b4eb84fb4f66398a62cbf432e48a1594004d5dde64b0a8aa1"
+    }
+  ],
+  "fits": [
+    {
+      "source_id": "106051542927008128",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "114832620743735808",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "180245178822473344",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "211963306146865792",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "236674348946904192",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "381261811624433664",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "620063608185118464",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "704967037090946688",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "843829411442724864",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "969777128375386496",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "997092948579595008",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1077943165305533440",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1092115045554263296",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1103217119400559104",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1147945600312900608",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1231853730674378496",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1237090738916392704",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1293857493467063168",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1378163509599547520",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1409536042377187072",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1422607311486149760",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1548104507825815296",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1741667001544338176",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1864682733293254016",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1904755323613463040",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1906892022602372480",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1929242139055896960",
+      "mode": "error",
+      "passed": false,
+      "residual_status": "excluded",
+      "residual_scan_context": null,
+      "exact_astrometry": false,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "1949386600828819968",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1977099276019785984",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "1980105753132084480",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2004420593787924864",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2015354309202181760",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2068391795183876352",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2072289667014545792",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2077494755035436416",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2085303692775557120",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2103564828559484544",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2106240558825758336",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2106590508461039232",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2259369440143024128",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2282249624284239232",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2391392641718846464",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2451150072189347072",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2633584305645296768",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2706471240688162816",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2878280549688490240",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2903230942425903488",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "2919620228391326464",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2923950964174723584",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "2946055236704251520",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "3060709457389900160",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "3099085814815953792",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "3316078695157768448",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "3531960553367496832",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "3552871134222794880",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4000255887213884416",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4001290214122781312",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4002255727066067968",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4002709138173500032",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4003072286249325056",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4003117194426649344",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4003416983143535104",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4004727085608871936",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4004983508039683584",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4005663457197960832",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4006361436628142208",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4006823304526521984",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4008066130623105024",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4008797958691669504",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4009121799224513280",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4195413394355137408",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4478420918484111360",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4520630207806279168",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4632931233072288896",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4702006058222771072",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4725889546721486976",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4806196806567227008",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4883510895115548928",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "4911306239828325632",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4911306239828325760",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "4911326821311168768",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "5033362304072191872",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "WARN",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "5218112727494813952",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "5257513176953227648",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "5308601194447335296",
+      "mode": "astro",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "5325454233787333632",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "5365624100832577536",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "5379795671838999424",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "5406412133949551744",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "5406865785567348480",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "5409048316153889792",
+      "mode": "joint",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "5450806599527252096",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "5518145394599285248",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "6071009669625828224",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "6107842789431593728",
+      "mode": "joint",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": true,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "6130018289697379840",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "6143989925688152320",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "FAIL",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "6569212613070467712",
+      "mode": "error",
+      "passed": false,
+      "residual_status": "excluded",
+      "residual_scan_context": null,
+      "exact_astrometry": false,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "6569742852554137088",
+      "mode": "triple",
+      "passed": true,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": "exact retained fit observations"
+    },
+    {
+      "source_id": "6651702304715212544",
+      "mode": "astro",
+      "passed": false,
+      "residual_status": "scored",
+      "residual_scan_context": "PASS",
+      "exact_astrometry": true,
+      "exact_rv": false,
+      "posterior_mask": null
+    },
+    {
+      "source_id": "6837921675666763264",
+      "mode": "error",
+      "passed": false,
+      "residual_status": "excluded",
+      "residual_scan_context": null,
+      "exact_astrometry": false,
+      "exact_rv": false,
+      "posterior_mask": null
+    }
+  ]
+}

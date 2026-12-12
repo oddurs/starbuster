@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from typing import TypedDict
 
 import numpy as np
 import pandas as pd
@@ -21,6 +24,60 @@ from starnoodle.solvers.kepler import (
     kepler_xy_derivs,
     thiele_innes,
 )
+
+
+class ObservationMask(TypedDict):
+    """Retained positions in a sorted copy of the input, listed in original fit order."""
+
+    input_sha256: str
+    retained_sha256: str
+    retained_rows: list[int]
+    transit_ids: list[str]
+    n_input: int
+
+
+def _ordered_observations(df: pd.DataFrame, *, rv: bool) -> tuple[list[str], np.ndarray]:
+    """Order by the complete numeric likelihood input so row order and DataFrame indices do not matter."""
+    cols = ["t", "rv", "rv_err"] if rv else ["t", "theta", "f_al", "w", "err"]
+    ids = df["transit_id"].astype(str) if "transit_id" in df else [None] * len(df)
+    # Keep int64 IDs out of float arrays. Equal keys have interchangeable measurements.
+    rows = [
+        json.dumps([tid, *values], allow_nan=False, separators=(",", ":"))
+        for tid, values in zip(ids, df[cols].to_numpy(dtype=float).tolist(), strict=True)
+    ]
+    order = np.array(sorted(range(len(rows)), key=rows.__getitem__), dtype=int)
+    return rows, order
+
+
+def _row_digest(rows: list[str], positions: np.ndarray) -> str:
+    return hashlib.sha256("\n".join(rows[i] for i in positions).encode()).hexdigest()
+
+
+def _observation_mask(df: pd.DataFrame, positions: np.ndarray, *, rv: bool) -> ObservationMask:
+    rows, order = _ordered_observations(df, rv=rv)
+    retained = df.iloc[positions]
+    return {
+        "input_sha256": _row_digest(rows, order),
+        "retained_sha256": _row_digest(rows, positions),
+        "retained_rows": np.argsort(order)[positions].tolist(),
+        "transit_ids": retained["transit_id"].astype(str).drop_duplicates().tolist() if "transit_id" in df else [],
+        "n_input": len(df),
+    }
+
+
+def _restore_observations(df: pd.DataFrame, mask: ObservationMask, *, rv: bool) -> pd.DataFrame:
+    rows, order = _ordered_observations(df, rv=rv)
+    if mask["n_input"] != len(df) or mask["input_sha256"] != _row_digest(rows, order):
+        raise ValueError("posterior observations differ from fit inputs")
+    ranks = mask["retained_rows"]
+    if len(set(ranks)) != len(ranks) or any(type(i) is not int or not 0 <= i < len(df) for i in ranks):
+        raise ValueError("invalid retained observation indices")
+    positions = order[ranks]
+    retained = df.iloc[positions].reset_index(drop=True)
+    ids = retained["transit_id"].astype(str).drop_duplicates().tolist() if "transit_id" in df else []
+    if mask["retained_sha256"] != _row_digest(rows, positions) or ids != mask["transit_ids"]:
+        raise ValueError("retained observations differ from fitted sample")
+    return retained
 
 
 @dataclass(frozen=True)
@@ -65,6 +122,7 @@ class OrbitResult:
     n_cycles: float
     significance: float
     alias_dbic: float = float("inf")
+    astrometry_mask: ObservationMask | None = field(default=None, kw_only=True, repr=False, hash=False)
 
     def element(self, name: str) -> tuple[float, float]:
         """Return (value, error) for any fitted element or 'mass_function'."""
@@ -83,8 +141,8 @@ class OrbitResult:
             m1_err=m1_err,
         )
 
-    def to_dict(self) -> dict[str, float | int]:
-        """Return all fields as a flat dictionary."""
+    def to_dict(self) -> dict[str, object]:
+        """Return fit parameters, diagnostics and retained observation identities."""
         return asdict(self)
 
 
@@ -159,11 +217,17 @@ def linear_fit(matrix: np.ndarray, w: np.ndarray, err: np.ndarray, jitter: float
 
 def transit_normal_points(df: pd.DataFrame, clip_sigma: float | None = 3.0) -> pd.DataFrame:
     """Clip within-transit CCD glitches and collapse each transit to an inverse-variance normal point."""
+    return _transit_points_and_rows(df, clip_sigma)[0]
+
+
+def _transit_points_and_rows(df: pd.DataFrame, clip_sigma: float | None) -> tuple[pd.DataFrame, np.ndarray]:
+    positions = np.arange(len(df))
     if clip_sigma is not None and len(df) > 0:
         med = df.groupby("transit_id")["w"].transform("median").values
         inlier = np.abs(df.w.values - med) <= clip_sigma * df.err.values
         kept_per_tr = pd.Series(inlier, index=df.index).groupby(df["transit_id"]).transform("sum").values
-        df = df.loc[inlier | (kept_per_tr < 2)]
+        positions = positions[inlier | (kept_per_tr < 2)]
+        df = df.iloc[positions]
 
     iv = 1.0 / (df.err.values**2)
     tmp = pd.DataFrame(
@@ -189,7 +253,13 @@ def transit_normal_points(df: pd.DataFrame, clip_sigma: float | None = 3.0) -> p
             "transit_id": g["iv"].count().index.values,
             "n_ccd": g["iv"].count().values,
         }
-    )
+    ), positions
+
+
+def _astrometry_mask(raw: pd.DataFrame, ccd_positions: np.ndarray, dt: pd.DataFrame) -> ObservationMask:
+    # Whole-transit clipping follows the within-transit CCD filter.
+    keep = raw["transit_id"].iloc[ccd_positions].isin(dt["transit_id"]).to_numpy()
+    return _observation_mask(raw, ccd_positions[keep], rv=False)
 
 
 def _period_grid(baseline_days: float, min_period: float, max_period: float) -> np.ndarray:
@@ -467,7 +537,7 @@ def fit_orbit(
     top_k: int = 6,
 ) -> OrbitResult:
     """Fit a 12-parameter Keplerian orbit to Gaia DR4 epoch astrometry."""
-    dt = transit_normal_points(df, clip_sigma=clip_sigma)
+    dt, ccd_positions = _transit_points_and_rows(df, clip_sigma)
     if len(dt) <= 12:
         raise ValueError(f"need more than 12 transits to fit an orbit, got {len(dt)}")
 
@@ -612,6 +682,7 @@ def fit_orbit(
         n_cycles=n_cycles,
         significance=float(a0_best / a0_err) if a0_err > 0.0 else float("inf"),
         alias_dbic=alias_dbic,
+        astrometry_mask=_astrometry_mask(df, ccd_positions, dt),
     )
 
 
@@ -626,7 +697,7 @@ def fit_orbit_with_acceleration(
     top_k: int = 6,
 ) -> OrbitWithAccelResult:
     """Fit a 14-parameter inner Keplerian orbit + outer constant acceleration (hierarchical triple)."""
-    dt = transit_normal_points(df, clip_sigma=clip_sigma)
+    dt, ccd_positions = _transit_points_and_rows(df, clip_sigma)
     if len(dt) <= 14:
         raise ValueError(f"need more than 14 transits to fit orbit + acceleration, got {len(dt)}")
 
@@ -789,6 +860,7 @@ def fit_orbit_with_acceleration(
         n_cycles=n_cycles,
         significance=float(a0_best / a0_err) if a0_err > 0.0 else float("inf"),
         alias_dbic=alias_dbic,
+        astrometry_mask=_astrometry_mask(df, ccd_positions, dt),
         accel_ra=accel_ra,
         accel_ra_error=float(np.sqrt(max(0.0, float(cov[8, 8])))),
         accel_dec=accel_dec,

@@ -1,0 +1,344 @@
+{
+  "generated_at_utc": "2026-12-12T20:48:52Z",
+  "elapsed_s": 588.59,
+  "seed": 42,
+  "workers": 6,
+  "criteria": {
+    "min_dbic_vs_single": 25.0,
+    "min_dbic_vs_accel": 20.0,
+    "min_dbic_vs_jerk": 20.0,
+    "min_significance": 5.0,
+    "max_eccentricity": 0.985,
+    "max_tuwe_orbit": 3.0,
+    "max_phase_gap": 0.65,
+    "min_cycles": 0.4,
+    "max_period_rel_err": 0.5,
+    "min_rv_dbic": -10.0,
+    "rv_confirm_dbic": 10.0,
+    "min_dbic_vs_orbit12": 25.0
+  },
+  "summary": {
+    "single_low_jitter": {
+      "n_trials": 91,
+      "n_completed": 87,
+      "n_incomplete": 4,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 4,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 87,
+          "n_passed": 0,
+          "n_failed": 4,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 85,
+          "n_completed": 85,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 4,
+          "n_ineligible": 2
+        },
+        "residual": {
+          "n_eligible": 87,
+          "n_completed": 87,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 4,
+          "n_ineligible": 0
+        }
+      },
+      "n_possible_alerts": 4,
+      "binomial_upper_95": 0.09776597134591061
+    },
+    "single_high_jitter": {
+      "n_trials": 91,
+      "n_completed": 85,
+      "n_incomplete": 6,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 6,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 85,
+          "n_passed": 0,
+          "n_failed": 6,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 85,
+          "n_completed": 85,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 6,
+          "n_ineligible": 0
+        },
+        "residual": {
+          "n_eligible": 85,
+          "n_completed": 85,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 6,
+          "n_ineligible": 0
+        }
+      },
+      "n_possible_alerts": 6,
+      "binomial_upper_95": 0.12598607417759544
+    },
+    "pure_accel": {
+      "n_trials": 91,
+      "n_completed": 85,
+      "n_incomplete": 6,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 6,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 86,
+          "n_passed": 0,
+          "n_failed": 5,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 86,
+          "n_completed": 85,
+          "n_passed": 0,
+          "n_failed": 1,
+          "n_blocked": 5,
+          "n_ineligible": 0
+        },
+        "residual": {
+          "n_eligible": 86,
+          "n_completed": 86,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 0
+        }
+      },
+      "n_possible_alerts": 6,
+      "binomial_upper_95": 0.12598607417759544
+    },
+    "pure_jerk": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 5,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 86,
+          "n_passed": 0,
+          "n_failed": 5,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 85,
+          "n_completed": 85,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 1
+        },
+        "residual": {
+          "n_eligible": 86,
+          "n_completed": 86,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 0
+        }
+      },
+      "n_possible_alerts": 5,
+      "binomial_upper_95": 0.11205611699674374
+    },
+    "scan_bias": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 15,
+      "n_residual_alert": 7,
+      "n_both_alert": 0,
+      "n_any_alert": 22,
+      "n_residual_only_complete": 7,
+      "n_incomplete_no_alert": 5,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 86,
+          "n_passed": 12,
+          "n_failed": 5,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 73,
+          "n_completed": 73,
+          "n_passed": 3,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 13
+        },
+        "residual": {
+          "n_eligible": 86,
+          "n_completed": 86,
+          "n_passed": 7,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 0
+        }
+      },
+      "n_possible_alerts": 27,
+      "binomial_upper_95": 0.3852452633458021
+    },
+    "primary_only": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 85,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 85,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 5,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 86,
+          "n_passed": 85,
+          "n_failed": 5,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 0,
+          "n_completed": 0,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 86
+        },
+        "residual": {
+          "n_eligible": 86,
+          "n_completed": 86,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 0
+        }
+      },
+      "n_primary_620_recovered": 85
+    },
+    "pair_115": {
+      "n_trials": 91,
+      "n_completed": 85,
+      "n_incomplete": 6,
+      "n_primary_alert": 32,
+      "n_residual_alert": 48,
+      "n_both_alert": 9,
+      "n_any_alert": 71,
+      "n_residual_only_complete": 39,
+      "n_incomplete_no_alert": 6,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 85,
+          "n_passed": 32,
+          "n_failed": 6,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 53,
+          "n_completed": 53,
+          "n_passed": 0,
+          "n_failed": 0,
+          "n_blocked": 6,
+          "n_ineligible": 32
+        },
+        "residual": {
+          "n_eligible": 85,
+          "n_completed": 85,
+          "n_passed": 48,
+          "n_failed": 0,
+          "n_blocked": 6,
+          "n_ineligible": 0
+        }
+      },
+      "n_primary_620_recovered": 32,
+      "n_residual_inner_recovered": 41,
+      "n_both_recovered": 5,
+      "n_inner_after_rejection": 36
+    },
+    "pair_94_5": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 51,
+      "n_residual_alert": 25,
+      "n_both_alert": 11,
+      "n_any_alert": 65,
+      "n_residual_only_complete": 14,
+      "n_incomplete_no_alert": 5,
+      "stages": {
+        "orbit": {
+          "n_eligible": 91,
+          "n_completed": 86,
+          "n_passed": 50,
+          "n_failed": 5,
+          "n_blocked": 0,
+          "n_ineligible": 0
+        },
+        "acceleration": {
+          "n_eligible": 35,
+          "n_completed": 35,
+          "n_passed": 1,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 51
+        },
+        "residual": {
+          "n_eligible": 86,
+          "n_completed": 86,
+          "n_passed": 25,
+          "n_failed": 0,
+          "n_blocked": 5,
+          "n_ineligible": 0
+        }
+      },
+      "n_primary_620_recovered": 50,
+      "n_residual_inner_recovered": 23,
+      "n_both_recovered": 9,
+      "n_inner_after_rejection": 14
+    },
+    "across_null_classes": {
+      "n_cadences": 91,
+      "n_any_alert": 22,
+      "n_incomplete": 6,
+      "n_possible_alerts": 28
+    }
+  },
+  "scope": "Astrometric orbit vetting, eligible acceleration fallback and exploratory residual vetting. Each case reuses the same cadences. The per-case binomial diagnostic counts incomplete trials as possible alerts. No survey false-alarm inference, joint RV, eclipse, verification or publication calibration."
+}

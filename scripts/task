@@ -3,59 +3,47 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${ROOT}/.venv/bin/python"
-if [ ! -x "$PY" ]; then
-  PY="$(command -v python3 || command -v python)"
-fi
+RUFF="${ROOT}/.venv/bin/ruff"
+MYPY="${ROOT}/.venv/bin/mypy"
 
-RUFF=""
-if [ -x "${ROOT}/.venv/bin/ruff" ]; then
-  RUFF="${ROOT}/.venv/bin/ruff"
-elif command -v ruff >/dev/null 2>&1; then
-  RUFF="$(command -v ruff)"
-fi
-
-MYPY=""
-if [ -x "${ROOT}/.venv/bin/mypy" ]; then
-  MYPY="${ROOT}/.venv/bin/mypy"
-elif command -v mypy >/dev/null 2>&1; then
-  MYPY="$(command -v mypy)"
-fi
+require_tool() {
+  if [ ! -x "$1" ]; then
+    echo "Missing $1. Run uv sync --locked in the project root." >&2
+    exit 1
+  fi
+}
 
 cmd="${1:-check}"
 shift || true
 
 case "$cmd" in
   fmt)
-    if [ -n "$RUFF" ]; then
-      "$RUFF" check --select I --fix "$ROOT/starnoodle" "$ROOT/tests"
-      "$RUFF" format "$ROOT/starnoodle" "$ROOT/tests"
-    else
-      echo "ruff not installed; skipping fmt" >&2
-    fi
+    require_tool "$RUFF"
+    "$RUFF" check --select I --fix "$ROOT/starnoodle" "$ROOT/tests"
+    "$RUFF" format "$ROOT/starnoodle" "$ROOT/tests"
     ;;
   fmt:check)
-    if [ -n "$RUFF" ]; then
-      "$RUFF" format --check "$ROOT/starnoodle" "$ROOT/tests"
-    fi
+    require_tool "$RUFF"
+    "$RUFF" format --check "$ROOT/starnoodle" "$ROOT/tests"
     ;;
   lint)
+    require_tool "$PY"
+    require_tool "$RUFF"
+    require_tool "$MYPY"
     "$PY" -m compileall -q "$ROOT/starnoodle" "$ROOT/tests"
-    if [ -n "$RUFF" ]; then
-      "$RUFF" check "$ROOT/starnoodle" "$ROOT/tests"
-    fi
-    if [ -n "$MYPY" ]; then
-      "$MYPY" "$ROOT/starnoodle"
-    fi
+    "$RUFF" check "$ROOT/starnoodle" "$ROOT/tests"
+    "$MYPY" "$ROOT/starnoodle"
     ;;
-  test:fast)
-    if [ -d "$ROOT/tests/unit" ]; then
-      "$PY" -W error::ResourceWarning -m unittest discover -s "$ROOT/tests/unit" "$@"
-    else
-      "$PY" -W error::ResourceWarning -m unittest discover -s "$ROOT/tests" "$@"
-    fi
+  test:fast|test)
+    require_tool "$PY"
+    suite=tests
+    if [ "$cmd" = test:fast ]; then suite=tests/unit; fi
+    (cd "$ROOT" && "$PY" -W error::ResourceWarning -m unittest discover -s "$suite" "$@")
     ;;
-  test)
-    "$PY" -W error::ResourceWarning -m unittest discover -s "$ROOT/tests" "$@"
+  test:ci|test:release)
+    require_tool "$PY"
+    if [ "$cmd" = test:release ]; then set -- --require-archive "$@"; fi
+    (cd "$ROOT" && "$PY" -W error::ResourceWarning -m tests.run_suite "$@")
     ;;
   build|web:build)
     (cd "$ROOT/web" && npm run sync && npm run typecheck && npm run build)
@@ -67,10 +55,11 @@ case "$cmd" in
     "$0" build
     ;;
   status)
+    require_tool "$PY"
     "$PY" -m starnoodle.cli --db "$ROOT/data/discoveries.db" --status "$@"
     ;;
   *)
-    echo "Usage: $0 {fmt|fmt:check|lint|test:fast|test|build|web:build|check|status} [args...]" >&2
+    echo "Usage: $0 {fmt|fmt:check|lint|test:fast|test:ci|test:release|test|build|web:build|check|status} [args...]" >&2
     exit 2
     ;;
 esac

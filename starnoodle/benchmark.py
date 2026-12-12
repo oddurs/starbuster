@@ -40,12 +40,8 @@ SYSTEMATICS_SUMMARY: dict[str, Any] = {
 }
 
 
-def _run_null_trial(job: dict[str, Any]) -> dict[str, Any]:
-    df_cadence: pd.DataFrame = job["df"]
-    null_class: str = job["null_class"]
-    seed: int = int(job["seed"])
-    criteria: VettingCriteria = job["criteria"]
-
+def simulate_null(df_cadence: pd.DataFrame, null_class: str, seed: int) -> pd.DataFrame:
+    """Replace measured displacements with synthetic nulls on a fixed CCD cadence."""
     rng = np.random.default_rng(seed)
     df = df_cadence.copy()
     base = single_star_columns(df)
@@ -75,6 +71,14 @@ def _run_null_trial(job: dict[str, Any]) -> dict[str, Any]:
     tr_jit = rng.normal(0.0, jit, size=len(tr_ids))[inv]
     df["w"] = signal + tr_jit + rng.normal(0.0, df["err"].values)
 
+    return df
+
+
+def _run_null_trial(job: dict[str, Any]) -> dict[str, Any]:
+    null_class = job["null_class"]
+    seed = int(job["seed"])
+    criteria = job["criteria"]
+    df = simulate_null(job["df"], null_class, seed)
     stage = "orbit"
     try:
         res = fit_orbit(df)
@@ -95,6 +99,11 @@ def _run_null_trial(job: dict[str, Any]) -> dict[str, Any]:
             "reasons": ["fit_failed"],
             "failure": {"seed": seed, "stage": stage, "error": type(exc).__name__},
         }
+
+
+def matches_injection(period: float, a0: float, true_period: float, true_a0: float) -> bool:
+    """Use the same period and photocentre tolerances for all vetted injections."""
+    return bool(abs(period - true_period) / true_period < 0.15 and abs(a0 - true_a0) / max(true_a0, 1e-6) < 0.30)
 
 
 def _run_injection_trial(job: dict[str, Any]) -> dict[str, Any]:
@@ -124,9 +133,7 @@ def _run_injection_trial(job: dict[str, Any]) -> dict[str, Any]:
     try:
         res = fit_orbit(df)
         passed, _ = vet_orbit(res, criteria)
-        p_ok = abs(res.period - period) / period < 0.15
-        a0_ok = abs(res.semi_major_axis - a0_true) / max(a0_true, 1e-6) < 0.30
-        recovered = bool(passed and p_ok and a0_ok)
+        recovered = bool(passed and matches_injection(res.period, res.semi_major_axis, period, a0_true))
     except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
         return {
             "period": period,
@@ -149,6 +156,13 @@ def _outcomes(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def binomial_upper_95(alerts: int, n: int) -> float | None:
+    """One-sided Clopper-Pearson limit under the binomial trial model."""
+    if not n:
+        return None
+    return 1.0 if alerts == n else float(beta.ppf(0.95, alerts + 1, n - alerts))
+
+
 def _null_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
     """A failed eligible fallback leaves the whole trial unresolved."""
     counts = _outcomes(results)
@@ -156,17 +170,13 @@ def _null_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
     completed = counts["n_completed"]
     alerts = sum(1 for r in results if r["passed"])
     possible = alerts + counts["n_failed"]
-    # One-sided Clopper-Pearson limit under the binomial trial model.
-    upper = None
-    if n:
-        upper = 1.0 if possible == n else float(beta.ppf(0.95, possible + 1, n - possible))
     fallback = [r for r in results if r.get("stage") == "acceleration"]
     return {
         **counts,
         "n_false_positives": alerts,
         "n_possible_alerts": possible,
         "empirical_far": alerts / completed if completed else None,
-        "far_upper_95cl": upper,
+        "far_upper_95cl": binomial_upper_95(possible, n),
         "acceleration_fallback": {
             "n_eligible": len(fallback),
             "n_completed": sum(1 for r in fallback if "failure" not in r),

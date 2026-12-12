@@ -1,0 +1,8 @@
+{
+  "latex": "paper/discoveries_table.tex",
+  "bibtex": "paper/references.bib",
+  "ecsv": "paper/discoveries.ecsv",
+  "votable": "paper/discoveries.vot",
+  "provenance": "paper/provenance.json",
+  "methods": "paper/methods_summary.md"
+}

@@ -25,6 +25,7 @@ import { CorrelationHeatmap } from "@/components/CorrelationHeatmap";
 import { StarCitationTools } from "@/components/StarCitationTools";
 import { StarNameEditor } from "@/components/StarNameEditor";
 import { VerificationScorecard } from "@/components/VerificationScorecard";
+import { EclipseMotionComparison } from "@/components/EclipseMotionComparison";
 
 export const dynamic = "force-dynamic";
 
@@ -478,10 +479,16 @@ export default async function StarDetailPage(context: {
         </div>
       </section>
 
-      {/* 7-Pillar Verification Engine Scorecard */}
       {d.verification ? (
         <VerificationScorecard verification={d.verification} />
       ) : null}
+      {d.residual_scan_context ? (
+        <p className="mb-6 text-sm text-slate-300">
+          Residual-search context: the scan-angle check on original positions returned {d.residual_scan_context.status}.
+          Subtracting the first orbit can hide a scan artifact. A residual score does not confirm a second orbit.
+        </p>
+      ) : null}
+      {d.eclipse_motion ? <EclipseMotionComparison result={d.eclipse_motion} /> : null}
 
       {/* SB1-Seeded Diagnostics (when present) */}
       {sb1.hasSb1 ? (
