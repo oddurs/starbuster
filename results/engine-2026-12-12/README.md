@@ -41,7 +41,7 @@ the earlier continuation database remain intact.
   inputs. The daemon rescreens once after adding stellar metadata.
 - **Calibration and exports:** failed trials remain in the failure accounting
   and conservative upper bound. Incomplete or erroneous evidence blocks
-  submission selection. Public JSON preserves identifiers as strings, uses
+  submission selection. The public discovery catalog preserves identifiers as strings, uses
   null for nonfinite estimates and omits local input directory names.
 
 These changes follow the full-pipeline validation principle in
@@ -88,7 +88,11 @@ and 22 RV files. Paths are relative to the local run-archive root.
 [export results](exports.json) retain the stage outcomes.
 The [public catalog](../discoveries.json) and [plots](../plots/) reflect the
 new evidence states. The raw database, metadata cache and draft publication
-bundles are archived under `2026-12-12-engine`.
+bundles are archived under `2026-12-12-engine`. The Markdown catalog
+retains the earlier three-table NSS flag. The five-table classifications
+and coverage used for submission selection are in `verification_json`
+within the public discovery catalog and in [catalog queries](nss.json).
+The standalone neighbor artifact retains numeric source identifiers.
 
 To replay, copy the earlier continuation database into an isolated run
 directory. Point `DiscoveryCatalog` at that copy and the archived raw files.
