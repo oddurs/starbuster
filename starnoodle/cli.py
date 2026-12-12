@@ -36,6 +36,7 @@ from starnoodle.orbit import (
     published_orbit_residual,
     screen_residual_orbit,
 )
+from starnoodle.pipeline import run_verification_pipeline
 from starnoodle.verify import check_original_scan_context
 
 DEFAULT_TARGETS = ("gaia4", "bh3")
@@ -304,6 +305,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Export strict submission-ready RNAAS + Zenodo bundle (default: results/submission)",
     )
     parser.add_argument("--status", action="store_true", help="Print per-niche operator status dashboard for --db")
+    parser.add_argument(
+        "--verify-and-write",
+        nargs="?",
+        const=Path("results/writer"),
+        type=Path,
+        help="Refresh verification, qualify candidates and write local research drafts; requires --db",
+    )
+    parser.add_argument("--no-writer", action="store_true", help="Disable the automatic draft handoff in --daemon")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
     return parser
 
@@ -311,6 +320,25 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.no_writer and not args.daemon:
+        parser.error("--no-writer requires --daemon")
+    if args.verify_and_write is not None:
+        if args.db is None:
+            parser.error("--verify-and-write requires --db")
+        if (
+            args.cycle
+            or args.daemon
+            or args.calibrate is not None
+            or args.rv_only is not None
+            or args.screen_residuals is not None
+            or args.all
+            or args.hunt is not None
+            or args.fetch_hunt is not None
+            or args.targets
+        ):
+            parser.error("run --verify-and-write separately from cycle, daemon, calibration, hunts and target fits")
+        if args.workers < 1:
+            parser.error("workers must be positive")
     if args.score_eclipses is not None and args.db is None:
         parser.error("--score-eclipses requires --db")
     if args.score_eclipses is not None and (args.cycle or args.daemon):
@@ -458,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
                 sleep_seconds=args.sleep_seconds,
                 workers=args.workers,
                 fetch_live_metadata=not args.no_live_metadata,
+                writer_enabled=not args.no_writer,
             )
             history = run_daemon(cfg)
             print(
@@ -539,6 +568,17 @@ def main(argv: list[str] | None = None) -> int:
             existing_rows = [r for r in cat.query_results() if int(r["source_id"]) == int(sid_str)]
             existing_name = existing_rows[0].get("custom_name") if existing_rows else None
             summary["designated"] = cat.set_custom_name(int(sid_str), existing_name, designation=des_code)
+        if args.verify_and_write is not None:
+            cat_path = args.verify_catalogs or args.raw_dir / "verification_catalogs.json"
+            mw_path = args.multiwavelength or args.raw_dir / "multiwavelength.json"
+            summary["verification_pipeline"] = run_verification_pipeline(
+                cat,
+                args.verify_and_write,
+                workers=args.workers,
+                catalogs_path=cat_path if cat_path.is_file() else None,
+                multiwavelength_path=mw_path if mw_path.is_file() else None,
+                live=not args.no_live_metadata,
+            )
         if args.report is not None or args.json_out is not None or args.plots_dir is not None:
             exported = cat.export_report(md_path=args.report, json_path=args.json_out, plots_dir=args.plots_dir)
             summary["export"] = exported["summary"]

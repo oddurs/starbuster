@@ -15,6 +15,7 @@ from astropy.table import Column, Table
 from starnoodle.benchmark import SYSTEMATICS_SUMMARY
 from starnoodle.catalog import DiscoveryCatalog
 from starnoodle.sources.provenance import build_provenance_record, format_bibtex, utc_now_iso
+from starnoodle.writer import DEFAULT_AFFILIATION, DEFAULT_AUTHOR, tex_text
 
 SIGMA_PLX_SYS_MAS = float(SYSTEMATICS_SUMMARY["parallax_sys_sigma_mas"])
 
@@ -650,6 +651,8 @@ def render_rnaas_manuscript(
     publishable: list[dict[str, Any]],
     excluded: list[dict[str, Any]],
     *,
+    author_name: str = DEFAULT_AUTHOR,
+    affiliation: str = DEFAULT_AFFILIATION,
     calibration: dict[str, Any] | None = None,
     followup: dict[str, Any] | None = None,
 ) -> str:
@@ -756,14 +759,14 @@ def render_rnaas_manuscript(
         "\\documentclass[RNAAS]{aastex631}",
         "",
         "\\shorttitle{Gaia DR4 Orbit Candidates from Stjarna}",
-        "\\shortauthors{Stjarna Survey}",
+        rf"\shortauthors{{{tex_text(author_name)}}}",
         "",
         "\\begin{document}",
         "",
         "\\title{Astrometric and Joint Orbit Candidates in Gaia DR4 from the Stjarna Pipeline}",
         "",
-        "\\author{Oddur Sigurdsson}",
-        "\\affiliation{Independent Researcher}",
+        rf"\author{{{tex_text(author_name)}}}",
+        rf"\affiliation{{{tex_text(affiliation)}}}",
         "",
         "\\begin{abstract}",
         f"We present {n_pub} candidate astrometric and joint astrometry+radial-velocity orbital "
@@ -843,7 +846,8 @@ def build_zenodo_metadata(
     publishable: list[dict[str, Any]],
     excluded: list[dict[str, Any]],
     *,
-    author_name: str = "Oddur Sigurdsson",
+    author_name: str = DEFAULT_AUTHOR,
+    affiliation: str = DEFAULT_AFFILIATION,
     version: str = "0.1.0",
 ) -> dict[str, Any]:
     """Build valid Zenodo .zenodo.json deposit metadata for the stjarna submission bundle."""
@@ -858,7 +862,7 @@ def build_zenodo_metadata(
             f"AASTeX 6.31 RNAAS manuscript draft, BibTeX references, Astropy ECSV and IVOA VOTable 1.4 catalogs, "
             f"and SHA-256 integrity checksums. Candidates require spectroscopic and photometric follow-up."
         ),
-        "creators": [{"name": author_name}],
+        "creators": [{"name": author_name, "affiliation": affiliation}],
         "license": "CC-BY-4.0",
         "keywords": [
             "Gaia DR4",
@@ -882,9 +886,10 @@ def export_submission_bundle(
     *,
     calibration_path: str | Path | None = None,
     followup_path: str | Path | None = None,
-    author_name: str = "Oddur Sigurdsson",
+    author_name: str = DEFAULT_AUTHOR,
+    affiliation: str = DEFAULT_AFFILIATION,
 ) -> dict[str, Any]:
-    """Export a strict, submission-ready RNAAS + Zenodo bundle of publishable discoveries only."""
+    """Export an RNAAS and Zenodo draft bundle for author review."""
     dest = Path(out_dir)
     dest.mkdir(parents=True, exist_ok=True)
 
@@ -908,7 +913,14 @@ def export_submission_bundle(
     checksums_path = dest / "SHA256SUMS.txt"
 
     manuscript_path.write_text(
-        render_rnaas_manuscript(publishable, excluded, calibration=calibration, followup=followup),
+        render_rnaas_manuscript(
+            publishable,
+            excluded,
+            author_name=author_name,
+            affiliation=affiliation,
+            calibration=calibration,
+            followup=followup,
+        ),
         encoding="utf-8",
     )
     bib_path.write_text(format_bibtex(), encoding="utf-8")
@@ -930,7 +942,7 @@ def export_submission_bundle(
     }
     _atomic_write_text(excluded_path, json.dumps(excluded_payload, indent=2))
 
-    zenodo_payload = build_zenodo_metadata(publishable, excluded, author_name=author_name)
+    zenodo_payload = build_zenodo_metadata(publishable, excluded, author_name=author_name, affiliation=affiliation)
     _atomic_write_text(zenodo_path, json.dumps(zenodo_payload, indent=2))
 
     # Compute SHA-256 checksums for every artifact in the submission bundle.

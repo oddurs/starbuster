@@ -18,10 +18,9 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
 
-  const nssUnmodeledCount = catalog.discoveries.filter(
-    (d) => d.nss_verified
+  const evidencePasses = catalog.discoveries.filter(
+    (d) => d.verification?.overall_status === "PASS" && d.verification.coverage_status === "COMPLETE"
   ).length;
-  const sb1UpgradedCount = catalog.discoveries.length - nssUnmodeledCount;
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -58,10 +57,9 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
               Stjarna
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-400">
-              Verified astrometric, joint-RV, and hierarchical-triple orbital
-              discoveries vetted with TUWE, dBIC against acceleration/jerk
-              models, leave-one-transit-out stability, and NSS/SIMBAD
-              cross-checks.
+              Review Gaia DR4 orbit candidates from astrometry and radial velocities.
+              Screening tiers describe fit quality. Check verification and draft
+              eligibility for each source.
             </p>
           </div>
           <div className="flex flex-col items-start gap-2 text-xs text-slate-400 sm:items-end">
@@ -72,6 +70,12 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
                   className="rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-200"
                 >
                   Catalog
+                </Link>
+                <Link
+                  href="/verification"
+                  className="rounded border border-slate-700/80 bg-[#0b111d] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-sky-500/50 hover:text-sky-200"
+                >
+                  Verification
                 </Link>
                 <Link
                   href="/velocities"
@@ -124,8 +128,7 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
       <main className="space-y-8">
         <KpiStrip
           summary={catalog.summary}
-          nssUnmodeledCount={nssUnmodeledCount}
-          sb1UpgradedCount={sb1UpgradedCount}
+          evidencePasses={evidencePasses}
         />
 
         <ExportBar />
@@ -145,7 +148,7 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
             Engine
           </span>
           <span className="font-mono-num">
-            {catalog.summary.passed} vetted / {catalog.summary.screened}{" "}
+            {catalog.summary.passed} passed / {catalog.summary.screened}{" "}
             screened / {catalog.summary.totalTargets} targets
           </span>
         </div>

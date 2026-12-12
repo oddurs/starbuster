@@ -2,14 +2,12 @@ import type { CatalogSummary } from "@/lib/types";
 
 interface KpiStripProps {
   summary: CatalogSummary;
-  nssUnmodeledCount: number;
-  sb1UpgradedCount: number;
+  evidencePasses: number;
 }
 
 export function KpiStrip({
   summary,
-  nssUnmodeledCount,
-  sb1UpgradedCount,
+  evidencePasses,
 }: KpiStripProps) {
   const noBinaryFlagPct =
     summary.passed > 0
@@ -67,7 +65,7 @@ export function KpiStrip({
 
       <div className="rounded-lg border border-amber-500/25 bg-[#0b111d] p-4">
         <div className="text-[11px] font-medium uppercase tracking-wider text-amber-300/90">
-          Vetted Discoveries
+          Orbit candidates
         </div>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-mono-num text-2xl font-semibold text-amber-200 sm:text-3xl">
@@ -106,17 +104,14 @@ export function KpiStrip({
       </div>
 
       <div className="col-span-2 rounded-lg border border-slate-800/90 bg-[#0b111d] p-4 sm:col-span-1">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-          Vetting Status
+        <div className="text-[11px] font-medium text-slate-400">
+          Complete evidence passes
         </div>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="font-mono-num text-lg font-semibold text-emerald-300 sm:text-xl">
-            VERIFIED
-          </span>
+        <div className="mt-2 text-2xl font-semibold text-slate-100 tabular-nums sm:text-3xl">
+          {evidencePasses} <span className="text-sm text-slate-400">/ {summary.passed}</span>
         </div>
-        <div className="mt-2 font-mono-num text-[11px] text-slate-400">
-          NSS 0-row: {nssUnmodeledCount} · SB1→Astro: {sb1UpgradedCount}
+        <div className="mt-2 text-xs text-slate-400">
+          Before draft qualification
         </div>
       </div>
     </section>

@@ -23,7 +23,7 @@ const NICHE_ORDER = [
 
 const SOURCE_ID_REGEX = /^\d+$/;
 
-function resolveResultsDir(): string {
+export function resolveResultsDir(): string {
   const candidates = [
     path.resolve(process.cwd(), "..", "results"),
     path.resolve(process.cwd(), "results"),

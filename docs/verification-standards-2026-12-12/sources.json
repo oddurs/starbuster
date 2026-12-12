@@ -1,0 +1,107 @@
+{
+  "accessed_utc": "2026-12-12",
+  "sources": [
+    {
+      "id": "rnaas",
+      "url": "https://journals.aas.org/research-notes/",
+      "version": "Live guidance at access date",
+      "scope": "Editorial scope and review"
+    },
+    {
+      "id": "note",
+      "url": "https://journals.aas.org/research-note-preparation-guidelines/",
+      "version": "Live guidance at access date",
+      "scope": "Format and submission limits"
+    },
+    {
+      "id": "ethics",
+      "url": "https://journals.aas.org/professional-and-ethical-standards-for-the-aas-journals/",
+      "version": "Live guidance at access date",
+      "scope": "Credit, approval, disclosures and permissions"
+    },
+    {
+      "id": "contact",
+      "url": "https://journals.aas.org/author-emails",
+      "version": "2025-03-25",
+      "scope": "Author email addresses"
+    },
+    {
+      "id": "authors",
+      "url": "https://journals.aas.org/manuscript-preparation/",
+      "version": "Live guidance at access date",
+      "scope": "Affiliations and manuscript metadata"
+    },
+    {
+      "id": "preparation",
+      "url": "https://journals.aas.org/author-llm-guidelines",
+      "version": "Live guidance at access date",
+      "scope": "Supervision and mandatory disclosure"
+    },
+    {
+      "id": "data",
+      "url": "https://journals.aas.org/data-guide/",
+      "version": "Live guidance at access date",
+      "scope": "Data delivery and documentation"
+    },
+    {
+      "id": "software",
+      "url": "https://journals.aas.org/policy-statement-on-software/",
+      "version": "Live guidance at access date",
+      "scope": "Citation and software availability"
+    },
+    {
+      "id": "planets",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/docs/exoplanet_criteria.html",
+      "version": "Live guidance at access date",
+      "scope": "NASA Exoplanet Archive planet inclusion only"
+    },
+    {
+      "id": "ivoa",
+      "url": "https://www.ivoa.net/documents/ProvenanceDM/20200411/index.html",
+      "version": "Recommendation 1.0, 2020-04-11",
+      "scope": "IVOA Provenance Data Model"
+    },
+    {
+      "id": "fair",
+      "url": "https://www.gofair.foundation/fair-principles",
+      "version": "Live guidance at access date",
+      "scope": "GO FAIR principles based on Wilkinson et al. doi:10.1038/sdata.2016.18"
+    },
+    {
+      "id": "2212.11971v4",
+      "url": "https://arxiv.org/abs/2212.11971v4",
+      "version": "arXiv:2212.11971v4",
+      "scope": "Scan-angle signals in Gaia DR3"
+    },
+    {
+      "id": "2411.00088v1",
+      "url": "https://arxiv.org/abs/2411.00088v1",
+      "version": "arXiv:2411.00088v1",
+      "scope": "Simulated Gaia orbit selection"
+    },
+    {
+      "id": "1308.6463v1",
+      "url": "https://arxiv.org/abs/1308.6463v1",
+      "version": "arXiv:1308.6463v1",
+      "scope": "Multi-frequency periodogram significance"
+    },
+    {
+      "id": "2105.06995v1",
+      "url": "https://arxiv.org/abs/2105.06995v1",
+      "version": "arXiv:2105.06995v1",
+      "scope": "False inclusion probability in RV searches"
+    },
+    {
+      "id": "2209.06833",
+      "url": "https://arxiv.org/abs/2209.06833",
+      "version": "arXiv:2209.06833",
+      "scope": "Gaia BH1 discovery follow-up"
+    },
+    {
+      "id": "2312.05313v2",
+      "url": "https://arxiv.org/abs/2312.05313v2",
+      "version": "arXiv:2312.05313v2",
+      "scope": "Independent ESPRESSO follow-up of Gaia BH1"
+    }
+  ]
+}

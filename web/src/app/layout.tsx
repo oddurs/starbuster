@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Stjarna — Gaia DR4 Orbital Discovery Catalog",
+  title: "Stjarna — Gaia DR4 Orbit Candidates",
   description:
-    "Verified Gaia DR4 astrometric and joint radial-velocity orbital discoveries screened, verified, and packaged for academic publication.",
+    "Inspect Gaia DR4 orbit candidates, alternative radial velocity fits, verification checks and research draft decisions.",
 };
 
 export default function RootLayout({
