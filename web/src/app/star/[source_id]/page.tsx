@@ -25,6 +25,7 @@ import { CorrelationHeatmap } from "@/components/CorrelationHeatmap";
 import { StarCitationTools } from "@/components/StarCitationTools";
 import { StarNameEditor } from "@/components/StarNameEditor";
 import { VerificationScorecard } from "@/components/VerificationScorecard";
+import { RVModeComparison } from "@/components/RVModeComparison";
 import { EclipseMotionComparison } from "@/components/EclipseMotionComparison";
 
 export const dynamic = "force-dynamic";
@@ -224,6 +225,7 @@ export default async function StarDetailPage(context: {
   const eInt = getPosteriorInterval(d, ["eccentricity", "e"]);
   const a0Int = getPosteriorInterval(d, ["semi_major_axis", "a0"]);
   const iInt = getPosteriorInterval(d, ["inclination", "i"]);
+  const aliasLabel = d.mode === "rv_only" ? "Primary RV alias ΔBIC" : "Astrometric alias ΔBIC";
   const wInt = getPosteriorInterval(d, ["arg_periastron", "omega"]);
   const WInt = getPosteriorInterval(d, ["pos_ascending_node", "Omega"]);
   const t0Int = getPosteriorInterval(d, ["t_periastron", "T0"]);
@@ -380,7 +382,7 @@ export default async function StarDetailPage(context: {
             LOTO {fmtNum(d.loto_max_sigma, 2)}σ
           </span>
           <span className="rounded border border-slate-800 bg-[#0b111d] px-2.5 py-0.5 font-mono-num text-slate-300">
-            alias dBIC {fmtAliasDbic(d.alias_dbic)}
+            {aliasLabel} {fmtAliasDbic(d.alias_dbic)}
           </span>
           {typeof d.residual_2nd_dbic === "number" ? (
             <span className="rounded border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 font-mono-num text-indigo-200">
@@ -487,6 +489,15 @@ export default async function StarDetailPage(context: {
           Residual-search context: the scan-angle check on original positions returned {d.residual_scan_context.status}.
           Subtracting the first orbit can hide a scan artifact. A residual score does not confirm a second orbit.
         </p>
+      ) : null}
+      {d.rv_modes ? (
+        <section id="rv-modes" className="mb-6 border-t border-slate-700 py-5">
+          <h2 className="text-lg font-semibold text-slate-100">Radial-velocity alternatives</h2>
+          <RVModeComparison result={d.rv_modes} />
+          <Link href="/velocities" className="mt-3 inline-block text-sm text-sky-300 underline underline-offset-4">
+            Compare all velocity searches
+          </Link>
+        </section>
       ) : null}
       {d.eclipse_motion ? <EclipseMotionComparison result={d.eclipse_motion} /> : null}
 
@@ -808,7 +819,7 @@ export default async function StarDetailPage(context: {
             label="dBIC (s / a / j)"
             value={`${fmtNum(d.dbic_vs_single, 1)} / ${fmtNum(d.dbic_vs_accel, 1)} / ${fmtNum(d.dbic_vs_jerk, 1)}`}
           />
-          <ParamRow label="Alias dBIC" value={fmtAliasDbic(d.alias_dbic)} />
+          <ParamRow label={aliasLabel} value={fmtAliasDbic(d.alias_dbic)} />
           <ParamRow
             label="LOTO max σ"
             value={`${fmtNum(d.loto_max_sigma, 3)}σ`}

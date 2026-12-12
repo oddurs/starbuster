@@ -20,9 +20,12 @@ def main() -> int:
     for required in (
         "integration/test_orbit_recovery.py",
         "integration/test_eclipse_recovery.py",
+        "integration/test_rv_mode_recovery.py",
         "unit/test_posterior_support.py",
         "unit/test_residual_calibration.py",
         "unit/test_eclipse_catalog.py",
+        "unit/test_rv_modes.py",
+        "unit/test_rv_mode_catalog.py",
         "unit/test_sources.py",
         "test_fit_orbit.py",
     ):

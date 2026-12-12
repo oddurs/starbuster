@@ -248,6 +248,33 @@ export interface EclipseMotion {
   }>;
 }
 
+export interface RVModeSearch {
+  status: "scored" | "excluded" | "error";
+  reason?: string;
+  n_rv?: number;
+  config?: {
+    min_period: number;
+    max_period: number;
+    top_k: number;
+    max_nfev: number;
+  };
+  trials?: { status: "converged" | "error" }[];
+  modes?: {
+    trial_index: number;
+    period_days: number;
+    eccentricity: number;
+    jitter_kms: number;
+    delta_bic: number;
+    dbic_vs_const: number;
+    active_bounds: string[];
+  }[];
+  predictions?: {
+    t_days: number;
+    rv_kms: number[];
+    top_two_gap_kms: number | null;
+  }[];
+}
+
 export interface Discovery {
   source_id: string;
   designation?: string | null;
@@ -332,12 +359,14 @@ export interface Discovery {
   stellar_params?: StellarParameters | null;
   verification?: VerificationReport | null;
   eclipse_motion?: EclipseMotion | null;
+  rv_modes?: RVModeSearch | null;
   elapsed_s: number;
   plot_path: string;
   plot_url: string;
 }
 
 export interface RejectedCandidate {
+  rv_modes?: RVModeSearch | null;
   source_id: string;
   niche: string;
   mode: string;

@@ -1,0 +1,207 @@
+{
+  "cadences": [
+    {
+      "source_id": "114832620743735808",
+      "file": "hunt_accel/114832620743735808.epoch_rv.csv",
+      "sha256": "8d2abf7a30dadb5de0989d0d353a80c3be86000576005a59140f98920b701e8c",
+      "n_raw": 31,
+      "n_valid": 31,
+      "seed": 20261221,
+      "period_days": 1500.0,
+      "eccentricity": 0.4
+    },
+    {
+      "source_id": "1457486023639239296",
+      "file": "1457486023639239296.epoch_rv.csv",
+      "sha256": "a06ba2d5bc1b6638ea958f330c3b1cebd8f925eee7cff26c5119bfa1b54430c3",
+      "n_raw": 63,
+      "n_valid": 63,
+      "seed": 20261228,
+      "period_days": 2400.0,
+      "eccentricity": 0.75
+    },
+    {
+      "source_id": "1906892022602372480",
+      "file": "hunt_v2/1906892022602372480.epoch_rv.csv",
+      "sha256": "621d780cad866590a338ba74614da10cb3e633590ef15411449d6c4bad2b6838",
+      "n_raw": 57,
+      "n_valid": 57,
+      "seed": 20261226,
+      "period_days": 365.25,
+      "eccentricity": 0.75
+    },
+    {
+      "source_id": "2068391795183876352",
+      "file": "hunt_halo_bh/2068391795183876352.epoch_rv.csv",
+      "sha256": "3106084cb36d7a4a5ec55fe08bca3d5b227cb013591dc8dfe291b0f5aff2528f",
+      "n_raw": 35,
+      "n_valid": 34,
+      "seed": 20261223,
+      "period_days": 31.5,
+      "eccentricity": 0.4
+    },
+    {
+      "source_id": "2077494755035436416",
+      "file": "hunt_unmodeled_rv_astro/2077494755035436416.epoch_rv.csv",
+      "sha256": "da464f43abce8f24ea74f1ffa7536cbc5ee283f5c076f9c7d5c6677d5d1032ac",
+      "n_raw": 27,
+      "n_valid": 27,
+      "seed": 20261218,
+      "period_days": 8.044,
+      "eccentricity": 0.4
+    },
+    {
+      "source_id": "2103564828559484544",
+      "file": "hunt_dark/2103564828559484544.epoch_rv.csv",
+      "sha256": "181a4077cf6d9f0e384356f49e93eaa177ee9e70c4ca4bd0c31db019a50da522",
+      "n_raw": 26,
+      "n_valid": 25,
+      "seed": 20261216,
+      "period_days": 2400.0,
+      "eccentricity": 0.05
+    },
+    {
+      "source_id": "2106240558825758336",
+      "file": "hunt_v2/2106240558825758336.epoch_rv.csv",
+      "sha256": "db8c2a0ea95696ad191fb1c1984aaf5898b6f883c296f91c8141964664e9b345",
+      "n_raw": 35,
+      "n_valid": 35,
+      "seed": 20261224,
+      "period_days": 8.044,
+      "eccentricity": 0.75
+    },
+    {
+      "source_id": "2259369440143024128",
+      "file": "hunt_sb1_compact/2259369440143024128.epoch_rv.csv",
+      "sha256": "936389f754e5586608a85829a94db8acde4984f03d895b1679e78219a82acd42",
+      "n_raw": 31,
+      "n_valid": 23,
+      "seed": 20261214,
+      "period_days": 365.25,
+      "eccentricity": 0.05
+    },
+    {
+      "source_id": "2919620228391326464",
+      "file": "hunt_unmodeled_rv_astro/2919620228391326464.epoch_rv.csv",
+      "sha256": "69538f2dfc159225b756cf704389fc44c90ebdc51e7ca43d085b60324ddc48a1",
+      "n_raw": 62,
+      "n_valid": 62,
+      "seed": 20261227,
+      "period_days": 1500.0,
+      "eccentricity": 0.75
+    },
+    {
+      "source_id": "4009121799224513280",
+      "file": "candidates/4009121799224513280.epoch_rv.csv",
+      "sha256": "7cb4d14a5315d974abeedd5661bb5fb4a87839f416f36f512a9cd88dd8a0081d",
+      "n_raw": 22,
+      "n_valid": 22,
+      "seed": 20261213,
+      "period_days": 93.64,
+      "eccentricity": 0.05
+    },
+    {
+      "source_id": "4318465066420528000",
+      "file": "4318465066420528000.epoch_rv.csv",
+      "sha256": "de307933fd98706f5ab6776c5497c926d02ad8bf987468fb1b8a897bef1a4740",
+      "n_raw": 17,
+      "n_valid": 17,
+      "seed": 20261212,
+      "period_days": 8.044,
+      "eccentricity": 0.05
+    },
+    {
+      "source_id": "4373465352415301632",
+      "file": "4373465352415301632.epoch_rv.csv",
+      "sha256": "ef610897d13c3d8358106260be555f752bf181f417cdc054dcdad09461251cde",
+      "n_raw": 31,
+      "n_valid": 24,
+      "seed": 20261215,
+      "period_days": 1500.0,
+      "eccentricity": 0.05
+    },
+    {
+      "source_id": "4911326821311168768",
+      "file": "hunt_accel/4911326821311168768.epoch_rv.csv",
+      "sha256": "cf0fdefa489646cba6535b33ed3bc61a01be0621a32f86aa4f7e00f6bad14df8",
+      "n_raw": 35,
+      "n_valid": 35,
+      "seed": 20261225,
+      "period_days": 93.64,
+      "eccentricity": 0.75
+    },
+    {
+      "source_id": "5325454233787333632",
+      "file": "hunt_halo_bh/5325454233787333632.epoch_rv.csv",
+      "sha256": "74890b8fe351f0ae6bc84821a378dd69c2b9f5411b7a983bbb02d10724076ef7",
+      "n_raw": 30,
+      "n_valid": 25,
+      "seed": 20261217,
+      "period_days": 31.5,
+      "eccentricity": 0.05
+    },
+    {
+      "source_id": "5406865785567348480",
+      "file": "hunt_v2/5406865785567348480.epoch_rv.csv",
+      "sha256": "dc50d992e29391a01a18f86d2baf49b656dab69ce83097c82fa1d509d2a28b37",
+      "n_raw": 31,
+      "n_valid": 31,
+      "seed": 20261222,
+      "period_days": 2400.0,
+      "eccentricity": 0.4
+    },
+    {
+      "source_id": "5409048316153889792",
+      "file": "hunt_v2/5409048316153889792.epoch_rv.csv",
+      "sha256": "e0c31794f368a354930f6d088d3bb3f061fda51d779ea08be990b9921b0a31d1",
+      "n_raw": 27,
+      "n_valid": 27,
+      "seed": 20261219,
+      "period_days": 93.64,
+      "eccentricity": 0.4
+    },
+    {
+      "source_id": "6107842789431593728",
+      "file": "hunt_v2/6107842789431593728.epoch_rv.csv",
+      "sha256": "2e90028c0dbded0cd93fc14a214563a2d2515267f1fb5d98c69f6f6474ce47a7",
+      "n_raw": 30,
+      "n_valid": 29,
+      "seed": 20261220,
+      "period_days": 365.25,
+      "eccentricity": 0.4
+    },
+    {
+      "source_id": "843829411442724864",
+      "file": "hunt_sb1_compact/843829411442724864.epoch_rv.csv",
+      "sha256": "705c4b24cc456db736f538146663e4291d7870a9dd69abff573212d64a71e870",
+      "n_raw": 66,
+      "n_valid": 64,
+      "seed": 20261229,
+      "period_days": 31.5,
+      "eccentricity": 0.75
+    }
+  ],
+  "cases": [
+    "constant",
+    "signal",
+    "jitter",
+    "outlier",
+    "sparse"
+  ],
+  "search": {
+    "min_period": 1.5,
+    "max_period": null,
+    "top_k": 12,
+    "max_nfev": 300
+  },
+  "K_median_error": 6.0,
+  "jitter_median_error": 2.0,
+  "outlier_local_error": 12.0,
+  "sparse_n": 9,
+  "match": {
+    "max_relative_period_error": 0.15,
+    "max_cycle_drift": 0.5,
+    "max_relative_K_error": 0.3
+  },
+  "control_source_id": "2077494755035436416"
+}
