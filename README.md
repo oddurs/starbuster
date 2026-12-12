@@ -1,44 +1,45 @@
 # Stjarna
 
-Stjarna is a Gaia DR4 astrometric and radial-velocity orbit discovery, 8-pillar verification, and academic publication engine. It screens Gaia DR4 epoch astrometry and spectroscopic binaries, fits joint Keplerian orbits with Markov Chain Monte Carlo posteriors, verifies candidates against multi-wavelength and archival constraints, and exports submission-ready catalogs and manuscripts.
+Stjarna searches Gaia DR4 astrometry and radial velocities for candidate orbits. It retains exact fit observations, estimates local posterior intervals, compares eclipse-motion models, and checks candidates against physical and archival evidence. Catalogs and manuscript bundles remain drafts until the scientific evidence supports publication.
 
 ## Architecture
 
-- `starnoodle/`: Python package implementing Gaia DR4 data access (`gaia.py`, `sources/`), Keplerian and joint astrometric/RV orbit solvers (`orbit.py`, `solvers/`), 8-pillar physical verification (`verify.py`), SQLite discovery catalog (`catalog.py`), automated hunting daemon (`daemon.py`, `hunt.py`), benchmark calibration (`benchmark.py`), SVG orbit plots (`plots.py`), academic export (`export.py`), and the CLI (`cli.py`).
+- `starnoodle/`: Gaia data access, orbit and eclipse-motion solvers, ten evidence checks, the SQLite catalog, discovery daemon, branch calibration, plots, exports and CLI.
 - `results/`: Tracked verified catalog outputs (`discoveries.json`, `discoveries.md`), orbit SVG plots (`plots/`), paper artifacts (`paper/`), and the publication submission bundle (`submission/`).
 - `web/`: Next.js portal that displays the verified catalog, methods and calibration metrics, and submission bundle downloads.
-- `scripts/task`: Unified task runner (`fmt`, `fmt:check`, `lint`, `test:fast`, `test`, `build`, `check`, `status`) shared by local development, git hooks, and CI.
+- `scripts/task`: Unified task runner (`fmt`, `fmt:check`, `lint`, `test:fast`, `test:ci`, `test:release`, `test`, `build`, `check`, `status`) shared by local development, git hooks, and CI.
 - `scripts/agent`: Worktree and pull-request workflow CLI (`doctor`, `start`, `check`, `commit`, `pr`, `sync`, `done`, `prune`, `status`, `list`). See [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 - `tests/`: Unit tests (`tests/unit/`) and local-data integration tests (`tests/integration/`).
 
 ## Quickstart
 
-Requires Python 3.13+ and Node.js 20+.
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js.
+CI uses uv 0.13.9, Python 3.13.18 and Node.js 24.22.3. The package requires Python 3.13 or later.
 
 ```bash
-# 1. Create the virtual environment and install the package
-python3.13 -m venv .venv
-.venv/bin/pip install --upgrade pip
-.venv/bin/pip install -e . ruff
-
-# 2. Install web portal dependencies
+# Install the locked Python dependencies and development tools.
+uv sync --locked --python 3.13.18
 (cd web && npm ci)
 
-# 3. Optional: configure ESA Gaia Archive credentials
+# Optional for live archive access.
 cp .env.example .env
 
-# 4. Enable repository git hooks and verify environment
 git config core.hooksPath .githooks
 ./scripts/agent doctor
-
-# 5. Run formatting, lint, tests, and web build
 ./scripts/task fmt:check
 ./scripts/task lint
-./scripts/task test:fast
+./scripts/task test:ci
 ./scripts/task build
 ```
 
-Run `./scripts/task check` to execute `lint`, the full test suite (including integration tests when `data/raw/` is populated), and `web:build`.
+`test:ci` runs unit tests and deterministic orbit recovery without archive access.
+It lists skipped tests and accepts only local Gaia cache or database skips.
+`test:fast` runs the unit subset. `check` includes formatting, lint, tests and web build.
+
+For a science release, also run `./scripts/task test:release`. This requires
+the local Gaia benchmark files, the `data/raw/hunt_v2` sample and
+`data/discoveries.db`. Any skipped test fails the release check.
+Run `uv lock --check` to verify that the lock matches the project.
 
 ## Research strategy
 
@@ -48,6 +49,8 @@ an implementation order and measurable release criteria for evidence states,
 posterior inference, eclipse motion and discovery calibration.
 
 ## Discovery search records
+
+The [research-grade engine run](results/release-2026-12-12/README.md) compares fixed predictions with orbitize!, retains exact observation masks, tests 728 primary/residual simulations, and scores eclipse motion with chronological holdouts. The run records failures and limits alongside successful recoveries.
 
 The [strengthened engine run](results/engine-2026-12-12/README.md) reprocesses 101 fits, scores residuals for all 98 usable fits and refreshes verification and the public catalog. It records research-based changes, calibration limits and the pending download queue.
 
@@ -68,7 +71,7 @@ stjarna --status
 # Run the continuous discovery and verification daemon
 stjarna --daemon
 
-# Re-run 8-pillar verification across catalog entries
+# Re-run the ten evidence checks across catalog entries
 stjarna --verify-all
 
 # Export paper tables, VOTable, ECSV, and BibTeX to results/paper/

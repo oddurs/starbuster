@@ -36,6 +36,7 @@ from starnoodle.orbit import (
     published_orbit_residual,
     screen_residual_orbit,
 )
+from starnoodle.verify import check_original_scan_context
 
 DEFAULT_TARGETS = ("gaia4", "bh3")
 _BENCHMARK_BY_SID = {b.source_id: b for b in BENCHMARKS.values() if b.key != "bh3-combined"}
@@ -204,6 +205,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--budget", type=float, default=300.0, help="Harvest time budget in seconds for --cycle")
     parser.add_argument("--attach-stellar", type=Path, default=None, help="Attach cached stellar_params.json to --db")
     parser.add_argument(
+        "--score-eclipses",
+        type=Path,
+        default=None,
+        help="Compare eclipse motion using cached Gaia light models keyed by source ID; requires --db",
+    )
+    parser.add_argument(
         "--sample-posteriors", action="store_true", help="Sample asymmetric posteriors for passed discoveries in --db"
     )
     parser.add_argument(
@@ -293,6 +300,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.score_eclipses is not None and args.db is None:
+        parser.error("--score-eclipses requires --db")
+    if args.score_eclipses is not None and (args.cycle or args.daemon):
+        parser.error("run --score-eclipses separately from --cycle or --daemon")
 
     if args.calibrate is not None:
         cal = run_calibration(
@@ -361,12 +372,14 @@ def main(argv: list[str] | None = None) -> int:
             transit_clip_sigma=args.transit_clip_sigma,
         )
         detected = dbic_2nd >= 25.0 and orb2.eccentricity < 0.95 and orb2.significance >= 5.0
+        scan_context = check_original_scan_context(df, orb1, clip_sigma=args.clip_sigma)
         if args.json:
             print(
                 json.dumps(
                     {
                         "target": args.screen_residuals,
-                        "detected_2nd_orbit": detected,
+                        "candidate_2nd_orbit": detected,
+                        "original_scan_context": scan_context,
                         "dbic_2nd_vs_1st": dbic_2nd,
                         "orbit1": orb1.to_dict(),
                         "orbit2": orb2.to_dict(),
@@ -381,7 +394,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(
                 f"orbit2: P={orb2.period:.2f} d, e={orb2.eccentricity:.3f}, a0={orb2.semi_major_axis:.3f} mas "
-                f"(a0/err={orb2.significance:.1f}), dBIC_2nd={dbic_2nd:+.1f} -> {'DETECTED' if detected else 'none'}"
+                f"(a0/err={orb2.significance:.1f}), dBIC_2nd={dbic_2nd:+.1f} -> {'candidate' if detected else 'none'}"
+            )
+            print(
+                f"Original-position scan check: {scan_context['status']}; residual scores do not confirm a second orbit."
             )
         return 0
 
@@ -436,6 +452,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.harvest:
             summary["harvest"] = cat.harvest(limit=args.limit, use_rv=True)
+        if args.attach_stellar is not None:
+            summary["attach_stellar"] = cat.attach_stellar_params(args.attach_stellar)
         if args.screen:
             t0 = time.perf_counter()
             screen_res: dict[str, Any] = dict(
@@ -449,8 +467,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.crossmatch_simbad:
             matched = cat.crossmatch_simbad()
             summary["crossmatch_simbad"] = {str(k): v for k, v in matched.items()}
-        if args.attach_stellar is not None:
-            summary["attach_stellar"] = cat.attach_stellar_params(args.attach_stellar)
+        if args.score_eclipses is not None:
+            models = json.loads(args.score_eclipses.read_text())
+            if not isinstance(models, dict):
+                raise ValueError("eclipse cache must be an object keyed by source ID")
+            summary["eclipses"] = cat.score_eclipses(models)
         if args.sample_posteriors:
             summary["posteriors"] = cat.sample_posteriors(workers=args.workers)
         if args.verify_all:

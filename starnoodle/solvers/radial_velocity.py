@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
 
 from starnoodle.solvers.astrometry import (
+    ObservationMask,
     OrbitResult,
+    _astrometry_mask,
+    _observation_mask,
     _period_grid,
     _profile_neg2ll,
+    _transit_points_and_rows,
     acceleration_columns,
     design,
     fit_orbit,
@@ -19,7 +23,6 @@ from starnoodle.solvers.astrometry import (
     linear_fit,
     single_star_columns,
     solve_jitter,
-    transit_normal_points,
 )
 from starnoodle.solvers.kepler import (
     AU_PER_DAY_TO_KM_S,
@@ -44,6 +47,7 @@ class JointOrbitResult(OrbitResult):
     rv_jitter_kms: float = 0.0
     rv_rms_kms: float = 0.0
     n_rv: int = 0
+    rv_mask: ObservationMask | None = field(default=None, kw_only=True, repr=False, hash=False)
 
 
 @dataclass(frozen=True)
@@ -391,7 +395,8 @@ def fit_joint_orbit(
         top_k=top_k,
     )
 
-    dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
+    dt, ccd_positions = _transit_points_and_rows(df_astro, clip_sigma)
+    rv_positions = np.arange(len(df_rv))
     w = dt.w.values
     err = dt.err.values
     sin_th, cos_th = np.sin(dt.theta.values), np.cos(dt.theta.values)
@@ -558,6 +563,7 @@ def fit_joint_orbit(
             inlier_rv = np.abs(resid_v) <= rv_clip_sigma * np.hypot(v_err, mad_sig)
             if bool(np.all(inlier_rv)) or int(np.sum(inlier_rv)) < 4:
                 break
+            rv_positions = rv_positions[inlier_rv]
             t_rv_days = t_rv_days[inlier_rv]
             v_obs = v_obs[inlier_rv]
             v_err = v_err[inlier_rv]
@@ -656,6 +662,8 @@ def fit_joint_orbit(
         n_cycles=n_cycles,
         significance=float(a0 / se[8]) if se[8] > 0.0 else float("inf"),
         alias_dbic=astro.alias_dbic,
+        astrometry_mask=_astrometry_mask(df_astro, ccd_positions, dt),
+        rv_mask=_observation_mask(df_rv, rv_positions, rv=True),
         gamma_kms=float(gam),
         gamma_kms_error=float(se[12]),
         semi_amplitude_kms=k1_kms,

@@ -1,0 +1,596 @@
+[
+  {
+    "source_id": "1092115045554263296",
+    "stage": "orbit",
+    "period_days": 29.035113180380385,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -465.439,
+    "alias_metrics": {
+      "min_alias_frac": 0.07825,
+      "nearest_alias_d": 31.5,
+      "min_strict_alias_frac": 0.07825,
+      "nearest_strict_alias_d": 31.5,
+      "max_phase_gap": 0.0725,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 3612.664,
+      "dchi2_res_scan3": 21.522,
+      "dbic_vs_scan2": -465.439,
+      "dchi2_res_scan2": 59.542,
+      "r2_orb_scan2": 0.7533,
+      "rayleigh_r2psi": 0.499,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "1103217119400559104",
+    "stage": "orbit",
+    "period_days": 28.9516101407204,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -383.147,
+    "alias_metrics": {
+      "min_alias_frac": 0.0809,
+      "nearest_alias_d": 31.5,
+      "min_strict_alias_frac": 0.0809,
+      "nearest_strict_alias_d": 31.5,
+      "max_phase_gap": 0.0953,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 3535.216,
+      "dchi2_res_scan3": 40.351,
+      "dbic_vs_scan2": -383.147,
+      "dchi2_res_scan2": 91.988,
+      "r2_orb_scan2": 0.8645,
+      "rayleigh_r2psi": 0.5153,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "114832620743735808",
+    "stage": "orbit",
+    "period_days": 75.44835033637841,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -38.195,
+    "alias_metrics": {
+      "min_alias_frac": 0.19759,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.19759,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.1196,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 262.515,
+      "dchi2_res_scan3": 1.033,
+      "dbic_vs_scan2": -38.195,
+      "dchi2_res_scan2": 0.509,
+      "r2_orb_scan2": 0.055,
+      "rayleigh_r2psi": 0.3354,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "1378163509599547520",
+    "stage": "residual",
+    "period_days": 121.79118829621706,
+    "alias": "PASS",
+    "angle": "WARN",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -83.368,
+    "alias_metrics": {
+      "min_alias_frac": 0.0334,
+      "nearest_alias_d": 126.0,
+      "min_strict_alias_frac": 0.93319,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0617,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 84.344,
+      "dchi2_res_scan3": 2.125,
+      "dbic_vs_scan2": 50.52,
+      "dchi2_res_scan2": 11.103,
+      "r2_orb_scan2": 0.1511,
+      "rayleigh_r2psi": 0.2177,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "180245178822473344",
+    "stage": "orbit",
+    "period_days": 54.16095093737789,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -57.656,
+    "alias_metrics": {
+      "min_alias_frac": 0.1403,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.1403,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0883,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 272.323,
+      "dchi2_res_scan3": 0.717,
+      "dbic_vs_scan2": -57.656,
+      "dchi2_res_scan2": 2.529,
+      "r2_orb_scan2": 0.022,
+      "rayleigh_r2psi": 0.4856,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "1864682733293254016",
+    "stage": "orbit",
+    "period_days": 63.23858282208373,
+    "alias": "FAIL",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -294.625,
+    "alias_metrics": {
+      "min_alias_frac": 0.00379,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.00379,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.1043,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 1031.063,
+      "dchi2_res_scan3": 5.469,
+      "dbic_vs_scan2": -294.625,
+      "dchi2_res_scan2": 47.11,
+      "r2_orb_scan2": 0.5884,
+      "rayleigh_r2psi": 0.483,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "1949386600828819968",
+    "stage": "orbit",
+    "period_days": 62.946129785226844,
+    "alias": "FAIL",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -466.711,
+    "alias_metrics": {
+      "min_alias_frac": 0.00086,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.00086,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0579,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 3014.466,
+      "dchi2_res_scan3": 1.619,
+      "dbic_vs_scan2": -466.711,
+      "dchi2_res_scan2": 45.341,
+      "r2_orb_scan2": 0.7825,
+      "rayleigh_r2psi": 0.4284,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "2068391795183876352",
+    "stage": "acceleration",
+    "period_days": 62.986645940422825,
+    "alias": "FAIL",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -510.627,
+    "alias_metrics": {
+      "min_alias_frac": 0.00021,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.00021,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.2743,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 1234.205,
+      "dchi2_res_scan3": 9.205,
+      "dbic_vs_scan2": -510.627,
+      "dchi2_res_scan2": 161.43,
+      "r2_orb_scan2": 0.2708,
+      "rayleigh_r2psi": 0.0985,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "211963306146865792",
+    "stage": "orbit",
+    "period_days": 54.28683592419495,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -87.768,
+    "alias_metrics": {
+      "min_alias_frac": 0.1383,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.1383,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0751,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 628.706,
+      "dchi2_res_scan3": 0.475,
+      "dbic_vs_scan2": -87.768,
+      "dchi2_res_scan2": 5.967,
+      "r2_orb_scan2": 0.2766,
+      "rayleigh_r2psi": 0.432,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "2633584305645296768",
+    "stage": "orbit",
+    "period_days": 73.12159888559087,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -57.811,
+    "alias_metrics": {
+      "min_alias_frac": 0.16066,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.16066,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.1278,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 156.5,
+      "dchi2_res_scan3": 0.074,
+      "dbic_vs_scan2": -57.811,
+      "dchi2_res_scan2": 3.394,
+      "r2_orb_scan2": 0.3636,
+      "rayleigh_r2psi": 0.6043,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "2923950964174723584",
+    "stage": "acceleration",
+    "period_days": 28.928912826235024,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -481.393,
+    "alias_metrics": {
+      "min_alias_frac": 0.08162,
+      "nearest_alias_d": 31.5,
+      "min_strict_alias_frac": 0.08162,
+      "nearest_strict_alias_d": 31.5,
+      "max_phase_gap": 0.1282,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 1799.311,
+      "dchi2_res_scan3": 13.602,
+      "dbic_vs_scan2": -481.393,
+      "dchi2_res_scan2": 147.226,
+      "r2_orb_scan2": 0.7137,
+      "rayleigh_r2psi": 0.367,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "3552871134222794880",
+    "stage": "orbit",
+    "period_days": 75.72899043047747,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -184.089,
+    "alias_metrics": {
+      "min_alias_frac": 0.20205,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.20205,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.1516,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 1339.607,
+      "dchi2_res_scan3": 2.487,
+      "dbic_vs_scan2": -184.089,
+      "dchi2_res_scan2": 16.525,
+      "r2_orb_scan2": 0.6462,
+      "rayleigh_r2psi": 0.4967,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "4000255887213884416",
+    "stage": "orbit",
+    "period_days": 53.60450181759236,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -35.216,
+    "alias_metrics": {
+      "min_alias_frac": 0.14913,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.14913,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.2033,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 558.612,
+      "dchi2_res_scan3": 0.184,
+      "dbic_vs_scan2": -35.216,
+      "dchi2_res_scan2": 0.327,
+      "r2_orb_scan2": 0.1732,
+      "rayleigh_r2psi": 0.3546,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "4003117194426649344",
+    "stage": "orbit",
+    "period_days": 53.63621241151079,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -27.717,
+    "alias_metrics": {
+      "min_alias_frac": 0.14863,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.14863,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.148,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 248.688,
+      "dchi2_res_scan3": 0.215,
+      "dbic_vs_scan2": -27.717,
+      "dchi2_res_scan2": 0.416,
+      "r2_orb_scan2": 0.4394,
+      "rayleigh_r2psi": 0.4164,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "4195413394355137408",
+    "stage": "orbit",
+    "period_days": 76.10409085343271,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -91.921,
+    "alias_metrics": {
+      "min_alias_frac": 0.208,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.208,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.124,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 840.258,
+      "dchi2_res_scan3": 5.459,
+      "dbic_vs_scan2": -91.921,
+      "dchi2_res_scan2": 3.085,
+      "r2_orb_scan2": 0.0746,
+      "rayleigh_r2psi": 0.495,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "4478420918484111360",
+    "stage": "residual",
+    "period_days": 121.72224563555861,
+    "alias": "PASS",
+    "angle": "PASS",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -84.649,
+    "alias_metrics": {
+      "min_alias_frac": 0.03395,
+      "nearest_alias_d": 126.0,
+      "min_strict_alias_frac": 0.9321,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0845,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 134.597,
+      "dchi2_res_scan3": 3.093,
+      "dbic_vs_scan2": 78.28,
+      "dchi2_res_scan2": 0.431,
+      "r2_orb_scan2": 0.3357,
+      "rayleigh_r2psi": 0.1814,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "4883510895115548928",
+    "stage": "residual",
+    "period_days": 75.653583430573,
+    "alias": "PASS",
+    "angle": "WARN",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -110.239,
+    "alias_metrics": {
+      "min_alias_frac": 0.20085,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.20085,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.1039,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 450.787,
+      "dchi2_res_scan3": 11.552,
+      "dbic_vs_scan2": 273.37,
+      "dchi2_res_scan2": 5.816,
+      "r2_orb_scan2": 0.1191,
+      "rayleigh_r2psi": 0.2267,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "4911326821311168768",
+    "stage": "residual",
+    "period_days": 75.98262969490372,
+    "alias": "PASS",
+    "angle": "PASS",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -96.429,
+    "alias_metrics": {
+      "min_alias_frac": 0.20607,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.20607,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0762,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 351.357,
+      "dchi2_res_scan3": 2.801,
+      "dbic_vs_scan2": 194.768,
+      "dchi2_res_scan2": 2.527,
+      "r2_orb_scan2": 0.1138,
+      "rayleigh_r2psi": 0.0906,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "5450806599527252096",
+    "stage": "residual",
+    "period_days": 121.15646933451261,
+    "alias": "PASS",
+    "angle": "PASS",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -100.088,
+    "alias_metrics": {
+      "min_alias_frac": 0.03844,
+      "nearest_alias_d": 126.0,
+      "min_strict_alias_frac": 0.92312,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0817,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 181.065,
+      "dchi2_res_scan3": 1.966,
+      "dbic_vs_scan2": 100.684,
+      "dchi2_res_scan2": 4.657,
+      "r2_orb_scan2": 0.2159,
+      "rayleigh_r2psi": 0.1006,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "6130018289697379840",
+    "stage": "residual",
+    "period_days": 26.919484374507633,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -95.091,
+    "alias_metrics": {
+      "min_alias_frac": 0.14541,
+      "nearest_alias_d": 31.5,
+      "min_strict_alias_frac": 0.14541,
+      "nearest_strict_alias_d": 31.5,
+      "max_phase_gap": 0.0936,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 27.867,
+      "dchi2_res_scan3": 21.167,
+      "dbic_vs_scan2": 66.398,
+      "dchi2_res_scan2": 0.445,
+      "r2_orb_scan2": 0.1881,
+      "rayleigh_r2psi": 0.2445,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "620063608185118464",
+    "stage": "acceleration",
+    "period_days": 54.19917030884884,
+    "alias": "PASS",
+    "angle": "FAIL",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -43.167,
+    "alias_metrics": {
+      "min_alias_frac": 0.1397,
+      "nearest_alias_d": 63.0,
+      "min_strict_alias_frac": 0.1397,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0904,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 276.791,
+      "dchi2_res_scan3": 0.446,
+      "dbic_vs_scan2": -43.167,
+      "dchi2_res_scan2": 0.738,
+      "r2_orb_scan2": 0.4568,
+      "rayleigh_r2psi": 0.3348,
+      "ipd_harmonic": null
+    }
+  },
+  {
+    "source_id": "997092948579595008",
+    "stage": "residual",
+    "period_days": 122.02071934547794,
+    "alias": "PASS",
+    "angle": "PASS",
+    "before_subtraction": "FAIL",
+    "original_dbic_vs_scan2": -73.084,
+    "alias_metrics": {
+      "min_alias_frac": 0.03158,
+      "nearest_alias_d": 126.0,
+      "min_strict_alias_frac": 0.93684,
+      "nearest_strict_alias_d": 63.0,
+      "max_phase_gap": 0.0855,
+      "gaia_rv_support": false,
+      "independent_confirmation": false
+    },
+    "angle_metrics": {
+      "dbic_vs_scan3": 70.94,
+      "dchi2_res_scan3": 5.426,
+      "dbic_vs_scan2": 60.821,
+      "dchi2_res_scan2": 0.156,
+      "r2_orb_scan2": 0.2845,
+      "rayleigh_r2psi": 0.2985,
+      "ipd_harmonic": null
+    }
+  }
+]

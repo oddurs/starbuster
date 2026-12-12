@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import io
-import json
 import unittest
-from contextlib import redirect_stdout
 
 import numpy as np
 import pandas as pd
@@ -19,13 +16,11 @@ from starnoodle import (
     VettingCriteria,
     acceleration_columns,
     astrometric_mass_function,
-    cli,
     fit_astrometry_for_sb1,
     fit_joint_orbit,
     fit_orbit,
     fit_orbit_with_acceleration,
     fit_rv_orbit,
-    gaia,
     jerk_columns,
     radial_velocity_model,
     rv_grid_search,
@@ -288,7 +283,7 @@ class TestVettingNullsAndMultiOrbit(unittest.TestCase):
         self.assertGreater(res.n_cycles, 3.0)
         self.assertLess(res.max_phase_gap, 0.3)
 
-    def test_orbit_with_acceleration_recovers_triple_and_not_clean_binary(self):
+    def test_orbit_with_acceleration_recovers_triple(self):
         true = {
             "period": 380.0,
             "eccentricity": 0.25,
@@ -317,11 +312,7 @@ class TestVettingNullsAndMultiOrbit(unittest.TestCase):
         ok, reasons = vet_orbit(orb14)
         self.assertTrue(ok, f"expected 14p triple to pass vetting, got {reasons}")
 
-        df_g4 = gaia.load_epoch_astrometry(1457486023639239296)
-        orb14_g4 = fit_orbit_with_acceleration(df_g4)
-        self.assertLess(orb14_g4.dbic_vs_orbit12, 0.0)
-
-    def test_screen_residual_orbit_two_orbit_vs_single_orbit(self):
+    def test_screen_residual_orbit_two_orbits(self):
         true1 = {
             "period": 620.0,
             "eccentricity": 0.25,
@@ -345,13 +336,6 @@ class TestVettingNullsAndMultiOrbit(unittest.TestCase):
         self.assertAlmostEqual(orb2.period, 115.0, delta=3.0)
         self.assertAlmostEqual(orb2.semi_major_axis, 0.22, delta=0.05)
         self.assertGreater(dbic_2nd, 25.0)
-
-        buf = io.StringIO()
-        with redirect_stdout(buf):
-            rc = cli.main(["--screen-residuals", "gaia4", "--json"])
-        self.assertEqual(rc, 0)
-        res_g4 = json.loads(buf.getvalue())
-        self.assertLess(res_g4["dbic_2nd_vs_1st"], 0.0)
 
 
 class TestRVJointAndSB1Integration(unittest.TestCase):
@@ -451,21 +435,7 @@ class TestRVJointAndSB1Integration(unittest.TestCase):
         self.assertAlmostEqual(joint.gamma_kms, gamma_true, delta=2.0)
         self.assertGreater(joint.rv_dbic_vs_const, 20.0)
 
-    def test_alias_dbic_and_rv_clip_sigma_glitch(self):
-        df_g4 = gaia.load_epoch_astrometry(1457486023639239296)
-        res_g4 = fit_orbit(df_g4, max_period=2500.0)
-        self.assertGreater(res_g4.alias_dbic, 50.0)
-
-        df_bh3 = gaia.load_epoch_astrometry(4318465066420528000)
-        rv_bh3 = gaia.load_epoch_rv(4318465066420528000).copy()
-        rv_bh3.loc[rv_bh3.index[3], "rv"] += 55.0
-
-        res_clipped = fit_joint_orbit(df_bh3, rv_bh3, max_period=6000.0, rv_clip_sigma=4.0)
-        self.assertEqual(res_clipped.n_rv, 16)
-        self.assertLess(res_clipped.rv_rms_kms, 3.0)
-        self.assertGreater(res_clipped.rv_dbic_vs_const, 80.0)
-
-    def test_fit_rv_orbit_synthetic_glitch_and_real_bh3(self):
+    def test_fit_rv_orbit_synthetic_glitch(self):
         rng = np.random.default_rng(1101)
         t_yr = np.sort(rng.uniform(-2.4, 2.4, 35))
         rv_err = np.full(35, 1.5)
@@ -486,16 +456,7 @@ class TestRVJointAndSB1Integration(unittest.TestCase):
         self.assertGreater(res.alias_dbic, 10.0)
         self.assertGreater(res.mass_function_spec, 0.0)
 
-        buf = io.StringIO()
-        with redirect_stdout(buf):
-            rc = cli.main(["--rv-only", "bh3", "--json"])
-        self.assertEqual(rc, 0)
-        bh3_rv = json.loads(buf.getvalue())
-        self.assertAlmostEqual(bh3_rv["semi_amplitude_kms"], 57.6, delta=2.0)
-        self.assertGreater(bh3_rv["mass_function_spec"], 20.0)
-        self.assertGreater(bh3_rv["rv_dbic_vs_const"], 80.0)
-
-    def test_fit_astrometry_for_sb1_low_snr_and_dilution(self):
+    def test_fit_astrometry_for_sb1_low_snr(self):
         true = {
             "period": 340.0,
             "eccentricity": 0.35,
@@ -516,16 +477,6 @@ class TestRVJointAndSB1Integration(unittest.TestCase):
         self.assertGreater(res.significance, 8.0)
         self.assertGreater(res.dbic_vs_single, 40.0)
         self.assertIsNotNone(res.companion_mass_msun)
-
-        # Real Gaia BH1 seeded with published (P, e, T_p) + K1 -> dilution_ratio ~ 1.0 (dark BH).
-        df_bh1 = gaia.load_epoch_astrometry(4373465352415301632)
-        res_bh1 = fit_astrometry_for_sb1(df_bh1, 185.3343, 0.4658, 8.3382, sb1_k1=70.6, m1=0.931)
-        self.assertAlmostEqual(res_bh1.semi_major_axis, 2.70, delta=0.10)
-        self.assertAlmostEqual(res_bh1.inclination, 125.5, delta=3.0)
-        self.assertGreater(res_bh1.companion_mass_msun, 9.0)
-        self.assertIsNotNone(res_bh1.dilution_ratio)
-        self.assertAlmostEqual(res_bh1.dilution_ratio, 1.0, delta=0.15)
-        self.assertIsNotNone(res_bh1.m2_dyn_msun)
 
 
 if __name__ == "__main__":

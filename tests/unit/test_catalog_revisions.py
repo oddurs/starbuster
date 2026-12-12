@@ -21,13 +21,18 @@ class CatalogRevisionTests(unittest.TestCase):
         self.path = self.root / "1.epoch_astrometry.csv"
         self.path.write_text("abc")
         self.db.ingest_directory("test", self.root)
-        self.enterContext(patch.object(catalog, "load_epoch_astrometry"))
+        self.loader = self.enterContext(patch.object(catalog, "load_epoch_astrometry"))
+        self.scan_context = self.enterContext(
+            patch.object(
+                catalog, "check_original_scan_context", return_value={"status": "FAIL", "automatic_veto": False}
+            )
+        )
         self.orbit = Mock(eccentricity=0.1, period=100, n_transits=25, mass_function=-1)
         self.orbit.to_dict.return_value = {"period": 100}
         self.fit = self.enterContext(patch.object(catalog, "fit_orbit", return_value=self.orbit))
         self.enterContext(patch.object(catalog, "vet_orbit", return_value=(False, ("high jitter",))))
         self.residual = self.enterContext(
-            patch.object(catalog, "screen_residual_orbit", return_value=(Mock(period=50.2), 24.0))
+            patch.object(catalog, "screen_residual_orbit", return_value=(Mock(period=50.2, alias_dbic=12.0), 24.0))
         )
 
     def screen(self, criteria: VettingCriteria | None = None) -> dict[str, int]:
@@ -65,6 +70,17 @@ class CatalogRevisionTests(unittest.TestCase):
         row = self.db.query_results()[0]
         self.assertIsNone(row["posterior"])
         self.assertIsNone(row["verification"])
+
+    def test_residual_keeps_original_scan_failure_without_promoting_or_erasing_score(self) -> None:
+        original = pd.DataFrame({"w": [1.0, 2.0, 3.0]})
+        self.loader.return_value = original
+        self.screen()
+        self.scan_context.assert_called_once_with(original, self.orbit)
+        row = self.db.query_results()[0]
+        self.assertFalse(row["passed"])
+        self.assertEqual(row["residual_2nd_dbic"], 24.0)
+        self.assertEqual(row["residual_scan_context"]["status"], "FAIL")
+        self.assertEqual(original.w.tolist(), [1.0, 2.0, 3.0])
 
     def test_failed_refresh_retains_prior_separately_and_retries_with_limit(self) -> None:
         self.seed_evidence()

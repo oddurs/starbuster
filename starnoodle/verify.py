@@ -153,6 +153,18 @@ def check_scan_law_alias(
     )
 
 
+def check_original_scan_context(
+    df_astro: pd.DataFrame, result: OrbitResult, *, clip_sigma: float | None = 3.0
+) -> dict[str, Any]:
+    """Retain upstream artifact evidence that sequential subtraction can hide."""
+    try:
+        points = transit_normal_points(df_astro, clip_sigma=clip_sigma)
+        check = check_scan_angle_psf(points, result).to_dict()
+    except (ValueError, KeyError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        check = {"status": "ERROR", "error_type": type(exc).__name__}
+    return {**check, "scope": "original positions before primary subtraction", "automatic_veto": False}
+
+
 def check_scan_angle_psf(
     dt: pd.DataFrame,
     result: OrbitResult,

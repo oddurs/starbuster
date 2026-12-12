@@ -75,6 +75,30 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
             self.assertIn(col, df_all.columns)
         self.assertFalse(bool(df_all["used_by_agis_al"].all()))
 
+    def test_packed_ccds_and_rv_share_barycentric_epoch(self) -> None:
+        # Synthetic J2017.5 transit. The second CCD and RV fail different quality flags.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path / "1.epoch_astrometry.csv").write_text(
+                "transit_id,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,parallax_factor_al,"
+                "centroid_pos_al,centroid_pos_error_al,used_by_agis_al,ccd_proc_flags\n"
+                '42,"(236681999000000000,236682004000000000)",1000000000,"(90,91)",0.2,'
+                '"(0.4,0.5)","(0.08,0.09)","(true,false)","(1,2)"\n'
+            )
+            (path / "1.epoch_rv.csv").write_text(
+                "transit_id,obs_time_rv,radial_velocity,radial_velocity_error,rv_validity_flag\n"
+                "42,2739.375,32.1,0.7,true\n43,2740.375,-75.5,0.9,false\n"
+            )
+            astro = gaia.load_epoch_astrometry(1, raw_dir=path, include_flags=True)
+            rv = gaia.load_epoch_rv(1, raw_dir=path)
+            self.assertEqual(astro["transit_id"].tolist(), [42])
+            self.assertEqual(rv["transit_id"].tolist(), [42])
+            self.assertAlmostEqual(astro["t"].iloc[0], 0.0, places=12)
+            self.assertAlmostEqual(rv["t"].iloc[0], astro["t"].iloc[0], places=12)
+            self.assertAlmostEqual(astro["theta"].iloc[0], np.pi / 2)
+            self.assertEqual(astro["ccd_proc_flags"].iloc[0], 1)
+            self.assertEqual(rv["rv"].iloc[0], 32.1)
+
     def test_load_flat_csv_and_empty_and_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

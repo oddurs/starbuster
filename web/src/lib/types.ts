@@ -235,6 +235,19 @@ export interface VerificationReport {
   companion_class?: string | null;
 }
 
+export interface EclipseMotion {
+  status: "scored" | "excluded" | "error";
+  reason?: string;
+  n_folds?: number;
+  promoted: boolean;
+  models?: Record<string, {
+    status: "scored" | "error";
+    all?: { bic: number; active_bounds?: string[] };
+    pooled_rms_mas?: number;
+    folds: { status: "scored" | "error" }[];
+  }>;
+}
+
 export interface Discovery {
   source_id: string;
   designation?: string | null;
@@ -313,10 +326,12 @@ export interface Discovery {
   dilution_ratio?: number | null;
   m2_dyn_msun?: number | null;
   residual_2nd_dbic?: number | null;
+  residual_scan_context?: { status: string; scope: string };
   sb1_metadata?: Sb1Metadata | null;
   posterior?: PosteriorSummary | null;
   stellar_params?: StellarParameters | null;
   verification?: VerificationReport | null;
+  eclipse_motion?: EclipseMotion | null;
   elapsed_s: number;
   plot_path: string;
   plot_url: string;

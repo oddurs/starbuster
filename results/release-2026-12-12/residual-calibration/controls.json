@@ -1,0 +1,95 @@
+{
+  "6071009669625828224": {
+    "acceleration": {
+      "status": "reject",
+      "reasons": [
+        "dbic_vs_jerk=19.6<20",
+        "tuwe_orbit=3.52>3",
+        "dbic_14v12=11.9<25"
+      ],
+      "period_days": 1428.8155109389313,
+      "a0_mas": 0.48934130849543356,
+      "dbic_vs_single": 154.64993114265434,
+      "alias_dbic": 59.22010675376703,
+      "scan_alias": "PASS",
+      "distance_to_94_5_days": 1334.3155109389313
+    },
+    "residual": {
+      "status": "pass",
+      "reasons": [],
+      "period_days": 50.29264685622892,
+      "a0_mas": 0.2690431373006914,
+      "dbic_vs_single": 187.6114410220291,
+      "alias_dbic": 107.89068638540147,
+      "scan_alias": "PASS",
+      "distance_to_94_5_days": 44.20735314377108
+    },
+    "orbit": {
+      "status": "reject",
+      "reasons": [
+        "dbic_vs_jerk=7.7<20",
+        "a0/err=3.6<5",
+        "tuwe_orbit=3.84>3"
+      ],
+      "period_days": 1934.9460159244948,
+      "a0_mas": 0.6053438894626794,
+      "dbic_vs_single": 142.75847452013267,
+      "alias_dbic": null,
+      "scan_alias": "PASS",
+      "distance_to_94_5_days": 1840.4460159244948
+    },
+    "inputs": [
+      {
+        "file": "hunt_sb1_compact/6071009669625828224.epoch_astrometry.csv",
+        "sha256": "d21523ad68aa3ec3d766d57cede8752e91293cbd4cf0ba61d280c87fcd7580ab"
+      }
+    ]
+  },
+  "2077494755035436416": {
+    "orbit": {
+      "status": "reject",
+      "reasons": [
+        "tuwe_orbit=6.74>3"
+      ],
+      "period_days": 1564.5000311423753,
+      "a0_mas": 2.78799907430318,
+      "dbic_vs_single": 321.99453207706773,
+      "alias_dbic": null,
+      "scan_alias": "PASS",
+      "distance_to_94_5_days": 1470.0000311423753
+    },
+    "acceleration": {
+      "status": "reject",
+      "reasons": [
+        "tuwe_orbit=6.81>3",
+        "dbic_14v12=-8.8<25"
+      ],
+      "period_days": 1514.3132411676315,
+      "a0_mas": 2.6756908756423985,
+      "dbic_vs_single": 313.150498573619,
+      "alias_dbic": 244.87806048915337,
+      "scan_alias": "PASS",
+      "distance_to_94_5_days": 1419.8132411676315
+    },
+    "residual": {
+      "status": "pass",
+      "reasons": [],
+      "period_days": 94.40594106035272,
+      "a0_mas": 0.4093734596904008,
+      "dbic_vs_single": 253.13190328447718,
+      "alias_dbic": 28.64796185295927,
+      "scan_alias": "PASS",
+      "distance_to_94_5_days": 0.09405893964728307
+    },
+    "inputs": [
+      {
+        "file": "hunt_unmodeled_rv_astro/2077494755035436416.epoch_astrometry.csv",
+        "sha256": "e23e2ab7d736e393e992d82b2ba0b13ae2b567fdaa1678dc851ac97df78bdcc1"
+      },
+      {
+        "file": "hunt_unmodeled_rv_astro/2077494755035436416.epoch_rv.csv",
+        "sha256": "da464f43abce8f24ea74f1ffa7536cbc5ee283f5c076f9c7d5c6677d5d1032ac"
+      }
+    ]
+  }
+}
