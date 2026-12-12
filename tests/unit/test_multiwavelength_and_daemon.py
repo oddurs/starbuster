@@ -111,13 +111,14 @@ class TestMultiWavelengthAndPillar8(unittest.TestCase):
         self.assertIn("galex", rec["errors"])
 
     def test_pillar8_pass_warn_fail_and_saturation_guard(self):
-        # 1. Missing archive data -> WARN
+        # 1. Missing archive data is unavailable
         chk_none, summary_none = check_multiwavelength_sed_var(None, bp_rp=0.7, classification="dark_compact_candidate")
-        self.assertEqual(chk_none.status, "WARN")
+        self.assertEqual(chk_none.status, "UNAVAILABLE")
         self.assertIsNone(summary_none)
 
         # 2. Clean dark compact photosphere (BH-011-like) -> PASS
         clean_mw = {
+            "catalogs_queried": ["galex", "tmass", "allwise", "xray", "variability", "sb9"],
             "uv": {"galex_matched": False, "fuv_minus_nuv": None, "nuv_minus_g": None},
             "ir": {
                 "tmass_matched": True,

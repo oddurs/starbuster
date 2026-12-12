@@ -338,7 +338,7 @@ def fetch_multiwavelength_batch(
                 matches[spec.key] = rows
             except (GaiaServiceError, Exception) as exc:
                 matches[spec.key] = []
-                errors[spec.key] = str(exc)
+                errors[spec.key] = type(exc).__name__
         return sid, _summarize_target_matches(sid, target_g, matches, selected_keys, errors)
 
     out: dict[int, dict[str, Any]] = {}

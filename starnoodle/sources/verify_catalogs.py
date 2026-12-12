@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +15,7 @@ import pandas as pd
 from starnoodle.sources.gaia_tap import TAP_URL, _active_tap_query
 from starnoodle.sources.http import GaiaServiceError
 from starnoodle.sources.http import finite_float as _finite_float
+from starnoodle.sources.provenance import utc_now_iso
 
 NSS_STATUS_TABLES: tuple[tuple[str, str], ...] = (
     ("nss_two_body_orbit", "gaiadr4.nss_two_body_orbit"),
@@ -208,7 +211,7 @@ def fetch_nearby_neighbors(
 def _is_astrometric_orbit_solution(solution_type: str) -> bool:
     """Return True if an NSS two-body solution_type includes an astrometric orbit."""
     low = solution_type.strip().lower()
-    return "orbital" in low or "astro" in low
+    return "orbital" in low or "astro" in low or low == "vimo"
 
 
 def _classify_publication_status(
@@ -222,8 +225,10 @@ def _classify_publication_status(
     """Classify a source's Gaia DR4 NSS publication/upgrade status."""
     if in_bh or any(_is_astrometric_orbit_solution(st) for st in two_body_types):
         return "PUBLISHED_ASTRO"
-    if two_body_types or in_non_linear_spectro:
+    if any(st.upper().startswith("SB") for st in two_body_types) or in_non_linear_spectro:
         return "SB1_UPGRADED"
+    if two_body_types:
+        return "KNOWN_NSS"
     if in_accel:
         return "ACCEL_UPGRADED"
     if in_vim:
@@ -238,11 +243,11 @@ def fetch_full_nss_status(
     retries: int = 3,
     tap_url: str = TAP_URL,
 ) -> dict[int, dict[str, Any]]:
-    """Query all Gaia DR4 NSS tables for ``source_ids`` and classify publication status.
+    """Query five named Gaia DR4 NSS tables and report their coverage.
 
     Checks ``nss_two_body_orbit``, ``nss_acceleration_astro``, ``nss_non_linear_spectro``,
-    ``nss_vim_fl``, and ``bh_two_body_orbit``. Missing or inaccessible tables (non-transient
-    TAP HTTP 400/404 errors) are skipped gracefully.
+    ``nss_vim_fl``, and ``bh_two_body_orbit``. Failures remain explicit.
+    Complete coverage refers only to these five tables, not a novelty search.
     """
     unique_ids = list(dict.fromkeys(int(sid) for sid in source_ids))
     if not unique_ids:
@@ -252,19 +257,38 @@ def fetch_full_nss_status(
     ids_sql = ",".join(str(sid) for sid in unique_ids)
 
     table_hits: dict[str, dict[int, list[str]]] = {short: {} for short, _ in NSS_STATUS_TABLES}
+    queries: list[dict[str, Any]] = []
+    failed_tables: list[str] = []
     for short_name, full_table in NSS_STATUS_TABLES:
+        query = f"SELECT source_id, solution_type FROM {full_table} WHERE source_id IN ({ids_sql})"
+        record: dict[str, Any] = {"table": full_table, "query": query, "timestamp_utc": utc_now_iso()}
         try:
             df = query_fn(
-                f"SELECT source_id, solution_type FROM {full_table} WHERE source_id IN ({ids_sql})",
+                query,
                 timeout=timeout,
                 retries=retries,
                 tap_url=tap_url,
             )
         except GaiaServiceError as exc:
-            if not exc.transient:
-                continue
-            raise
+            # Remote response bodies can contain credentials; retain only safe diagnostics.
+            record.update(status="ERROR", error_type=type(exc).__name__, transient=exc.transient)
+            queries.append(record)
+            failed_tables.append(short_name)
+            continue
 
+        if "source_id" not in df.columns:
+            record.update(status="ERROR", error_type="InvalidResponseSchema", transient=False)
+            queries.append(record)
+            failed_tables.append(short_name)
+            continue
+        record.update(
+            status="COMPLETE",
+            row_count=len(df),
+            parsed_rows_sha256=hashlib.sha256(
+                json.dumps(df.to_dict("records"), sort_keys=True, default=str).encode()
+            ).hexdigest(),
+        )
+        queries.append(record)
         if df.empty:
             continue
 
@@ -308,7 +332,14 @@ def fetch_full_nss_status(
             in_vim=in_vim,
         )
 
+        if failed_tables and pub_status == "UNMODELED":
+            pub_status = "UNKNOWN"
         out[sid] = {
+            "coverage_status": "INCOMPLETE" if failed_tables else "COMPLETE",
+            "coverage_scope": [table for _, table in NSS_STATUS_TABLES],
+            "failed_tables": list(failed_tables),
+            "queries": queries,
+            "novelty_established": False,
             "nss_tables": nss_tables,
             "nss_solution_types": solution_types,
             "publication_status": pub_status,

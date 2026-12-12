@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import beta
 
 from starnoodle.hunt import VettingCriteria, vet_orbit
 from starnoodle.solvers.astrometry import (
@@ -74,18 +75,26 @@ def _run_null_trial(job: dict[str, Any]) -> dict[str, Any]:
     tr_jit = rng.normal(0.0, jit, size=len(tr_ids))[inv]
     df["w"] = signal + tr_jit + rng.normal(0.0, df["err"].values)
 
+    stage = "orbit"
     try:
         res = fit_orbit(df)
         passed, reasons = vet_orbit(res, criteria)
         if not passed and res.n_transits > 14:
+            stage = "acceleration"
             res14 = fit_orbit_with_acceleration(df, orbit12=res)
             passed14, _ = vet_orbit(res14, criteria)
             if passed14:
                 passed = True
                 reasons = ()
-        return {"null_class": null_class, "passed": bool(passed), "reasons": list(reasons)}
-    except (ValueError, RuntimeError, np.linalg.LinAlgError):
-        return {"null_class": null_class, "passed": False, "reasons": ["fit_failed"]}
+        return {"null_class": null_class, "passed": bool(passed), "stage": stage, "reasons": list(reasons)}
+    except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+        return {
+            "null_class": null_class,
+            "passed": False,
+            "stage": stage,
+            "reasons": ["fit_failed"],
+            "failure": {"seed": seed, "stage": stage, "error": type(exc).__name__},
+        }
 
 
 def _run_injection_trial(job: dict[str, Any]) -> dict[str, Any]:
@@ -118,10 +127,52 @@ def _run_injection_trial(job: dict[str, Any]) -> dict[str, Any]:
         p_ok = abs(res.period - period) / period < 0.15
         a0_ok = abs(res.semi_major_axis - a0_true) / max(a0_true, 1e-6) < 0.30
         recovered = bool(passed and p_ok and a0_ok)
-    except (ValueError, RuntimeError, np.linalg.LinAlgError):
-        recovered = False
+    except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+        return {
+            "period": period,
+            "ecc": ecc,
+            "snr": snr,
+            "recovered": False,
+            "failure": {"seed": seed, "stage": "orbit", "error": type(exc).__name__},
+        }
 
     return {"period": period, "ecc": ecc, "snr": snr, "recovered": recovered}
+
+
+def _outcomes(results: list[dict[str, Any]]) -> dict[str, Any]:
+    failures = [r["failure"] for r in results if "failure" in r]
+    return {
+        "n_eligible": len(results),
+        "n_completed": len(results) - len(failures),
+        "n_failed": len(failures),
+        "failures": failures,
+    }
+
+
+def _null_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """A failed eligible fallback leaves the whole trial unresolved."""
+    counts = _outcomes(results)
+    n = len(results)
+    completed = counts["n_completed"]
+    alerts = sum(1 for r in results if r["passed"])
+    possible = alerts + counts["n_failed"]
+    # One-sided Clopper-Pearson limit under the binomial trial model.
+    upper = None
+    if n:
+        upper = 1.0 if possible == n else float(beta.ppf(0.95, possible + 1, n - possible))
+    fallback = [r for r in results if r.get("stage") == "acceleration"]
+    return {
+        **counts,
+        "n_false_positives": alerts,
+        "n_possible_alerts": possible,
+        "empirical_far": alerts / completed if completed else None,
+        "far_upper_95cl": upper,
+        "acceleration_fallback": {
+            "n_eligible": len(fallback),
+            "n_completed": sum(1 for r in fallback if "failure" not in r),
+            "n_false_positives": sum(1 for r in fallback if r["passed"]),
+        },
+    }
 
 
 def run_benchmark_validation(
@@ -206,10 +257,12 @@ def run_calibration(
     criteria = VettingCriteria()
 
     cadence_dfs: list[pd.DataFrame] = []
+    cadence_ids: list[str] = []
     for sid in (1457486023639239296, 4318465066420528000):
         p = Path(raw_dir) / f"{sid}.epoch_astrometry.csv"
         if p.exists():
             cadence_dfs.append(load_epoch_astrometry(p))
+            cadence_ids.append(str(sid))
     if not cadence_dfs:
         raise FileNotFoundError(f"no Gaia DR4 cadence CSVs found in {raw_dir}")
 
@@ -259,38 +312,41 @@ def run_calibration(
             null_results = list(pool.map(_run_null_trial, null_jobs))
             inj_results = list(pool.map(_run_injection_trial, inj_jobs))
 
-    n_null = len(null_results)
-    n_fp = sum(1 for r in null_results if r["passed"])
-    by_class: dict[str, dict[str, int]] = {}
+    by_class: dict[str, dict[str, Any]] = {}
     for cls in null_classes:
         sub = [r for r in null_results if r["null_class"] == cls]
-        by_class[cls] = {"n_trials": len(sub), "n_false_positives": sum(1 for r in sub if r["passed"])}
+        by_class[cls] = {"n_trials": len(sub), **_null_summary(sub)}
 
     far_summary = {
-        "n_null": n_null,
-        "n_false_positives": n_fp,
-        "empirical_far": float(n_fp / max(n_null, 1)),
-        "far_upper_95cl": float(1.0 - 0.05 ** (1.0 / max(n_null, 1))) if n_fp == 0 else None,
+        "n_null": len(null_results),
+        **_null_summary(null_results),
         "by_class": by_class,
+        "cadence_source_ids": cadence_ids[:n_null_per_class],
+        "scope": "Synthetic trials with orbit vetting and eligible acceleration fallback on repeated cadences. "
+        "Empirical FAR uses completed trials. The one-sided 95% binomial upper bound counts failures as alerts. "
+        "This is a simulation diagnostic, not a survey false-alert bound.",
     }
 
     # Aggregate completeness by (period, ecc, snr) cell and marginal summaries.
-    cell_map: dict[tuple[float, float, float], list[bool]] = {}
+    cell_map: dict[tuple[float, float, float], list[dict[str, Any]]] = {}
     for r in inj_results:
         key = (float(r["period"]), float(r["ecc"]), float(r["snr"]))
-        cell_map.setdefault(key, []).append(bool(r["recovered"]))
+        cell_map.setdefault(key, []).append(r)
 
-    cells = [
-        {
-            "period_d": k[0],
-            "eccentricity": k[1],
-            "snr": k[2],
-            "n_trials": len(v),
-            "n_recovered": sum(v),
-            "completeness": round(sum(v) / len(v), 4),
-        }
-        for k, v in sorted(cell_map.items())
-    ]
+    cells = []
+    for (period, eccentricity, snr), trials in sorted(cell_map.items()):
+        recovered = sum(1 for trial in trials if trial["recovered"])
+        cells.append(
+            {
+                "period_d": period,
+                "eccentricity": eccentricity,
+                "snr": snr,
+                "n_trials": len(trials),
+                **_outcomes(trials),
+                "n_recovered": recovered,
+                "completeness": round(recovered / len(trials), 4),
+            }
+        )
     by_snr = {
         str(snr): round(
             sum(1 for r in inj_results if r["snr"] == snr and r["recovered"])
@@ -298,6 +354,7 @@ def run_calibration(
             4,
         )
         for snr in snrs
+        if inj_results
     }
     by_period = {
         str(int(per)): round(
@@ -306,6 +363,7 @@ def run_calibration(
             4,
         )
         for per in periods
+        if inj_results
     }
 
     benchmarks = run_benchmark_validation(raw_dir=raw_dir, run_nss_tap=run_nss_tap)
@@ -316,6 +374,7 @@ def run_calibration(
     adv["n_real_benchmarks_passed"] = n_bench_pass
     adv["real_benchmark_pass_rate"] = round(n_bench_pass / max(n_bench, 1), 4)
 
+    n_recovered = sum(1 for r in inj_results if r["recovered"])
     payload: dict[str, Any] = {
         "generated_at_utc": utc_now_iso(),
         "seed": seed,
@@ -324,8 +383,11 @@ def run_calibration(
         "far": far_summary,
         "completeness": {
             "n_injections": len(inj_results),
-            "n_recovered": sum(1 for r in inj_results if r["recovered"]),
-            "overall": round(sum(1 for r in inj_results if r["recovered"]) / max(len(inj_results), 1), 4),
+            **_outcomes(inj_results),
+            "cadence_source_id": cadence_ids[0],
+            "scope": "Orbit vetting only. Failed fits count as missed recoveries.",
+            "n_recovered": n_recovered,
+            "overall": round(n_recovered / len(inj_results), 4) if inj_results else None,
             "by_snr": by_snr,
             "by_period_d": by_period,
             "cells": cells,

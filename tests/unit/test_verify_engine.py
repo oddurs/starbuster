@@ -85,19 +85,19 @@ class TestVerificationEngine(unittest.TestCase):
 
     def test_pillar5_dark_companion_exclusion_and_luminous_binary(self):
         res = _dummy_result()
-        chk_dark, excl_dark = check_dark_companion_exclusion(res, m1=1.16, m2_dyn=1.376, dilution_ratio=1.006)
+        chk_dark, excl_dark = check_dark_companion_exclusion(res, m1=1.16, m2_dyn=1.376, dilution_ratio=1.006, logg=4.3)
         self.assertEqual(chk_dark.status, "PASS")
         self.assertIsNotNone(excl_dark)
         self.assertTrue(excl_dark["is_dark_compact"])
         self.assertGreater(excl_dark["dark_sigma_single"], 50.0)
         self.assertGreater(excl_dark["dark_sigma_binary"], 30.0)
 
-        chk_lum, excl_lum = check_dark_companion_exclusion(res, m1=1.03, m2_dyn=1.23, dilution_ratio=0.45)
+        chk_lum, excl_lum = check_dark_companion_exclusion(res, m1=1.03, m2_dyn=1.23, dilution_ratio=0.45, logg=4.3)
         self.assertEqual(chk_lum.status, "PASS")
         self.assertFalse(excl_lum["is_dark_compact"])
 
         # Dilution ratio below 0.85 indicates significant secondary light even at high formal sigma
-        chk_mid, excl_mid = check_dark_companion_exclusion(res, m1=1.16, m2_dyn=1.376, dilution_ratio=0.70)
+        chk_mid, excl_mid = check_dark_companion_exclusion(res, m1=1.16, m2_dyn=1.376, dilution_ratio=0.70, logg=4.3)
         self.assertEqual(chk_mid.status, "PASS")
         self.assertFalse(excl_mid["is_dark_compact"])
 
@@ -137,7 +137,7 @@ class TestVerificationEngine(unittest.TestCase):
                 "nearest_delta_g": 10.07,
                 "neighbors": [{"sep_arcsec": 2.16, "delta_g": 10.07}],
             },
-            nss_data={"publication_status": "SB1_UPGRADED"},
+            nss_data={"publication_status": "SB1_UPGRADED", "coverage_status": "COMPLETE"},
         )
         self.assertEqual(c_low.status, "PASS")
 
@@ -168,7 +168,7 @@ class TestVerificationEngine(unittest.TestCase):
         self.assertEqual(check_loto_and_posterior(0.5, 150.0, ess=15.0).status, "FAIL")
 
     @unittest.skipUnless(_HAS_LOCAL_RAW, "requires local Gaia DR4 data/raw cache")
-    def test_clean_gaia4_orbit_passes_all_7_pillars(self):
+    def test_clean_gaia4_orbit_preserves_missing_dilution_evidence(self):
         df_g4 = gaia.load_epoch_astrometry(1457486023639239296)
         res_g4 = fit_orbit(df_g4, max_period=2500.0)
         rep = verify_discovery(
@@ -179,11 +179,12 @@ class TestVerificationEngine(unittest.TestCase):
             alias_dbic=res_g4.alias_dbic,
             ess=2500.0,
             neighbor_data={"blend_risk": "NONE", "n_neighbors": 0, "neighbors": []},
-            nss_data={"publication_status": "PUBLISHED_ASTRO"},
+            nss_data={"publication_status": "PUBLISHED_ASTRO", "coverage_status": "COMPLETE"},
         )
         self.assertIsInstance(rep, VerificationReport)
-        self.assertEqual(rep.overall_status, "PASS")
-        self.assertEqual(rep.n_pass, 7)
+        self.assertEqual(rep.overall_status, "WARN")
+        self.assertEqual(rep.n_pass, 6)
+        self.assertEqual(rep.to_dict()["n_unavailable"], 1)
         self.assertEqual(rep.n_fail, 0)
 
     def test_pillar2_rayleigh_scan_angle_uniformity(self):
@@ -223,9 +224,9 @@ class TestVerificationEngine(unittest.TestCase):
     def test_pillar9_rv_astro_consistency_sb1_and_joint(self):
         res = _dummy_result(period=32.145, eccentricity=0.024)
 
-        # Astrometry-only (no SB1, no epoch RVs) -> PASS N/A
+        # Astrometry-only cannot supply an RV cross-check
         chk_na = check_rv_astro_consistency(res)
-        self.assertEqual(chk_na.status, "PASS")
+        self.assertEqual(chk_na.status, "UNAVAILABLE")
         self.assertEqual(chk_na.value, "N/A")
 
         # Clean SB1 match -> PASS
@@ -341,10 +342,11 @@ class TestVerificationEngine(unittest.TestCase):
         df_g4 = gaia.load_epoch_astrometry(1457486023639239296)
         dt_template = transit_normal_points(df_g4, clip_sigma=3.0)
         stress = run_adversarial_stress_test(dt_template, seed=202607)
-        self.assertEqual(stress["n_adversarial"], 6)
-        self.assertEqual(stress["n_rejected"], 6)
+        self.assertEqual(stress["n_adversarial"], 7)
+        self.assertEqual(stress["n_rejected"], 7)
         self.assertEqual(stress["fp_pass_rate"], 0.0)
         by_name = {c["name"]: c for c in stress["cases"]}
+        self.assertIn("scan_angle_psf", by_name["cos3psi_centroid_blend"]["failed_pillars"])
         self.assertIn("scan_angle_psf", by_name["cos2psi_psf_blend"]["failed_pillars"])
         self.assertIn("scan_law_alias", by_name["precession_63d_alias"]["failed_pillars"])
         self.assertIn("oos_cv", by_name["single_epoch_glitch"]["failed_pillars"])

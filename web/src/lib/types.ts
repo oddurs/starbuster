@@ -99,7 +99,7 @@ export interface StellarParameters {
   [key: string]: unknown;
 }
 
-export type VerificationStatus = "PASS" | "WARN" | "FAIL";
+export type VerificationStatus = "PASS" | "WARN" | "FAIL" | "UNAVAILABLE" | "ERROR" | "NOT_APPLICABLE";
 
 export interface VerificationCheck {
   name: string;
@@ -222,6 +222,11 @@ export interface VerificationReport {
   n_pass: number;
   n_warn: number;
   n_fail: number;
+  n_unavailable?: number;
+  n_error?: number;
+  n_not_applicable?: number;
+  n_tested?: number;
+  coverage_status?: "COMPLETE" | "INCOMPLETE";
   checks: VerificationCheck[];
   dark_exclusion?: DarkExclusion | null;
   neighbor_blend?: NeighborBlend | null;

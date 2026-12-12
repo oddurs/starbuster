@@ -334,7 +334,8 @@ class TestHuntAndCatalogIntegration(unittest.TestCase):
             plots_dir = root / "plots"
             cat.export_report(md_path=md_path, json_path=json_path, plots_dir=plots_dir)
             md = md_path.read_text()
-            self.assertIn("NEW (SIMBAD: TYC 1234-5, *)", md)
+            self.assertIn("SIMBAD: TYC 1234-5 (*)", md)
+            self.assertNotIn("NEW", md)
             self.assertIn("[svg](plots/1457486023639239296.svg)", md)
             ET.parse(plots_dir / "1457486023639239296.svg")
             exported = json.loads(json_path.read_text())

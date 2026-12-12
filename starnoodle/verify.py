@@ -1,4 +1,4 @@
-"""Seven-pillar verification engine for Gaia DR4 astrometric and joint orbits."""
+"""Evidence-aware verification engine for Gaia DR4 astrometric and joint orbits."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ class VerificationCheck:
 
     name: str
     label: str
-    status: str  # PASS | WARN | FAIL
+    status: str  # PASS | WARN | FAIL | UNAVAILABLE | ERROR | NOT_APPLICABLE
     value: float | str | None
     threshold: str
     detail: str
@@ -51,7 +51,7 @@ class VerificationCheck:
 
 @dataclass
 class VerificationReport:
-    """Structured 7-pillar verification scorecard for a candidate discovery."""
+    """Verification outcomes and evidence coverage for a candidate."""
 
     overall_status: str  # PASS | WARN | FAIL
     n_pass: int
@@ -70,6 +70,16 @@ class VerificationReport:
             "n_pass": self.n_pass,
             "n_warn": self.n_warn,
             "n_fail": self.n_fail,
+            "n_unavailable": sum(c.status == "UNAVAILABLE" for c in self.checks),
+            "n_error": sum(c.status == "ERROR" for c in self.checks),
+            "n_not_applicable": sum(c.status == "NOT_APPLICABLE" for c in self.checks),
+            "n_tested": self.n_pass + self.n_warn + self.n_fail,
+            "coverage_status": "INCOMPLETE"
+            if any(
+                c.status in {"UNAVAILABLE", "ERROR"} or c.metrics.get("coverage_status") == "INCOMPLETE"
+                for c in self.checks
+            )
+            else "COMPLETE",
             "checks": [c.to_dict() for c in self.checks],
             "dark_exclusion": self.dark_exclusion,
             "neighbor_blend": self.neighbor_blend,
@@ -122,7 +132,7 @@ def check_scan_law_alias(
         status = "PASS"
 
     detail = f"Nearest alias {nearest_p:g} d ({100.0 * min_frac:.1f}% away); max phase gap {gap:.2f}" + (
-        " [RV/SB1 confirmed]" if externally_confirmed else ""
+        " [Gaia RV/SB1 support]" if externally_confirmed else ""
     )
     return VerificationCheck(
         name="scan_law_alias",
@@ -137,7 +147,8 @@ def check_scan_law_alias(
             "min_strict_alias_frac": round(min_strict_frac, 5),
             "nearest_strict_alias_d": float(min_strict_p),
             "max_phase_gap": round(gap, 4),
-            "externally_confirmed": externally_confirmed,
+            "gaia_rv_support": externally_confirmed,
+            "independent_confirmation": False,
         },
     )
 
@@ -148,7 +159,7 @@ def check_scan_angle_psf(
     *,
     ipd_harmonic: float | None = None,
 ) -> VerificationCheck:
-    """Pillar 2: Scan-angle cos(2*psi)/sin(2*psi) PSF-ellipticity and blend test."""
+    """Pillar 2: Second- and third-harmonic scan-angle blend tests."""
     base, mat_orb, w, sig = _model_matrices(dt, result)
     err = dt["err"].values.astype(float)
     coef_orb, _ = linear_fit(mat_orb, w, err, result.jitter)
@@ -180,14 +191,28 @@ def check_scan_angle_psf(
     n = len(w)
     dbic_vs_scan2 = (chi2_blend - chi2_res0) - 5.0 * float(np.log(max(n, 2)))
 
+    # Gaia DR4 models marginally resolved centroid shifts with the third harmonic.
+    scan3 = np.column_stack([np.cos(3.0 * psi), np.sin(3.0 * psi)])
+    s3w = scan3 / sig[:, None]
+    coef_r3, *_ = np.linalg.lstsq(s3w, rw, rcond=None)
+    dchi2_res_scan3 = max(0.0, chi2_res0 - float(np.sum((rw - s3w @ coef_r3) ** 2)))
+    m_blend3 = np.column_stack([base, scan3])
+    coef_blend3, _ = linear_fit(m_blend3, w, err, result.jitter)
+    chi2_blend3 = float(np.sum(((w - m_blend3 @ coef_blend3) / sig) ** 2))
+    dbic_vs_scan3 = (chi2_blend3 - chi2_res0) - 5.0 * float(np.log(max(n, 2)))
+
     # Rayleigh scan-angle uniformity R_{2*psi} = |(1/N) * sum exp(i * 2 * psi_k)|.
     rayleigh_r2psi = float(np.abs(np.mean(np.exp(2j * psi)))) if len(psi) > 0 else 0.0
 
     ipd_val = float(ipd_harmonic) if ipd_harmonic is not None and np.isfinite(ipd_harmonic) else None
-    if dbic_vs_scan2 < 15.0 or dchi2_res_scan2 > 15.0 or rayleigh_r2psi >= 0.85:
+    if (
+        min(dbic_vs_scan2, dbic_vs_scan3) < 15.0
+        or max(dchi2_res_scan2, dchi2_res_scan3) > 15.0
+        or rayleigh_r2psi >= 0.85
+    ):
         status = "FAIL"
     elif (
-        dchi2_res_scan2 > 9.0
+        max(dchi2_res_scan2, dchi2_res_scan3) > 9.0
         or r2_orb_scan2 > 0.40
         or rayleigh_r2psi >= 0.70
         or (ipd_val is not None and ipd_val >= 0.10)
@@ -197,18 +222,21 @@ def check_scan_angle_psf(
         status = "PASS"
 
     detail = (
-        f"dBIC(orb vs cos2psi)={dbic_vs_scan2:+.1f}, "
-        f"dchi2_res={dchi2_res_scan2:.1f}, R2_orb={r2_orb_scan2:.2f}, R2psi={rayleigh_r2psi:.3f}"
+        f"dBIC(orb vs 2psi/3psi)={dbic_vs_scan2:+.1f}/{dbic_vs_scan3:+.1f}, "
+        f"dchi2_res(2psi/3psi)={dchi2_res_scan2:.1f}/{dchi2_res_scan3:.1f}, "
+        f"R2_orb={r2_orb_scan2:.2f}, R2psi={rayleigh_r2psi:.3f}"
         + (f", ipd_harm={ipd_val:.3f}" if ipd_val is not None else "")
     )
     return VerificationCheck(
         name="scan_angle_psf",
         label="Scan-Angle PSF Ellipticity & Coverage",
         status=status,
-        value=round(dbic_vs_scan2, 2),
-        threshold="dBIC >= 15, dchi2_res <= 15, R2psi < 0.85",
+        value=round(min(dbic_vs_scan2, dbic_vs_scan3), 2),
+        threshold="Both harmonics: dBIC >= 15, dchi2_res <= 15; R2psi < 0.85",
         detail=detail,
         metrics={
+            "dbic_vs_scan3": round(dbic_vs_scan3, 3),
+            "dchi2_res_scan3": round(dchi2_res_scan3, 3),
             "dbic_vs_scan2": round(dbic_vs_scan2, 3),
             "dchi2_res_scan2": round(dchi2_res_scan2, 3),
             "r2_orb_scan2": round(r2_orb_scan2, 4),
@@ -417,11 +445,13 @@ def compute_dark_companion_exclusion(
         and float(dilution_ratio) >= 0.85
         and dark_sigma_single >= 5.0
         and dark_sigma_binary >= 3.0
+        and logg_f is not None
         and not evolved_giant_host
         and not eccentricity_discrepancy
     )
 
     return {
+        "coverage_status": "COMPLETE" if logg_f is not None else "INCOMPLETE",
         "dilution_ratio": round(float(dilution_ratio), 4),
         "sigma_dilution": round(sigma_dil, 4),
         "mass_ratio_q": round(q, 4),
@@ -461,7 +491,7 @@ def check_dark_companion_exclusion(
             VerificationCheck(
                 name="dark_companion_exclusion",
                 label="Photometric Dilution & Dark Exclusion",
-                status="PASS",
+                status="UNAVAILABLE",
                 value="N/A",
                 threshold="single >= 5s, binary >= 3s, dil >= 0.85, logg >= 3.8",
                 detail="No SB1 dilution ratio available; mass inferred from astrometry/RV",
@@ -472,7 +502,7 @@ def check_dark_companion_exclusion(
 
     s1 = excl["dark_sigma_single"]
     s2 = excl["dark_sigma_binary"]
-    status = "WARN" if excl["eccentricity_discrepancy"] else "PASS"
+    status = "WARN" if excl["eccentricity_discrepancy"] or excl["coverage_status"] == "INCOMPLETE" else "PASS"
     if excl["is_dark_compact"]:
         detail = (
             f"Dark compact candidate: dil={excl['dilution_ratio']:.3f}+/-{excl['sigma_dilution']:.3f} "
@@ -533,15 +563,17 @@ def check_neighbor_and_nss(
     nb_out = dict(neighbor_data) if isinstance(neighbor_data, dict) else None
     nss_out = dict(nss_data) if isinstance(nss_data, dict) else None
 
-    if nb_out is None:
+    if not nb_out or nb_out.get("error_type"):
         risk = "UNKNOWN"
-        status = "WARN"
+        status = "ERROR" if nb_out and nb_out.get("error_type") else "UNAVAILABLE"
         nb_detail = "Neighbor cone search not yet cached"
     else:
         neighbors = nb_out.get("neighbors") or []
         risk = str(nb_out.get("blend_risk") or _classify_neighbor_risk(neighbors)).upper()
         nb_out["blend_risk"] = risk
-        if risk == "HIGH":
+        if risk == "UNKNOWN":
+            status = "UNAVAILABLE"
+        elif risk == "HIGH":
             status = "FAIL"
         elif risk == "MODERATE":
             status = "WARN"
@@ -556,8 +588,11 @@ def check_neighbor_and_nss(
             dg_str = f"dG={float(dg):+.2f}" if dg is not None else "dG=n/a"
             nb_detail = f'{n_nb} neighbor(s) <10" (nearest {float(nearest):.2f}", {dg_str}, risk={risk})'
 
+    if risk == "UNKNOWN":
+        nb_detail = "Neighbor search unavailable"
     pub_status = str(nss_out.get("publication_status", "UNKNOWN")) if nss_out else "UNKNOWN"
-    if pub_status == "VIM_FLAGGED" and status == "PASS":
+    nss_complete = bool(nss_out and nss_out.get("coverage_status") == "COMPLETE")
+    if (pub_status == "VIM_FLAGGED" or not nss_complete) and status == "PASS":
         status = "WARN"
 
     return (
@@ -571,6 +606,7 @@ def check_neighbor_and_nss(
             metrics={
                 "blend_risk": risk,
                 "publication_status": pub_status,
+                "coverage_status": "COMPLETE" if nss_complete and risk != "UNKNOWN" else "INCOMPLETE",
                 "n_neighbors": int(nb_out.get("n_neighbors", len(nb_out.get("neighbors") or []))) if nb_out else None,
                 "nearest_sep_arcsec": nb_out.get("nearest_sep_arcsec") if nb_out else None,
                 "nearest_delta_g": nb_out.get("nearest_delta_g") if nb_out else None,
@@ -610,7 +646,14 @@ def check_loto_and_posterior(
         parts.append(f"alias_dBIC={alias:+.1f}")
     if ess_f is not None:
         parts.append(f"ESS={ess_f:.1f}")
+    missing = [name for name, value in (("LOTO", loto), ("alias", alias), ("ESS", ess_f)) if value is None]
+    if not parts:
+        status = "UNAVAILABLE"
+    elif missing and status == "PASS":
+        status = "WARN"
     detail = ", ".join(parts) if parts else "No LOTO/ESS diagnostics supplied"
+    if missing:
+        detail += "; unavailable: " + ", ".join(missing)
 
     return VerificationCheck(
         name="loto_and_posterior",
@@ -620,6 +663,7 @@ def check_loto_and_posterior(
         threshold="LOTO <= 2.5s, alias_dBIC >= 10, ESS >= 20",
         detail=detail,
         metrics={
+            "coverage_status": "INCOMPLETE" if missing else "COMPLETE",
             "loto_max_sigma": round(loto, 4) if loto is not None else None,
             "alias_dbic": round(alias, 2) if alias is not None else None,
             "ess": round(ess_f, 1) if ess_f is not None else None,
@@ -644,12 +688,12 @@ def check_multiwavelength_sed_var(
     classification: str | None = None,
 ) -> tuple[VerificationCheck, dict[str, Any] | None]:
     """Pillar 8: Multi-wavelength UV/IR SED excess, X-ray, eclipsing binary, and archival RV check."""
-    if not isinstance(mw_data, dict):
+    if not isinstance(mw_data, dict) or not mw_data or mw_data.get("error_type"):
         return (
             VerificationCheck(
                 name="multiwavelength_sed_var",
                 label="Multi-Wavelength SED & Variability",
-                status="WARN",
+                status="ERROR" if isinstance(mw_data, dict) and mw_data.get("error_type") else "UNAVAILABLE",
                 value="no_data",
                 threshold="No EB on dark cand; no UV/IR/X-ray anomaly",
                 detail="No multi-wavelength archive data cached",
@@ -721,8 +765,19 @@ def check_multiwavelength_sed_var(
         sed_interp = "clean_photosphere"
 
     mw_out = dict(mw_data)
+    errors = mw_data.get("errors") or {}
+    failed_catalogs = sorted(errors) if isinstance(errors, dict) else []
+    queried = mw_data.get("catalogs_queried") or []
+    incomplete = bool(failed_catalogs) or not queried
+    if incomplete and status == "PASS":
+        status = "ERROR" if failed_catalogs and (not queried or set(queried) <= set(failed_catalogs)) else "WARN"
+        sed_interp = "incomplete_archive_coverage"
+    mw_out["errors"] = dict.fromkeys(failed_catalogs, "query_failed")
+    mw_out["coverage_status"] = "INCOMPLETE" if incomplete else "COMPLETE"
     mw_out["sed_interpretation"] = sed_interp
     mw_out["flags"] = {
+        "coverage_status": mw_out["coverage_status"],
+        "failed_catalogs": failed_catalogs,
         "wise_unsaturated": wise_unsaturated,
         "ir_excess": ir_excess,
         "optical_ir_blend": optical_ir_blend,
@@ -784,7 +839,7 @@ def check_rv_astro_consistency(
         return VerificationCheck(
             name="rv_astro_consistency",
             label="RV & SB1 Orbit Consistency",
-            status="PASS",
+            status="UNAVAILABLE",
             value="N/A",
             threshold="|de| <= 0.35, dP/P <= 15%, rv_dBIC >= 0",
             detail="Astrometry-only orbit; no RV or SB1 cross-check available",
@@ -793,7 +848,11 @@ def check_rv_astro_consistency(
 
     statuses: list[str] = ["PASS"]
     parts: list[str] = []
-    metrics: dict[str, Any] = {}
+    metrics: dict[str, Any] = {
+        "independent_confirmation": False,
+        "epoch_rv_reused_in_fit": has_rv,
+        "sb1_same_survey": has_sb1,
+    }
     val_out: float | str = "OK"
 
     if has_sb1 and p_sb1 is not None:
@@ -948,6 +1007,16 @@ def check_cmd_and_degeneracy(
         parts.append(f"1yr_dist={100.0 * yr_frac:.2f}% (sig_i={inc_err:.1f}deg)")
 
     status = _worst_status(*statuses)
+    missing = []
+    if g_mag is None or bprp is None:
+        missing.append("CMD photometry")
+    if corr_plx_a0 is None and plx_err_ratio is None:
+        missing.append("parallax uncertainty or covariance")
+    metrics["coverage_status"] = "INCOMPLETE" if missing else "COMPLETE"
+    if missing:
+        parts.append("unavailable: " + ", ".join(missing))
+        if status == "PASS":
+            status = "UNAVAILABLE" if len(missing) == 2 else "WARN"
     val_out: float | str = (
         round(plx_err_ratio, 2)
         if plx_err_ratio is not None
@@ -1024,7 +1093,10 @@ def verify_discovery(
     if dark_excl is not None:
         if dark_excl.get("is_dark_compact"):
             comp_class = "dark_compact_candidate"
-        elif comp_class in ("dark_compact_candidate", "dark_companion"):
+        elif dark_excl.get("coverage_status") == "COMPLETE" and comp_class in (
+            "dark_compact_candidate",
+            "dark_companion",
+        ):
             comp_class = "stellar_or_wd_binary"
 
     checks = [c1, c2, c3, c4, c5, c6, c7]
@@ -1061,7 +1133,10 @@ def verify_discovery(
     n_pass = sum(1 for c in checks if c.status == "PASS")
     n_warn = sum(1 for c in checks if c.status == "WARN")
     n_fail = sum(1 for c in checks if c.status == "FAIL")
-    overall = "FAIL" if n_fail > 0 else ("WARN" if n_warn > 0 else "PASS")
+    incomplete = any(
+        c.status in {"UNAVAILABLE", "ERROR"} or c.metrics.get("coverage_status") == "INCOMPLETE" for c in checks
+    )
+    overall = "FAIL" if n_fail > 0 else ("WARN" if n_warn > 0 or incomplete else "PASS")
 
     return VerificationReport(
         overall_status=overall,
@@ -1082,7 +1157,7 @@ def generate_adversarial_datasets(
     *,
     seed: int = 202607,
 ) -> dict[str, tuple[pd.DataFrame, str]]:
-    """Build 6 synthetic adversarial false-positive transit tables on a real Gaia cadence."""
+    """Build synthetic adversarial false-positive transit tables on a real Gaia cadence."""
     rng = np.random.default_rng(seed)
     t = dt_template["t"].values.astype(float)
     theta = dt_template["theta"].values.astype(float)
@@ -1137,6 +1212,15 @@ def generate_adversarial_datasets(
     w_1d = mat_1d @ np.concatenate([true_base, ti_1d]) + rng.normal(0.0, err)
 
     return {
+        "cos3psi_centroid_blend": (
+            _make_df(
+                w_base
+                + 0.45 * np.cos(3.0 * theta)
+                + 0.25 * np.sin(3.0 * theta)
+                + np.random.default_rng(seed + 1).normal(0.0, err)
+            ),
+            "Third-harmonic scan-angle centroid bias",
+        ),
         "cos2psi_psf_blend": (_make_df(w_cos2), "Elliptical PSF / unresolved blend cos(2*psi) artifact"),
         "precession_63d_alias": (_make_df(w_prec), "Gaia 63.0 d scanning-law precession alias"),
         "single_epoch_glitch": (_make_df(w_glitch), "Single-transit catastrophic astrometric glitch"),
@@ -1154,7 +1238,7 @@ def run_adversarial_stress_test(
     *,
     seed: int = 202607,
 ) -> dict[str, Any]:
-    """Fit and verify all 6 synthetic adversarial false positives; all 6 must FAIL."""
+    """Fit and verify synthetic adversarial false positives."""
     datasets = generate_adversarial_datasets(dt_template, seed=seed)
     cases: list[dict[str, Any]] = []
     n_rejected = 0

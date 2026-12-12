@@ -71,21 +71,27 @@ def run_daemon_cycle(
                 sp_map = gaia.fetch_stellar_parameters(missing_sp)
                 cycle_summary["attach_stellar"] = catalog.attach_stellar_params(sp_map)
             except Exception as exc:
-                cycle_summary["attach_stellar_error"] = str(exc)
+                cycle_summary["attach_stellar_error"] = type(exc).__name__
+            if cycle_summary.get("attach_stellar"):
+                # New masses must reach the primary fit before posterior sampling.
+                cycle_summary["screen_after_metadata"] = catalog.screen(
+                    workers=cfg.workers, use_rv=True, check_triples=True, run_loto=True
+                )
+                passed = catalog.query_results(passed_only=True)
 
         missing_nss = [int(r["source_id"]) for r in passed if r.get("nss_verified") is None]
         if missing_nss:
             try:
                 cycle_summary["verify_nss"] = len(catalog.verify_unmodeled())
             except Exception as exc:
-                cycle_summary["verify_nss_error"] = str(exc)
+                cycle_summary["verify_nss_error"] = type(exc).__name__
 
         missing_simbad = [int(r["source_id"]) for r in passed if r.get("simbad_id") is None]
         if missing_simbad:
             try:
                 cycle_summary["crossmatch_simbad"] = len(catalog.crossmatch_simbad())
             except Exception as exc:
-                cycle_summary["crossmatch_simbad_error"] = str(exc)
+                cycle_summary["crossmatch_simbad_error"] = type(exc).__name__
 
     cycle_summary["posteriors"] = catalog.sample_posteriors(workers=cfg.workers)
 

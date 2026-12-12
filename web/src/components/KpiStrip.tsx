@@ -11,7 +11,7 @@ export function KpiStrip({
   nssUnmodeledCount,
   sb1UpgradedCount,
 }: KpiStripProps) {
-  const noveltyPct =
+  const noBinaryFlagPct =
     summary.passed > 0
       ? ((summary.unpublishedInSimbad / summary.passed) * 100).toFixed(0)
       : "0";
@@ -89,19 +89,19 @@ export function KpiStrip({
       </div>
 
       <div className="rounded-lg border border-slate-800/90 bg-[#0b111d] p-4">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-          Unpublished in SIMBAD
+        <div className="text-[11px] font-medium text-slate-400">
+          No SIMBAD binary flag
         </div>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-mono-num text-2xl font-semibold text-emerald-300 sm:text-3xl">
             {summary.unpublishedInSimbad}
           </span>
           <span className="font-mono-num text-xs text-slate-400">
-            / {summary.passed} ({noveltyPct}%)
+            / {summary.passed} ({noBinaryFlagPct}%)
           </span>
         </div>
         <div className="mt-2 text-xs text-slate-500">
-          No prior binary classification
+          Among screening passes
         </div>
       </div>
 

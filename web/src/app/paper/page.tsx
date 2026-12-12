@@ -117,6 +117,37 @@ function formatRefEntry(entry: Record<string, unknown>): string {
 export default function PaperPreviewPage() {
   const catalog = loadLiveCatalog();
   const excludedPayload = loadExcludedSystemsJson();
+  // The archived exclusion list applies only to its original catalog.
+  if (
+    !excludedPayload ||
+    excludedPayload.n_total_vetted !== catalog.discoveries.length ||
+    catalog.discoveries.some(
+      (row) => row.verification && "coverage_status" in row.verification
+    )
+  ) {
+    const archivedAt = excludedPayload?.generated_at_utc;
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+        <h1 className="text-2xl font-semibold text-slate-100">
+          Archived paper
+        </h1>
+        <p className="mt-4 leading-relaxed text-slate-300">
+          The manuscript uses an earlier catalog
+          {typeof archivedAt === "string" ? ` from ${archivedAt.slice(0, 10)}` : ""}.
+          Its selection criteria and verification results apply only to that
+          snapshot.
+        </p>
+        <nav
+          aria-label="Paper and catalog"
+          className="mt-6 flex flex-wrap gap-5 text-sm text-sky-300 underline underline-offset-4"
+        >
+          <a href="/api/export/rnaas" download>Download archived manuscript (TeX)</a>
+          <Link href="/">Open current catalog</Link>
+        </nav>
+      </section>
+    );
+  }
+
   const calibration = loadCalibrationJson();
   const provenance = loadProvenanceJson();
   const followup = loadFollowupAuditJson();
@@ -193,7 +224,7 @@ export default function PaperPreviewPage() {
       {/* Journal Preprint Header */}
       <header className="border-b-2 border-slate-900 pb-6 text-center">
         <div className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-          Preprint Preview · Stjarna Survey · Gaia DR4 · {dateUtc} UTC
+          Archived preprint · Stjarna Survey · Gaia DR4 · {dateUtc} UTC
         </div>
         <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-slate-950 sm:text-3xl">
           Unmodeled Astrometric and Joint Orbits in Gaia DR4 from the Stjarna

@@ -49,6 +49,8 @@ posterior inference, eclipse motion and discovery calibration.
 
 ## Discovery search records
 
+The [strengthened engine run](results/engine-2026-12-12/README.md) reprocesses 101 fits, scores residuals for all 98 usable fits and refreshes verification and the public catalog. It records research-based changes, calibration limits and the pending download queue.
+
 The [deep eclipse-motion run](results/deep-2026-12-12/README.md) tests independent optical and infrared eclipse timing and competing motion models. The [creative search](results/creative-2026-12-12/README.md) examines rejected-fit residuals and multi-band signals. The resulting physical interpretations remain unconfirmed.
 
 The [12 December run](results/run-2026-12-12/README.md) produced no new fits because epoch downloads failed. It preserves a 33-target retry queue, six new metadata selections, broader prior-catalog checks and a ten-check reassessment of the earlier candidates.

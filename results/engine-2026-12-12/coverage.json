@@ -1,0 +1,990 @@
+{
+  "sources": 101,
+  "passed": 38,
+  "residual_status": {
+    "scored": 98,
+    "excluded": 3
+  },
+  "posterior_methods": {
+    "goodman_weare_mcmc": 11,
+    "marginalized_student_t_is": 25,
+    "marginalized_goodman_weare_mcmc": 2
+  },
+  "residuals": [
+    {
+      "source_id": "2919620228391326464",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 12.009572222473576,
+      "delta_bic": -8.996121879990866
+    },
+    {
+      "source_id": "5409048316153889792",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 20.427959785616018,
+      "delta_bic": -14.518065010563461
+    },
+    {
+      "source_id": "4003416983143535104",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 13.451446181928343,
+      "delta_bic": -10.169365713686759
+    },
+    {
+      "source_id": "2923950964174723584",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 189.19774019973897,
+      "delta_bic": -12.027793997358145
+    },
+    {
+      "source_id": "3552871134222794880",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 12.307994709387561,
+      "delta_bic": -18.372260440405796
+    },
+    {
+      "source_id": "2282249624284239232",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 12.477745523518928,
+      "delta_bic": -3.8427337358835736
+    },
+    {
+      "source_id": "1906892022602372480",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 102.20750213988141,
+      "delta_bic": 2.355011133463293
+    },
+    {
+      "source_id": "5033362304072191872",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1238.0875785536452,
+      "delta_bic": -14.971668974289273
+    },
+    {
+      "source_id": "2106240558825758336",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1275.391900703789,
+      "delta_bic": 27.151355345835945
+    },
+    {
+      "source_id": "4520630207806279168",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 14.395886059536481,
+      "delta_bic": -19.60848372668905
+    },
+    {
+      "source_id": "843829411442724864",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 16.391760323224858,
+      "delta_bic": -11.697557324606997
+    },
+    {
+      "source_id": "5406865785567348480",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 21.481553721079436,
+      "delta_bic": -13.646574635788184
+    },
+    {
+      "source_id": "4911326821311168768",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 18.168600085142955,
+      "delta_bic": -13.143328076827395
+    },
+    {
+      "source_id": "4806196806567227008",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 10.63328441176716,
+      "delta_bic": -13.06675810789342
+    },
+    {
+      "source_id": "1949386600828819968",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 29.944951555531624,
+      "delta_bic": -11.052929075899392
+    },
+    {
+      "source_id": "1864682733293254016",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 15.558262327455951,
+      "delta_bic": -24.63479376726535
+    },
+    {
+      "source_id": "1293857493467063168",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 13.430569330278145,
+      "delta_bic": -12.566881302638421
+    },
+    {
+      "source_id": "1741667001544338176",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 11.867342776850954,
+      "delta_bic": -11.310472898424589
+    },
+    {
+      "source_id": "1422607311486149760",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 19.21649355753375,
+      "delta_bic": -10.302305205527976
+    },
+    {
+      "source_id": "6569742852554137088",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1322.9475713991935,
+      "delta_bic": 38.74407945570442
+    },
+    {
+      "source_id": "3316078695157768448",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 14.666524891181059,
+      "delta_bic": -13.523488256240874
+    },
+    {
+      "source_id": "620063608185118464",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 71.28107667738661,
+      "delta_bic": -6.4834397110633155
+    },
+    {
+      "source_id": "180245178822473344",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 11.560566750068071,
+      "delta_bic": -14.829456819215238
+    },
+    {
+      "source_id": "2259369440143024128",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1149.9204296874282,
+      "delta_bic": -7.64157845718962
+    },
+    {
+      "source_id": "1092115045554263296",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 95.16117552081103,
+      "delta_bic": 18.74878557691197
+    },
+    {
+      "source_id": "236674348946904192",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1115.3077362168972,
+      "delta_bic": -18.712694650394013
+    },
+    {
+      "source_id": "2085303692775557120",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 2635.841538615422,
+      "delta_bic": 9.600877344883951
+    },
+    {
+      "source_id": "106051542927008128",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 24.29129106881159,
+      "delta_bic": -2.7415264916390463
+    },
+    {
+      "source_id": "4009121799224513280",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 12.158133397395956,
+      "delta_bic": 49.917423882186064
+    },
+    {
+      "source_id": "1409536042377187072",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 369.96651019093076,
+      "delta_bic": 76.56056692462589
+    },
+    {
+      "source_id": "5308601194447335296",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1483.358349460008,
+      "delta_bic": 68.91065841937356
+    },
+    {
+      "source_id": "5257513176953227648",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 29.12189061960529,
+      "delta_bic": -16.265407389430276
+    },
+    {
+      "source_id": "4883510895115548928",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 27.975484900710697,
+      "delta_bic": -16.26625579406312
+    },
+    {
+      "source_id": "4478420918484111360",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 26.052815023296443,
+      "delta_bic": -10.628182266803616
+    },
+    {
+      "source_id": "2633584305645296768",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 39.06860319500528,
+      "delta_bic": 1.2870555670367878
+    },
+    {
+      "source_id": "2106590508461039232",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1243.6385987743404,
+      "delta_bic": 81.36141209991065
+    },
+    {
+      "source_id": "1977099276019785984",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 7499.999999999999,
+      "delta_bic": 102.96688850471011
+    },
+    {
+      "source_id": "5518145394599285248",
+      "primary_passed": true,
+      "status": "scored",
+      "period_days": 1640.817612806579,
+      "delta_bic": 56.20603201903951
+    },
+    {
+      "source_id": "5406412133949551744",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 16.292211033447256,
+      "delta_bic": -10.951161123886937
+    },
+    {
+      "source_id": "2077494755035436416",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 94.40594106035272,
+      "delta_bic": 253.13190328447718
+    },
+    {
+      "source_id": "2068391795183876352",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 38.50819761036518,
+      "delta_bic": -16.877549617558298
+    },
+    {
+      "source_id": "6107842789431593728",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.367919612382542,
+      "delta_bic": -15.29044564837535
+    },
+    {
+      "source_id": "5325454233787333632",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 52.3018132158358,
+      "delta_bic": 19.636935049350498
+    },
+    {
+      "source_id": "2946055236704251520",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 9.993841188980186,
+      "delta_bic": -25.052785502278574
+    },
+    {
+      "source_id": "1103217119400559104",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 18.254700341775326,
+      "delta_bic": -17.137079635545724
+    },
+    {
+      "source_id": "5379795671838999424",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 142.10017807283458,
+      "delta_bic": -13.175935880990636
+    },
+    {
+      "source_id": "3531960553367496832",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.16343027479087,
+      "delta_bic": -19.191949604049285
+    },
+    {
+      "source_id": "2706471240688162816",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 23.02059582911506,
+      "delta_bic": -10.216173049518929
+    },
+    {
+      "source_id": "1147945600312900608",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 95.86243375271017,
+      "delta_bic": 32.0366361670557
+    },
+    {
+      "source_id": "997092948579595008",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.976380696818318,
+      "delta_bic": -3.9547732241651907
+    },
+    {
+      "source_id": "4702006058222771072",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 15.61826405700911,
+      "delta_bic": -5.378058428092373
+    },
+    {
+      "source_id": "114832620743735808",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 14.989610051135681,
+      "delta_bic": -2.506326858849704
+    },
+    {
+      "source_id": "3099085814815953792",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 1829.3426836262217,
+      "delta_bic": 77.03428718628552
+    },
+    {
+      "source_id": "6130018289697379840",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 30.949292363952775,
+      "delta_bic": -14.763796406413249
+    },
+    {
+      "source_id": "4002255727066067968",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 11.27851379432426,
+      "delta_bic": 15.378443836030552
+    },
+    {
+      "source_id": "4008066130623105024",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 20.915548305594346,
+      "delta_bic": 46.197591839683156
+    },
+    {
+      "source_id": "2903230942425903488",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 14.682031942988955,
+      "delta_bic": -16.034654823292847
+    },
+    {
+      "source_id": "381261811624433664",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 18.089019228699033,
+      "delta_bic": -17.93139986476027
+    },
+    {
+      "source_id": "4632931233072288896",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 13.44417434786613,
+      "delta_bic": -19.47898446712847
+    },
+    {
+      "source_id": "4008797958691669504",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 77.2904196680358,
+      "delta_bic": 29.99149177968295
+    },
+    {
+      "source_id": "4001290214122781312",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 17.1508324692088,
+      "delta_bic": -13.555635336651513
+    },
+    {
+      "source_id": "2103564828559484544",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 26.366526820438782,
+      "delta_bic": 105.05551917965099
+    },
+    {
+      "source_id": "2451150072189347072",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.243439612192303,
+      "delta_bic": -11.883395190691065
+    },
+    {
+      "source_id": "969777128375386496",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 22.79881032652171,
+      "delta_bic": -8.377793306310164
+    },
+    {
+      "source_id": "2004420593787924864",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 95.16942158975728,
+      "delta_bic": 31.25041990577176
+    },
+    {
+      "source_id": "5365624100832577536",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 17.530377765059363,
+      "delta_bic": -20.949735427408925
+    },
+    {
+      "source_id": "4005663457197960832",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 16.461094887763956,
+      "delta_bic": -20.08747919360745
+    },
+    {
+      "source_id": "1231853730674378496",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 41.96917559726563,
+      "delta_bic": -9.174827677954863
+    },
+    {
+      "source_id": "5218112727494813952",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 7499.999999993544,
+      "delta_bic": 93.815572710011
+    },
+    {
+      "source_id": "1980105753132084480",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 11.078985842895241,
+      "delta_bic": -10.43772836352467
+    },
+    {
+      "source_id": "4003117194426649344",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 33.28240037966934,
+      "delta_bic": 16.50857061823485
+    },
+    {
+      "source_id": "4006823304526521984",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 12.417659760434077,
+      "delta_bic": -19.350567396850327
+    },
+    {
+      "source_id": "6071009669625828224",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 50.29264685622892,
+      "delta_bic": 187.6114410220291
+    },
+    {
+      "source_id": "4002709138173500032",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 14.022915243498243,
+      "delta_bic": -20.658905955096582
+    },
+    {
+      "source_id": "211963306146865792",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 43.70710410606462,
+      "delta_bic": -15.871278681974033
+    },
+    {
+      "source_id": "4004983508039683584",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 31.33744504484959,
+      "delta_bic": -21.254467680244804
+    },
+    {
+      "source_id": "6651702304715212544",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 13.945440102877251,
+      "delta_bic": -8.866865736991603
+    },
+    {
+      "source_id": "4000255887213884416",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 12.258274649661029,
+      "delta_bic": -21.23722333531047
+    },
+    {
+      "source_id": "1904755323613463040",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.874995742587648,
+      "delta_bic": -17.513052245890957
+    },
+    {
+      "source_id": "1548104507825815296",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 36.394348782400115,
+      "delta_bic": -15.0685545182983
+    },
+    {
+      "source_id": "2072289667014545792",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 11.41424383788276,
+      "delta_bic": -19.30261909570428
+    },
+    {
+      "source_id": "4006361436628142208",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 23.347527887739858,
+      "delta_bic": -27.236248845415027
+    },
+    {
+      "source_id": "704967037090946688",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 14.640246028870472,
+      "delta_bic": -11.284307947108939
+    },
+    {
+      "source_id": "4004727085608871936",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 133.50106880674218,
+      "delta_bic": -14.662082195746084
+    },
+    {
+      "source_id": "6143989925688152320",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 46.64641870712696,
+      "delta_bic": 30.340143374450626
+    },
+    {
+      "source_id": "2015354309202181760",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 166.76361601882007,
+      "delta_bic": 129.25345922439305
+    },
+    {
+      "source_id": "4195413394355137408",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.969644534071659,
+      "delta_bic": -12.132428010056376
+    },
+    {
+      "source_id": "3060709457389900160",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 19.88190857427134,
+      "delta_bic": -20.334700853561145
+    },
+    {
+      "source_id": "2391392641718846464",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.117409730254016,
+      "delta_bic": -20.347349544633975
+    },
+    {
+      "source_id": "4003072286249325056",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 34.2044490014505,
+      "delta_bic": 5.367215600392189
+    },
+    {
+      "source_id": "5450806599527252096",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 14.011272076789462,
+      "delta_bic": -28.877276589176393
+    },
+    {
+      "source_id": "4911306239828325632",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 103.50032555646362,
+      "delta_bic": -12.557942870432022
+    },
+    {
+      "source_id": "4725889546721486976",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 42.24339896808309,
+      "delta_bic": -20.604751075118056
+    },
+    {
+      "source_id": "4911306239828325760",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 13.121817484607575,
+      "delta_bic": -1.1340854767427935
+    },
+    {
+      "source_id": "1077943165305533440",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 37.310934479539455,
+      "delta_bic": 342.7747711500819
+    },
+    {
+      "source_id": "2878280549688490240",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 13.926465423635294,
+      "delta_bic": -22.033865418250063
+    },
+    {
+      "source_id": "1237090738916392704",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 32.890824763034225,
+      "delta_bic": -9.205417990082147
+    },
+    {
+      "source_id": "1378163509599547520",
+      "primary_passed": false,
+      "status": "scored",
+      "period_days": 10.367139297879007,
+      "delta_bic": -7.783609198064418
+    },
+    {
+      "source_id": "1929242139055896960",
+      "primary_passed": false,
+      "status": "excluded",
+      "period_days": null,
+      "delta_bic": null
+    },
+    {
+      "source_id": "6569212613070467712",
+      "primary_passed": false,
+      "status": "excluded",
+      "period_days": null,
+      "delta_bic": null
+    },
+    {
+      "source_id": "6837921675666763264",
+      "primary_passed": false,
+      "status": "excluded",
+      "period_days": null,
+      "delta_bic": null
+    }
+  ],
+  "posteriors": [
+    {
+      "source_id": "2919620228391326464",
+      "method": "goodman_weare_mcmc",
+      "ess": 73.8407778251611,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "5409048316153889792",
+      "method": "goodman_weare_mcmc",
+      "ess": 79.08603374854972,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4003416983143535104",
+      "method": "goodman_weare_mcmc",
+      "ess": 76.45420692269437,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2923950964174723584",
+      "method": "marginalized_student_t_is",
+      "ess": 3160.5631751881424,
+      "n_draws": 3901,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "3552871134222794880",
+      "method": "marginalized_student_t_is",
+      "ess": 673.4937555281524,
+      "n_draws": 3591,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2282249624284239232",
+      "method": "marginalized_student_t_is",
+      "ess": 3609.223548569535,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1906892022602372480",
+      "method": "marginalized_student_t_is",
+      "ess": 3464.81524707536,
+      "n_draws": 3954,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "5033362304072191872",
+      "method": "marginalized_student_t_is",
+      "ess": 2118.9671746019126,
+      "n_draws": 3852,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2106240558825758336",
+      "method": "marginalized_student_t_is",
+      "ess": 3461.092827465668,
+      "n_draws": 3998,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4520630207806279168",
+      "method": "goodman_weare_mcmc",
+      "ess": 82.94557076062475,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "843829411442724864",
+      "method": "goodman_weare_mcmc",
+      "ess": 80.94052498748081,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "5406865785567348480",
+      "method": "goodman_weare_mcmc",
+      "ess": 74.11004685759715,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4911326821311168768",
+      "method": "goodman_weare_mcmc",
+      "ess": 74.47522993136157,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4806196806567227008",
+      "method": "goodman_weare_mcmc",
+      "ess": 72.62427694592564,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1949386600828819968",
+      "method": "marginalized_student_t_is",
+      "ess": 3595.0436630277845,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1864682733293254016",
+      "method": "marginalized_student_t_is",
+      "ess": 3591.877646541178,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1293857493467063168",
+      "method": "marginalized_student_t_is",
+      "ess": 3290.0781666979665,
+      "n_draws": 3999,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1741667001544338176",
+      "method": "marginalized_student_t_is",
+      "ess": 3013.553878432205,
+      "n_draws": 3998,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1422607311486149760",
+      "method": "marginalized_student_t_is",
+      "ess": 3444.8136036773376,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "6569742852554137088",
+      "method": "marginalized_student_t_is",
+      "ess": 2687.6004644356685,
+      "n_draws": 3979,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "3316078695157768448",
+      "method": "marginalized_student_t_is",
+      "ess": 3603.543655476205,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "620063608185118464",
+      "method": "marginalized_goodman_weare_mcmc",
+      "ess": 54.303384576863316,
+      "n_draws": 3360,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "180245178822473344",
+      "method": "marginalized_student_t_is",
+      "ess": 3561.299498976548,
+      "n_draws": 3982,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2259369440143024128",
+      "method": "marginalized_student_t_is",
+      "ess": 3290.599495230373,
+      "n_draws": 3997,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1092115045554263296",
+      "method": "marginalized_goodman_weare_mcmc",
+      "ess": 59.68232485127362,
+      "n_draws": 3360,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "236674348946904192",
+      "method": "marginalized_student_t_is",
+      "ess": 591.407329226666,
+      "n_draws": 3464,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2085303692775557120",
+      "method": "marginalized_student_t_is",
+      "ess": 811.8766847924204,
+      "n_draws": 3860,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "106051542927008128",
+      "method": "goodman_weare_mcmc",
+      "ess": 77.73754458148562,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4009121799224513280",
+      "method": "goodman_weare_mcmc",
+      "ess": 75.43155769819562,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1409536042377187072",
+      "method": "goodman_weare_mcmc",
+      "ess": 75.4390371541382,
+      "n_draws": 6400,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "5308601194447335296",
+      "method": "marginalized_student_t_is",
+      "ess": 3605.7594059086127,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "5257513176953227648",
+      "method": "marginalized_student_t_is",
+      "ess": 3606.801581090728,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4883510895115548928",
+      "method": "marginalized_student_t_is",
+      "ess": 829.2294891143608,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "4478420918484111360",
+      "method": "marginalized_student_t_is",
+      "ess": 3552.895858342162,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2633584305645296768",
+      "method": "marginalized_student_t_is",
+      "ess": 3434.0531607163166,
+      "n_draws": 4000,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "2106590508461039232",
+      "method": "marginalized_student_t_is",
+      "ess": 1127.8529600155186,
+      "n_draws": 3716,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "1977099276019785984",
+      "method": "marginalized_student_t_is",
+      "ess": 3401.7917712333006,
+      "n_draws": 3998,
+      "scope": "local to fitted solution, competing modes not assessed"
+    },
+    {
+      "source_id": "5518145394599285248",
+      "method": "marginalized_student_t_is",
+      "ess": 385.49698588104474,
+      "n_draws": 3547,
+      "scope": "local to fitted solution, competing modes not assessed"
+    }
+  ]
+}
