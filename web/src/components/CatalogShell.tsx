@@ -74,6 +74,12 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
                   Catalog
                 </Link>
                 <Link
+                  href="/velocities"
+                  className="rounded border border-slate-700/80 bg-[#0b111d] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-sky-500/50 hover:text-sky-200"
+                >
+                  RV alternatives
+                </Link>
+                <Link
                   href="/methods"
                   className="rounded border border-slate-700/80 bg-[#0b111d] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-sky-500/50 hover:text-sky-200"
                 >

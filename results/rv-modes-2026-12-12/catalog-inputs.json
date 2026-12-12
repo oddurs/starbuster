@@ -1,0 +1,112 @@
+[
+  {
+    "source_id": "106051542927008128",
+    "file": "2026-12-12/hunt/data/raw/hunt_exoplanet/106051542927008128.epoch_rv.csv",
+    "sha256": "ca57cf8963131bc68379e0aab7746449612460f2bb0e3057e85d9874ceb17556"
+  },
+  {
+    "source_id": "114832620743735808",
+    "file": "2026-12-12/hunt/data/raw/hunt_accel/114832620743735808.epoch_rv.csv",
+    "sha256": "8d2abf7a30dadb5de0989d0d353a80c3be86000576005a59140f98920b701e8c"
+  },
+  {
+    "source_id": "843829411442724864",
+    "file": "2026-12-12/hunt/data/raw/hunt_sb1_compact/843829411442724864.epoch_rv.csv",
+    "sha256": "705c4b24cc456db736f538146663e4291d7870a9dd69abff573212d64a71e870"
+  },
+  {
+    "source_id": "1409536042377187072",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/1409536042377187072.epoch_rv.csv",
+    "sha256": "c589a2c9278511bc0b18b1088356b884a9c816d8a84102ca39fcc5c6d50d2a70"
+  },
+  {
+    "source_id": "1906892022602372480",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/1906892022602372480.epoch_rv.csv",
+    "sha256": "621d780cad866590a338ba74614da10cb3e633590ef15411449d6c4bad2b6838"
+  },
+  {
+    "source_id": "2068391795183876352",
+    "file": "2026-12-12/hunt/data/raw/hunt_halo_bh/2068391795183876352.epoch_rv.csv",
+    "sha256": "3106084cb36d7a4a5ec55fe08bca3d5b227cb013591dc8dfe291b0f5aff2528f"
+  },
+  {
+    "source_id": "2077494755035436416",
+    "file": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/2077494755035436416.epoch_rv.csv",
+    "sha256": "da464f43abce8f24ea74f1ffa7536cbc5ee283f5c076f9c7d5c6677d5d1032ac"
+  },
+  {
+    "source_id": "2103564828559484544",
+    "file": "2026-12-12/hunt/data/raw/hunt_dark/2103564828559484544.epoch_rv.csv",
+    "sha256": "181a4077cf6d9f0e384356f49e93eaa177ee9e70c4ca4bd0c31db019a50da522"
+  },
+  {
+    "source_id": "2106240558825758336",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/2106240558825758336.epoch_rv.csv",
+    "sha256": "db8c2a0ea95696ad191fb1c1984aaf5898b6f883c296f91c8141964664e9b345"
+  },
+  {
+    "source_id": "2106590508461039232",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/2106590508461039232.epoch_rv.csv",
+    "sha256": "fddae9cdeed06df27100811fe3450d2720d71ecac3a618f9602a9a1591e64b0f"
+  },
+  {
+    "source_id": "2259369440143024128",
+    "file": "2026-12-12/hunt/data/raw/hunt_sb1_compact/2259369440143024128.epoch_rv.csv",
+    "sha256": "936389f754e5586608a85829a94db8acde4984f03d895b1679e78219a82acd42"
+  },
+  {
+    "source_id": "2919620228391326464",
+    "file": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/2919620228391326464.epoch_rv.csv",
+    "sha256": "69538f2dfc159225b756cf704389fc44c90ebdc51e7ca43d085b60324ddc48a1"
+  },
+  {
+    "source_id": "4003416983143535104",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/4003416983143535104.epoch_rv.csv",
+    "sha256": "59d6fc581a3c40bbbf9d7f3b77ba628b55f50e170a983d39571e599d910612cf"
+  },
+  {
+    "source_id": "4009121799224513280",
+    "file": "2026-12-12/hunt/data/raw/candidates/4009121799224513280.epoch_rv.csv",
+    "sha256": "7cb4d14a5315d974abeedd5661bb5fb4a87839f416f36f512a9cd88dd8a0081d"
+  },
+  {
+    "source_id": "4520630207806279168",
+    "file": "2026-12-12/hunt/data/raw/hunt_unmodeled_rv_astro/4520630207806279168.epoch_rv.csv",
+    "sha256": "bb197c08392296bdee0883dabac52ebd0ead58bcf02c84b2a625ff41a5be7361"
+  },
+  {
+    "source_id": "4806196806567227008",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/4806196806567227008.epoch_rv.csv",
+    "sha256": "ffdd2bdf96f33e65806eb0a1a380c1a17e34a6fc68c75559d2f382c25e85b913"
+  },
+  {
+    "source_id": "4911326821311168768",
+    "file": "2026-12-12/hunt/data/raw/hunt_accel/4911326821311168768.epoch_rv.csv",
+    "sha256": "cf0fdefa489646cba6535b33ed3bc61a01be0621a32f86aa4f7e00f6bad14df8"
+  },
+  {
+    "source_id": "5325454233787333632",
+    "file": "2026-12-12/hunt/data/raw/hunt_halo_bh/5325454233787333632.epoch_rv.csv",
+    "sha256": "74890b8fe351f0ae6bc84821a378dd69c2b9f5411b7a983bbb02d10724076ef7"
+  },
+  {
+    "source_id": "5406412133949551744",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/5406412133949551744.epoch_rv.csv",
+    "sha256": "4982fdc2e109935bcb3e6dd5c50a0bdaa58e77bdb077bb5ea9548327b296a696"
+  },
+  {
+    "source_id": "5406865785567348480",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/5406865785567348480.epoch_rv.csv",
+    "sha256": "dc50d992e29391a01a18f86d2baf49b656dab69ce83097c82fa1d509d2a28b37"
+  },
+  {
+    "source_id": "5409048316153889792",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/5409048316153889792.epoch_rv.csv",
+    "sha256": "e0c31794f368a354930f6d088d3bb3f061fda51d779ea08be990b9921b0a31d1"
+  },
+  {
+    "source_id": "6107842789431593728",
+    "file": "2026-12-12/hunt/data/raw/hunt_v2/6107842789431593728.epoch_rv.csv",
+    "sha256": "2e90028c0dbded0cd93fc14a214563a2d2515267f1fb5d98c69f6f6474ce47a7"
+  }
+]

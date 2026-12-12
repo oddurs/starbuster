@@ -1,0 +1,22 @@
+{
+  "scored": 22,
+  "excluded": 112,
+  "error": 0,
+  "cached": 0,
+  "elapsed_s": 47.642683408921584,
+  "resume": {
+    "scored": 22,
+    "excluded": 112,
+    "error": 0,
+    "cached": 134
+  },
+  "primary_fit_records_unchanged": 101,
+  "prediction_window": {
+    "start": "2027-01-01T00:00:00",
+    "stop": "2027-07-01T00:00:00",
+    "scale": "TCB",
+    "count": 181,
+    "epoch": "J2017.5",
+    "note": "Point fits only; no parameter uncertainty, visibility or exposure model"
+  }
+}

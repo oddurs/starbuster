@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -46,6 +47,7 @@ from starnoodle.orbit import (
 from starnoodle.plots import save_discovery_svg
 from starnoodle.solvers.astrometry import transit_normal_points
 from starnoodle.solvers.eclipse import EclipseLightCurve, compare_eclipse_motion
+from starnoodle.solvers.rv_modes import search_rv_modes, validate_search_config
 from starnoodle.verify import check_original_scan_context, verify_discovery
 
 _SCHEMA = """
@@ -110,6 +112,13 @@ CREATE TABLE IF NOT EXISTS eclipse_results (
     result_json TEXT NOT NULL,
     scored_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rv_mode_results (
+    source_id INTEGER PRIMARY KEY REFERENCES targets(source_id),
+    input_signature TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    attempts INTEGER NOT NULL,
+    scored_at TEXT NOT NULL
+);
 """
 
 _META_COLS = (
@@ -171,6 +180,15 @@ def _data_signature(job: dict[str, Any]) -> str:
 
 def _public_catalog_value(value: Any, key: str = "") -> Any:
     """Keep public records portable and represent absent finite estimates as null."""
+    if key == "rv_modes" and isinstance(value, dict) and value.get("predictions"):
+        # The page uses one follow-up comparison. Full grids remain in the branch archive.
+        grid = value["predictions"]
+        ranked = [p for p in grid if p["top_two_gap_kms"] is not None]
+        value = {
+            **value,
+            "predictions": [max(ranked, key=lambda p: p["top_two_gap_kms"])] if ranked else [],
+            "prediction_grid_summary": {"n_epochs": len(grid), "retained": "largest_top_two_gap_only"},
+        }
     if isinstance(value, dict):
         return {k: _public_catalog_value(v, k) for k, v in value.items()}
     if isinstance(value, list):
@@ -182,6 +200,22 @@ def _public_catalog_value(value: Any, key: str = "") -> Any:
     if isinstance(value, float) and not np.isfinite(value):
         return None
     return value
+
+
+def _current_rv_modes(raw_result: str | None, rv_path: str | None) -> dict[str, Any] | None:
+    """Do not export saved RV evidence as current after its observations change."""
+    if raw_result is None:
+        return None
+    saved = json.loads(raw_result)
+    raw_hash = None
+    if rv_path is not None:
+        try:
+            raw_hash = hashlib.sha256(Path(rv_path).read_bytes()).hexdigest()
+        except OSError:
+            return {"status": "error", "reason": "rv_input_unavailable_since_search", "stale": True, "promoted": False}
+    if raw_hash != saved.get("raw_sha256"):
+        return {"status": "error", "reason": "rv_input_changed_since_search", "stale": True, "promoted": False}
+    return saved
 
 
 def _screen_jobs(jobs: list[dict[str, Any]], workers: int) -> Iterator[dict[str, Any]]:
@@ -1529,6 +1563,99 @@ class DiscoveryCatalog:
                 summary[result["status"]] += 1
         return summary
 
+    def score_rv_modes(self, *, force: bool = False, **options: Any) -> dict[str, int]:
+        """Checkpoint fixed-row RV alternatives independently of primary screening.
+
+        Failed refreshes retain the last successful result as historical evidence.
+        The current outcome remains an error; historical fits never stand in for it.
+        """
+        config = validate_search_config(**options)
+        summary = {"scored": 0, "excluded": 0, "error": 0, "cached": 0}
+        with self._connect() as conn:
+            targets = conn.execute("SELECT source_id, rv_path FROM targets ORDER BY source_id").fetchall()
+            for target in targets:
+                sid = str(target["source_id"])
+                path = Path(target["rv_path"]) if target["rv_path"] else None
+                raw_hash = None
+                input_error = None
+                if path is not None:
+                    try:
+                        raw_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+                    except OSError as exc:
+                        input_error = type(exc).__name__
+                signature = hashlib.sha256(
+                    json.dumps(
+                        {"model_version": 1, "config": config, "raw_sha256": raw_hash, "input_error": input_error},
+                        sort_keys=True,
+                        allow_nan=False,
+                    ).encode()
+                ).hexdigest()
+                old = conn.execute("SELECT * FROM rv_mode_results WHERE source_id=?", (sid,)).fetchone()
+                previous = json.loads(old["result_json"]) if old else None
+                same = old is not None and old["input_signature"] == signature
+                attempts = old["attempts"] if same else 0
+                if (
+                    not force
+                    and same
+                    and previous is not None
+                    and (previous["status"] != "error" or attempts >= _MAX_FIT_ATTEMPTS)
+                ):
+                    result = previous
+                    summary["cached"] += 1
+                else:
+                    result = {"status": "excluded", "reason": "no_epoch_rv", "promoted": False}
+                    if input_error:
+                        result = {"status": "error", "error_type": input_error, "promoted": False}
+                    elif path is not None:
+                        try:
+                            # Exact string IDs prevent a neighboring target's file from supplying evidence.
+                            with path.open(newline="") as stream:
+                                reader = csv.DictReader(line for line in stream if not line.startswith("#"))
+                                if "source_id" not in (reader.fieldnames or []):
+                                    raise ValueError("epoch RV source IDs are required")
+                                rows = list(reader)
+                            if any(row["source_id"] != sid for row in rows):
+                                raise ValueError("epoch RV source ID does not match target")
+                            points = load_epoch_rv(path)
+                            if hashlib.sha256(path.read_bytes()).hexdigest() != raw_hash:
+                                raise ValueError("epoch RV file changed during loading")
+                            result = search_rv_modes(points, **config)
+                            result.update(
+                                n_raw_rows=len(rows),
+                                n_removed_by_loader=len(rows) - len(points),
+                                row_policy="Finite RVs, positive errors and Gaia validity flag; no blend or residual clipping",
+                            )
+                        except (
+                            ValueError,
+                            TypeError,
+                            KeyError,
+                            RuntimeError,
+                            OSError,
+                            ArithmeticError,
+                            np.linalg.LinAlgError,
+                        ) as exc:
+                            result = {
+                                "status": "error",
+                                "error_type": type(exc).__name__,
+                                "reason": type(exc).__name__ if isinstance(exc, OSError) else str(exc),
+                                "promoted": False,
+                            }
+                    attempts += 1
+                    result.update(
+                        input_signature=signature, raw_sha256=raw_hash, requested_config=config, attempts=attempts
+                    )
+                    if result["status"] == "error" and previous:
+                        historical = previous if previous["status"] == "scored" else previous.get("previous_success")
+                        if historical:
+                            result["previous_success"] = historical
+                    conn.execute(
+                        "INSERT OR REPLACE INTO rv_mode_results VALUES (?, ?, ?, ?, ?)",
+                        (sid, signature, json.dumps(result, allow_nan=False), attempts, _utc_now()),
+                    )
+                    conn.commit()
+                summary[result["status"]] += 1
+        return summary
+
     def query_results(self, *, niche: str | None = None, passed_only: bool = False) -> list[dict[str, Any]]:
         """Return joined target + fit rows from SQLite sorted by tier and significance."""
         clauses = ["1=1"]
@@ -1547,10 +1674,11 @@ class DiscoveryCatalog:
                        f.loto_max_sigma, f.loto_max_dp_rel, f.loto_max_de,
                        f.sb1_metadata_json, f.dilution_ratio, f.m2_dyn_msun, f.residual_2nd_dbic,
                        f.fit_attempts, f.posterior_json, f.verification_json, f.result_json, f.reasons_json, f.data_signature, f.fitted_at,
-                       e.result_json AS eclipse_json
+                       e.result_json AS eclipse_json, v.result_json AS rv_modes_json
                 FROM targets t
                 JOIN fits f ON f.source_id = t.source_id
                 LEFT JOIN eclipse_results e ON e.source_id = t.source_id
+                LEFT JOIN rv_mode_results v ON v.source_id = t.source_id
                 WHERE {where}
                 """,
                 params,
@@ -1584,6 +1712,7 @@ class DiscoveryCatalog:
                 "posterior": json.loads(r["posterior_json"]) if r["posterior_json"] else None,
                 "verification": json.loads(r["verification_json"]) if r["verification_json"] else None,
                 "eclipse_motion": json.loads(r["eclipse_json"]) if r["eclipse_json"] else None,
+                "rv_modes": _current_rv_modes(r["rv_modes_json"], r["rv_path"]),
                 "stellar_params": json.loads(r["stellar_params_json"]) if r["stellar_params_json"] else None,
                 "reasons": json.loads(r["reasons_json"]) if r["reasons_json"] else [],
                 "metadata": {c: r[c] for c in _META_COLS if r[c] is not None},

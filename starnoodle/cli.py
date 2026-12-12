@@ -214,6 +214,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--sample-posteriors", action="store_true", help="Sample asymmetric posteriors for passed discoveries in --db"
     )
     parser.add_argument(
+        "--score-rv-modes", action="store_true", help="Retain competing RV periods on fixed observations; requires --db"
+    )
+    parser.add_argument(
+        "--rv-mode-config",
+        type=Path,
+        help="JSON search bounds, budgets and optional prediction_days for --score-rv-modes",
+    )
+    parser.add_argument(
+        "--refresh-rv-modes", action="store_true", help="Repeat cached RV searches, including exhausted retries"
+    )
+    parser.add_argument(
         "--verify-all", action="store_true", help="Run 7-pillar verification engine on all passed discoveries in --db"
     )
     parser.add_argument(
@@ -304,6 +315,31 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--score-eclipses requires --db")
     if args.score_eclipses is not None and (args.cycle or args.daemon):
         parser.error("run --score-eclipses separately from --cycle or --daemon")
+    if (args.rv_mode_config is not None or args.refresh_rv_modes) and not args.score_rv_modes:
+        parser.error("RV search options require --score-rv-modes")
+    rv_options: dict[str, Any] = {}
+    if args.score_rv_modes:
+        if args.db is None:
+            parser.error("--score-rv-modes requires --db")
+        if (
+            args.cycle
+            or args.daemon
+            or args.calibrate is not None
+            or args.rv_only is not None
+            or args.screen_residuals is not None
+        ):
+            parser.error("run --score-rv-modes separately from cycle, daemon, calibration and single-target actions")
+        if args.rv_mode_config is not None:
+            rv_options = json.loads(args.rv_mode_config.read_text())
+            if not isinstance(rv_options, dict):
+                parser.error("RV mode config must be a JSON object")
+        # Validate before ingest, metadata attachment or another requested mutation.
+        from starnoodle.solvers.rv_modes import validate_search_config
+
+        try:
+            rv_options = validate_search_config(**rv_options)
+        except (TypeError, ValueError) as exc:
+            parser.error(str(exc))
 
     if args.calibrate is not None:
         cal = run_calibration(
@@ -474,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
             summary["eclipses"] = cat.score_eclipses(models)
         if args.sample_posteriors:
             summary["posteriors"] = cat.sample_posteriors(workers=args.workers)
+        if args.score_rv_modes:
+            summary["rv_modes"] = cat.score_rv_modes(force=args.refresh_rv_modes, **rv_options)
         if args.verify_all:
             cat_path = args.verify_catalogs
             if cat_path is None:

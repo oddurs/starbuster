@@ -1,6 +1,6 @@
 # Stjarna
 
-Stjarna searches Gaia DR4 astrometry and radial velocities for candidate orbits. It retains exact fit observations, estimates local posterior intervals, compares eclipse-motion models, and checks candidates against physical and archival evidence. Catalogs and manuscript bundles remain drafts until the scientific evidence supports publication.
+Stjarna searches Gaia DR4 astrometry and radial velocities for candidate orbits. It retains exact fit observations, estimates local posterior intervals, retains competing RV periods, compares eclipse-motion models, and checks candidates against physical and archival evidence. Catalogs and manuscript bundles remain drafts until the scientific evidence supports publication.
 
 ## Architecture
 
@@ -50,6 +50,8 @@ posterior inference, eclipse motion and discovery calibration.
 
 ## Discovery search records
 
+The [RV alternatives run](results/rv-modes-2026-12-12/README.md) retains 222 fits across 22 sources, checks 90 paired simulations, and exposes ambiguous periods in the portal. The branch keeps primary decisions unchanged and reports incomplete searches.
+
 The [research-grade engine run](results/release-2026-12-12/README.md) compares fixed predictions with orbitize!, retains exact observation masks, tests 728 primary/residual simulations, and scores eclipse motion with chronological holdouts. The run records failures and limits alongside successful recoveries.
 
 The [strengthened engine run](results/engine-2026-12-12/README.md) reprocesses 101 fits, scores residuals for all 98 usable fits and refreshes verification and the public catalog. It records research-based changes, calibration limits and the pending download queue.
@@ -70,6 +72,9 @@ stjarna --status
 
 # Run the continuous discovery and verification daemon
 stjarna --daemon
+
+# Retain RV alternatives without changing primary screening
+stjarna --db data/discoveries.db --score-rv-modes
 
 # Re-run the ten evidence checks across catalog entries
 stjarna --verify-all

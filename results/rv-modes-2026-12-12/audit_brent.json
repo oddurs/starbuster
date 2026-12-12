@@ -1,0 +1,18 @@
+{
+  "scope": "Fixed models with bracketed Kepler roots. Shared input loader and mask verification. No refitting.",
+  "catalog_gzip_sha256": "17d3afbd18dfd42f32f91323941238d5971f39d44e341885d8f4c0c1a2d22017",
+  "input_manifest_sha256": "5cad7566af0c43717eb8b52d654ba2f0702b96373516d22495820d8a92c804f3",
+  "sources": 22,
+  "observations": 803,
+  "constant_fits": 22,
+  "orbital_fits": 222,
+  "predictions": 40182,
+  "max_abs_neg2loglik_error": 4.8906656502367696e-11,
+  "max_abs_bic_error": 4.8906656502367696e-11,
+  "max_abs_rv_error_kms": 1.8582181837700773e-07,
+  "absolute_tolerances": {
+    "neg2loglik": 1e-07,
+    "bic": 1e-07,
+    "rv_kms": 1e-06
+  }
+}
