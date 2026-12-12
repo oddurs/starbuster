@@ -7,7 +7,7 @@ affine-invariant ensemble MCMC for 13-parameter joint astrometry + RV orbits.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -34,6 +34,32 @@ from starnoodle.solvers.kepler import (
 )
 from starnoodle.solvers.radial_velocity import JointOrbitResult, radial_velocity_model
 
+# The old linear solve already used this diagonal precision. Include its
+# Gaussian penalty in the marginal likelihood as well as the normal matrix.
+_COEFFICIENT_PRECISION = 1e-12
+
+
+def _log_orbit_prior(period: float, ecc: float, tp: float, ref_tp: float, max_period: float) -> float:
+    """Uniform P, e and phase, expressed in days on one chart around the fitted epoch."""
+    if not (2.0 < period < max_period and 0.0 <= ecc < 0.995):
+        return -np.inf
+    if not ref_tp - period / 2 <= tp < ref_tp + period / 2:
+        return -np.inf
+    # A uniform epoch density without 1/P would favor longer periods.
+    return -float(np.log(period))
+
+
+def _joint_log_prior(p: np.ndarray, center: np.ndarray, max_period: float) -> float:
+    """One turn per angle, isotropic orientation and broad Gaussian nuisance priors."""
+    lp = _log_orbit_prior(p[0], p[1], p[2], center[2], max_period)
+    if not (p[5] > 1e-4 and p[8] > 1e-6 and 0 < p[9] < np.pi):
+        return -np.inf
+    for k in (10, 11):
+        if not center[k] - np.pi <= p[k] < center[k] + np.pi:
+            return -np.inf
+    penalty = _COEFFICIENT_PRECISION * (p[3:9] @ p[3:9] + p[12] ** 2)
+    return lp + float(np.log(np.sin(p[9]))) - 0.5 * float(penalty)
+
 
 @dataclass(frozen=True)
 class PosteriorSummary:
@@ -46,6 +72,7 @@ class PosteriorSummary:
     quantiles: dict[str, dict[str, float]]
     param_names: list[str]
     correlation_matrix: list[list[float]]
+    assumptions: dict[str, object] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -82,16 +109,19 @@ def _weighted_corr_matrix(samples: np.ndarray, weights: np.ndarray) -> list[list
 def _sokal_ess(chain: np.ndarray) -> float:
     """Estimate effective sample size from a (n_steps, n_walkers, n_dim) MCMC chain."""
     n_steps, n_walkers, n_dim = chain.shape
-    if n_steps < 4:
-        return float(n_steps * n_walkers)
+    if n_steps < 4 or not n_walkers or not n_dim or not np.isfinite(chain).all():
+        return 0.0
     ess_list: list[float] = []
     for d in range(n_dim):
         x = chain[:, :, d]
+        # Different starting positions can hide a complete lack of walker motion.
+        if np.all(x == x[0]):
+            return 0.0
         mean = float(np.mean(x))
         xc = x - mean
         var = float(np.mean(xc**2))
         if var <= 1e-30:
-            continue
+            return 0.0
         max_lag = min(n_steps // 2, 50)
         tau = 1.0
         for lag in range(1, max_lag):
@@ -100,7 +130,7 @@ def _sokal_ess(chain: np.ndarray) -> float:
                 break
             tau += 2.0 * ac
         ess_list.append((n_steps * n_walkers) / max(tau, 1.0))
-    return float(min(ess_list)) if ess_list else float(n_steps * n_walkers)
+    return float(min(ess_list))
 
 
 def _goodman_weare_mcmc(
@@ -155,18 +185,18 @@ def _summarize_draws(
     weights: np.ndarray,
     ref_node: float,
     ref_omega: float,
-    ref_period: float,
 ) -> PosteriorSummary:
-    # Unwrap angular and periastron draws cleanly around the reference solution.
+    # Only sky positions are invariant to a simultaneous half-turn.
+    joint = method == "goodman_weare_mcmc"
+    node_span = 360.0 if joint else 180.0
+    param_draws = param_draws.copy()
     if "arg_periastron" in param_draws and "pos_ascending_node" in param_draws:
-        w_al, n_al = align_omega_node(param_draws["arg_periastron"], param_draws["pos_ascending_node"], ref_node)
-        param_draws["arg_periastron"] = ref_omega + ((w_al - ref_omega + 180.0) % 360.0 - 180.0)
-        param_draws["pos_ascending_node"] = ref_node + ((n_al - ref_node + 90.0) % 180.0 - 90.0)
-    if "t_periastron" in param_draws:
-        tp = param_draws["t_periastron"]
-        tp_ref = float(np.average(tp, weights=weights))
-        param_draws["t_periastron"] = tp_ref + ((tp - tp_ref + 0.5 * ref_period) % ref_period - 0.5 * ref_period)
-
+        omega, node = param_draws["arg_periastron"], param_draws["pos_ascending_node"]
+        if not joint:
+            omega, node = align_omega_node(omega, node, ref_node)
+        param_draws["arg_periastron"] = ref_omega + ((omega - ref_omega + 180.0) % 360.0 - 180.0)
+        param_draws["pos_ascending_node"] = ref_node + ((node - ref_node + node_span / 2) % node_span - node_span / 2)
+    # Periastron times already lie within half of each draw's period of the fitted epoch.
     param_names = list(param_draws.keys())
     quantiles = {k: _weighted_quantiles(param_draws[k], weights) for k in param_names}
     # Wrap angle medians back into canonical [0, 360) / [0, 180) display ranges while preserving +hi/-lo.
@@ -182,8 +212,7 @@ def _summarize_draws(
         }
     if "pos_ascending_node" in quantiles:
         q = quantiles["pos_ascending_node"]
-        mod = 360.0 if method == "goodman_weare_mcmc" else 180.0
-        p50 = q["p50"] % mod
+        p50 = q["p50"] % node_span
         quantiles["pos_ascending_node"] = {
             "p16": p50 - q["minus"],
             "p50": p50,
@@ -210,6 +239,7 @@ def _sample_marginalized_is(
     result: OrbitResult,
     *,
     m1: float | None,
+    max_period: float,
     n_samples: int,
     rng: np.random.Generator,
 ) -> PosteriorSummary:
@@ -258,7 +288,11 @@ def _sample_marginalized_is(
     g_draws = rng.standard_normal((n_samples, 3))
     chi2_draws = rng.chisquare(df_t, size=n_samples)
     props = mu3[None, :] + (g_draws @ chol3.T) / np.sqrt(chi2_draws / df_t)[:, None]
-    valid = (props[:, 0] > 2.0) & (props[:, 1] >= 0.0) & (props[:, 1] < 0.995)
+
+    def supported(p: np.ndarray) -> bool:
+        return bool(np.isfinite(_log_orbit_prior(p[0], p[1], p[2], result.t_periastron, max_period)))
+
+    valid = np.array([supported(p) for p in props], dtype=bool)
     props = props[valid]
     if len(props) < 50:
         raise RuntimeError("too few valid Student-t proposals in importance sampler")
@@ -282,12 +316,13 @@ def _sample_marginalized_is(
     def _eval_marginalized_3d(
         per_i: float, ecc_i: float, tp_i: float
     ) -> tuple[float, np.ndarray | None, np.ndarray | None]:
-        if per_i <= 2.0 or ecc_i < 0.0 or ecc_i >= 0.995:
+        prior = _log_orbit_prior(per_i, ecc_i, tp_i, result.t_periastron, max_period)
+        if not np.isfinite(prior):
             return -np.inf, None, None
         x, yk = kepler_xy(t_days, per_i, ecc_i, tp_i)
         m_w = np.column_stack([base_w, x * c_w, x * s_w, yk * c_w, yk * s_w])
         gram = m_w.T @ m_w
-        gram[np.arange(n_lin), np.arange(n_lin)] += 1e-12
+        gram[np.arange(n_lin), np.arange(n_lin)] += _COEFFICIENT_PRECISION
         try:
             chol_g = np.linalg.cholesky(gram)
         except np.linalg.LinAlgError:
@@ -296,7 +331,8 @@ def _sample_marginalized_is(
         mu_l = np.linalg.solve(chol_g.T, np.linalg.solve(chol_g, rhs))
         resid = y_w - m_w @ mu_l
         log_det_g = 2.0 * float(np.sum(np.log(np.diag(chol_g))))
-        return -0.5 * float(resid @ resid) - 0.5 * log_det_g, mu_l, chol_g
+        penalty = _COEFFICIENT_PRECISION * float(mu_l @ mu_l)
+        return prior - 0.5 * (float(resid @ resid) + penalty + log_det_g), mu_l, chol_g
 
     n_valid = len(props)
     log_p = np.full(n_valid, -np.inf, dtype=float)
@@ -313,6 +349,8 @@ def _sample_marginalized_is(
     ok = np.isfinite(log_p) & (lin_draws[:, 2] > 0.0)
     props = props[ok]
     lin_draws = lin_draws[ok]
+    if not np.any(ok):
+        raise RuntimeError("no valid conditional astrometric draws")
     log_w = log_p[ok] - log_q[ok]
     log_w -= float(np.max(log_w))
     weights = np.exp(log_w)
@@ -329,7 +367,7 @@ def _sample_marginalized_is(
         for k in range(1, n_walk):
             for _ in range(50):
                 cand = mu3 + 0.15 * (chol3 @ rng.standard_normal(3))
-                if cand[0] > 2.0 and 0.0 <= cand[1] < 0.995:
+                if supported(cand):
                     init3[k] = cand
                     break
             else:
@@ -339,7 +377,7 @@ def _sample_marginalized_is(
             lp_val, _, _ = _eval_marginalized_3d(float(theta3[0]), float(theta3[1]), float(theta3[2]))
             return lp_val
 
-        chain3, ess, acc_rate = _goodman_weare_mcmc(_log_prob_3d, init3, n_steps=200, burn=60, rng=rng)
+        chain3, chain_ess, chain_accept = _goodman_weare_mcmc(_log_prob_3d, init3, n_steps=200, burn=60, rng=rng)
         n_m = len(chain3)
         z_m = rng.standard_normal((n_m, n_lin))
         lin_m = np.empty((n_m, n_lin), dtype=float)
@@ -356,6 +394,8 @@ def _sample_marginalized_is(
             props = chain3[keep_m]
             lin_draws = lin_m[keep_m]
             weights = np.full(len(props), 1.0 / len(props), dtype=float)
+            ess = min(chain_ess, float(len(props)))
+            acc_rate = chain_accept
             method = "marginalized_goodman_weare_mcmc"
 
     ti = lin_draws[:, n_base : n_base + 4]
@@ -388,7 +428,6 @@ def _sample_marginalized_is(
         weights=weights,
         ref_node=result.pos_ascending_node,
         ref_omega=result.arg_periastron,
-        ref_period=result.period,
     )
 
 
@@ -398,6 +437,7 @@ def _sample_joint_mcmc(
     result: JointOrbitResult,
     *,
     m1: float | None,
+    max_period: float,
     n_walkers: int,
     n_steps: int,
     burn: int,
@@ -483,14 +523,15 @@ def _sample_joint_mcmc(
     cov13 = 0.5 * (cov13 + cov13.T) + np.eye(13) * 1e-14
     chol13 = np.linalg.cholesky(cov13)
 
-    p_hi = max(result.period * 5.0, 20000.0)
-
     def log_prob(p: np.ndarray) -> float:
-        per, ecc, _, _, _, plx, _, _, a0, inc_r, _, _, _ = p
-        if not (2.0 < per < p_hi and 0.0 <= ecc < 0.995 and plx > 1e-4 and a0 > 1e-6 and 0.0 < inc_r < np.pi):
+        prior = _joint_log_prior(p, p_map, max_period)
+        if not np.isfinite(prior):
             return -np.inf
         r = _resid13(p)
-        return -0.5 * float(r @ r)
+        return prior - 0.5 * float(r @ r)
+
+    if not np.isfinite(log_prob(p_map)):
+        raise ValueError("fitted joint orbit outside posterior support")
 
     nw = max(int(n_walkers), 28)
     if nw % 2 == 1:
@@ -536,7 +577,6 @@ def _sample_joint_mcmc(
         weights=weights,
         ref_node=result.pos_ascending_node,
         ref_omega=result.arg_periastron,
-        ref_period=result.period,
     )
 
 
@@ -549,13 +589,31 @@ def sample_orbit_posterior(
     clip_sigma: float | None = 3.0,
     transit_clip_sigma: float | None = 3.0,
     rv_clip_sigma: float | None = 4.0,
+    max_period: float = 20000.0,
     n_samples: int = 4000,
     n_walkers: int = 32,
     n_steps: int = 300,
     burn: int = 100,
     seed: int = 0,
 ) -> PosteriorSummary:
-    """Compute asymmetric 16th/50th/84th posterior credible intervals, ESS, and correlation matrix."""
+    """Compute local intervals at fixed fit jitter with a reconstructed observation mask.
+
+    A single phase cycle and one turn of each joint angle are centered on
+    the canonical fitted coordinates to avoid cutting through a local mode.
+    The prior support on the physical orbit is independent of this choice.
+    """
+    if not np.isfinite(max_period) or not 2.0 < result.period < max_period:
+        raise ValueError("posterior requires 2 < fitted period < finite max_period in days")
+    result = replace(
+        result,
+        t_periastron=result.t_periastron % result.period,
+        arg_periastron=result.arg_periastron % 360.0,
+        pos_ascending_node=result.pos_ascending_node % 360.0,
+    )
+    if not np.isfinite(
+        _log_orbit_prior(result.period, result.eccentricity, result.t_periastron, result.t_periastron, max_period)
+    ):
+        raise ValueError("fitted orbit outside posterior support")
     rng = np.random.default_rng(seed)
     dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
     is_triple = isinstance(result, OrbitWithAccelResult)
@@ -582,11 +640,12 @@ def sample_orbit_posterior(
             dt = dt.loc[inlier].reset_index(drop=True)
 
     if isinstance(result, JointOrbitResult) and df_rv is not None and len(df_rv) > 0:
-        return _sample_joint_mcmc(
+        summary = _sample_joint_mcmc(
             dt,
             df_rv,
             result,
             m1=m1,
+            max_period=max_period,
             n_walkers=n_walkers,
             n_steps=n_steps,
             burn=burn,
@@ -594,4 +653,23 @@ def sample_orbit_posterior(
             rng=rng,
         )
 
-    return _sample_marginalized_is(dt, result, m1=m1, n_samples=n_samples, rng=rng)
+        orientation = "isotropic inclination, uniform omega and node over full turns"
+        limits = "parallax > 1e-4 mas, semimajor axis > 1e-6 mas"
+    else:
+        summary = _sample_marginalized_is(dt, result, m1=m1, max_period=max_period, n_samples=n_samples, rng=rng)
+        orientation = "induced by Gaussian Thiele-Innes coefficients"
+        limits = "parallax > 0 mas"
+    return replace(
+        summary,
+        assumptions={
+            "scope": "local to fitted solution, competing modes not assessed",
+            "noise": "fixed fitted jitter per channel",
+            "mask": "reconstructed from residuals, exact fit membership unverified",
+            "period_days": f"uniform (2, {max_period})",
+            "eccentricity": "uniform [0, 0.995)",
+            "periastron_phase": "uniform over one cycle",
+            "orientation": orientation,
+            "truncation": limits,
+            "coefficients": "independent zero-mean Gaussian, sigma 1e6 in native units",
+        },
+    )

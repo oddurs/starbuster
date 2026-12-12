@@ -1,0 +1,26 @@
+{
+  "paper": {
+    "latex": "2026-12-12-engine/paper/discoveries_table.tex",
+    "bibtex": "2026-12-12-engine/paper/references.bib",
+    "ecsv": "2026-12-12-engine/paper/discoveries.ecsv",
+    "votable": "2026-12-12-engine/paper/discoveries.vot",
+    "provenance": "2026-12-12-engine/paper/provenance.json",
+    "methods": "2026-12-12-engine/paper/methods_summary.md"
+  },
+  "submission": {
+    "out_dir": "2026-12-12-engine/submission",
+    "n_total_vetted": 38,
+    "n_publishable": 12,
+    "n_excluded": 26,
+    "files": {
+      "manuscript": "2026-12-12-engine/submission/manuscript_rnaas.tex",
+      "bibtex": "2026-12-12-engine/submission/references.bib",
+      "ecsv": "2026-12-12-engine/submission/catalog_publishable.ecsv",
+      "votable": "2026-12-12-engine/submission/catalog_publishable.vot",
+      "excluded": "2026-12-12-engine/submission/excluded_systems.json",
+      "zenodo": "2026-12-12-engine/submission/.zenodo.json",
+      "checksums": "2026-12-12-engine/submission/SHA256SUMS.txt"
+    }
+  },
+  "seconds": 1.46
+}

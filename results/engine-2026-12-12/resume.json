@@ -1,0 +1,20 @@
+[
+  {
+    "fitted": 3,
+    "skipped": 98,
+    "passed": 38,
+    "failed": 3
+  },
+  {
+    "fitted": 3,
+    "skipped": 98,
+    "passed": 38,
+    "failed": 3
+  },
+  {
+    "fitted": 0,
+    "skipped": 101,
+    "passed": 38,
+    "failed": 0
+  }
+]

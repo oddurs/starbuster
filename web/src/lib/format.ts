@@ -101,11 +101,11 @@ export function formatSimbadBadge(d: Discovery): {
 
   const detail = cleanId
     ? `${cleanId}${otype ? ` (${otype})` : ""}${sp ? ` · ${sp}` : ""}`
-    : "No SIMBAD match";
+    : "No match in cache";
 
   return {
-    label: "SIMBAD: NEW",
-    isNew: true,
+    label: cleanId ? "SIMBAD match" : "SIMBAD",
+    isNew: false,
     detail,
   };
 }
@@ -117,18 +117,19 @@ export function formatNssBadge(d: Discovery): {
   const pub = d.verification?.nss_status?.publication_status;
   if (pub) {
     const map: Record<string, { label: string; isUnmodeled: boolean }> = {
-      UNMODELED: { label: "UNMODELED", isUnmodeled: true },
+      UNMODELED: { label: "No orbit in checked tables", isUnmodeled: true },
       SB1_UPGRADED: { label: "SB1→ASTRO", isUnmodeled: false },
       ACCEL_UPGRADED: { label: "ACCEL→ORBIT", isUnmodeled: false },
       PUBLISHED_ASTRO: { label: "PUBLISHED ASTRO", isUnmodeled: false },
       VIM_FLAGGED: { label: "VIM FLAGGED", isUnmodeled: false },
     };
     if (map[pub]) return map[pub];
+    return { label: "Catalog coverage unknown", isUnmodeled: false };
   }
   if (d.nss_verified) {
-    return { label: "UNMODELED", isUnmodeled: true };
+    return { label: "No orbit in checked tables", isUnmodeled: true };
   }
-  return { label: "SB1→ASTRO", isUnmodeled: false };
+  return { label: "Catalog coverage unknown", isUnmodeled: false };
 }
 
 export function getSimbadUrl(d: Discovery): { url: string; label: string } {

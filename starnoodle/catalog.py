@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sqlite3
 import time
-from collections.abc import Iterator
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Callable, Iterator
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import contextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -145,26 +147,63 @@ def _result_from_dict(mode: str, data: dict[str, Any]) -> OrbitResult:
     return cls(**kwargs)
 
 
-def _file_sig(path_str: str | None) -> str:
-    if not path_str:
-        return "none"
-    p = Path(path_str)
-    if not p.exists():
-        return "missing"
-    st = p.stat()
-    return f"{p.resolve()}:{st.st_size}:{st.st_mtime_ns}"
+_SCREEN_MODEL_VERSION = 4
+_MAX_FIT_ATTEMPTS = 3
 
 
-def _data_signature(
-    astro_path: str | None,
-    rv_path: str | None,
-    *,
-    use_rv: bool,
-    check_triples: bool,
-    run_loto: bool,
-) -> str:
-    rv_part = _file_sig(rv_path) if use_rv else "rv_off"
-    return f"{_file_sig(astro_path)}|{rv_part}|tri={int(check_triples)}|loto={int(run_loto)}|v3"
+def _data_signature(job: dict[str, Any]) -> str:
+    """Fingerprint the worker inputs independently of file locations and timestamps."""
+    inputs = {**job, "criteria": asdict(job["criteria"]), "model": _SCREEN_MODEL_VERSION}
+    for key in ("astro_path", "rv_path"):
+        if inputs[key]:
+            with Path(inputs[key]).open("rb") as stream:
+                inputs[key] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+
+
+def _public_catalog_value(value: Any, key: str = "") -> Any:
+    """Keep public records portable and represent absent finite estimates as null."""
+    if isinstance(value, dict):
+        return {k: _public_catalog_value(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_public_catalog_value(v) for v in value]
+    if key in {"astro_path", "rv_path"} and value:
+        return Path(value).name
+    if (key == "source_id" or key.endswith("_source_id")) and value is not None:
+        return str(value)
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
+
+
+def _screen_jobs(jobs: list[dict[str, Any]], workers: int) -> Iterator[dict[str, Any]]:
+    if workers <= 1 or len(jobs) <= 1:
+        yield from map(_fit_one_job, jobs)
+        return
+    with ProcessPoolExecutor(max_workers=min(workers, len(jobs))) as pool:
+        pending = [pool.submit(_fit_one_job, job) for job in jobs]
+        for future in as_completed(pending):
+            yield future.result()
+
+
+def _fill_catalog(
+    cache: dict[str, dict[str, Any]],
+    missing_ids: list[int],
+    fetch: Callable[[], dict[int, dict[str, Any]]],
+    **failure_fields: str,
+) -> None:
+    if not missing_ids:
+        return
+    try:
+        results = fetch()
+    except (OSError, ValueError, RuntimeError) as exc:
+        # Public reports must not contain service response bodies or request URLs.
+        for sid in missing_ids:
+            cache[str(sid)] = {"error_type": type(exc).__name__, **failure_fields}
+    else:
+        for sid in missing_ids:
+            if sid in results:
+                cache[str(sid)] = results[sid]
 
 
 def _float_or_none(val: Any) -> float | None:
@@ -206,6 +245,8 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
 
     t0 = time.perf_counter()
     try:
+        if job.get("input_error"):
+            raise OSError(job["input_error"])
         has_astro = bool(astro_path) and Path(str(astro_path)).exists()
         df_rv = None
         if use_rv and rv_path and Path(str(rv_path)).exists():
@@ -232,7 +273,9 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
                 reasons_rv.append(f"e={rv_res.eccentricity:.3f}>=0.95")
             passed_rv = len(reasons_rv) == 0
             tier_rv = "VERIFIED" if passed_rv else "REJECTED"
-            res_dict = rv_res.to_dict()
+            res_dict: dict[str, Any] = rv_res.to_dict()
+            res_dict["residual_status"] = "excluded"
+            res_dict["residual_reason"] = "rv_only"
             res_dict["elapsed_s"] = time.perf_counter() - t0
             return {
                 "source_id": sid,
@@ -251,6 +294,7 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
                 "result_json": json.dumps(res_dict),
                 "reasons_json": json.dumps(reasons_rv),
                 "data_signature": sig,
+                "fit_attempts": job["fit_attempts"],
                 "failed": False,
             }
 
@@ -335,15 +379,18 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
             rv_confirmed=rv_confirmed,
         )
 
-        residual_2nd_dbic = None
-        if passed and tier in ("GOLD", "VERIFIED"):
-            try:
-                _, dbic_2nd = screen_residual_orbit(df_astro, res)
-                residual_2nd_dbic = float(dbic_2nd)
-            except (ValueError, RuntimeError, np.linalg.LinAlgError):
-                pass
-
+        # A second signal can cause the primary to fail single-orbit vetting.
         res_out: dict[str, Any] = dict(res.to_dict())
+        residual_2nd_dbic = None
+        try:
+            secondary, dbic_2nd = screen_residual_orbit(df_astro, res)
+            if not np.isfinite(dbic_2nd) or not np.isfinite(secondary.period):
+                raise ValueError("nonfinite residual score or period")
+            residual_2nd_dbic = float(dbic_2nd)
+            res_out.update(residual_status="scored", residual_period=float(secondary.period))
+        except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
+            res_out.update(residual_status="error", residual_error=str(exc))
+
         if m1 is not None:
             res_out["m1"] = float(m1)
         if m2 is not None:
@@ -368,6 +415,7 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
             "result_json": json.dumps(res_out),
             "reasons_json": json.dumps(list(reasons)),
             "data_signature": sig,
+            "fit_attempts": job["fit_attempts"],
             "failed": False,
         }
     except Exception as exc:
@@ -385,9 +433,17 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
             "dilution_ratio": None,
             "m2_dyn_msun": None,
             "residual_2nd_dbic": None,
-            "result_json": json.dumps({"error": str(exc), "elapsed_s": time.perf_counter() - t0}),
+            "result_json": json.dumps(
+                {
+                    "error": str(exc),
+                    "elapsed_s": time.perf_counter() - t0,
+                    "residual_status": "excluded",
+                    "residual_reason": "fit_failed",
+                }
+            ),
             "reasons_json": json.dumps(["fit_failed"]),
             "data_signature": sig,
+            "fit_attempts": job["fit_attempts"],
             "failed": True,
         }
 
@@ -448,6 +504,8 @@ class DiscoveryCatalog:
             ("residual_2nd_dbic", "REAL"),
             ("posterior_json", "TEXT"),
             ("verification_json", "TEXT"),
+            ("previous_fit_json", "TEXT"),
+            ("fit_attempts", "INTEGER NOT NULL DEFAULT 1"),
         ):
             if col not in f_cols:
                 conn.execute(f"ALTER TABLE fits ADD COLUMN {col} {ddl}")
@@ -750,7 +808,7 @@ class DiscoveryCatalog:
                 SELECT t.source_id, t.astro_path, t.rv_path, t.m1, t.phot_g_mean_mag, t.parallax, t.bp_rp,
                        t.ipd_gof_harmonic_amplitude,
                        t.sb1_period, t.sb1_eccentricity, t.sb1_t_periastron, t.sb1_k1,
-                       f.data_signature AS prev_sig, f.passed AS prev_passed
+                       f.data_signature AS prev_sig, f.mode AS prev_mode, f.fit_attempts
                 FROM targets t
                 LEFT JOIN fits f ON f.source_id = t.source_id
                 {where}
@@ -775,65 +833,55 @@ class DiscoveryCatalog:
                 if not has_astro and not (use_rv and has_rv):
                     continue
 
-                sig = _data_signature(
-                    astro_path if has_astro else None,
-                    rv_path if has_rv else None,
-                    use_rv=use_rv,
-                    check_triples=check_triples,
-                    run_loto=run_loto,
-                )
-                if r["prev_sig"] == sig:
+                job: dict[str, Any] = {
+                    "source_id": int(r["source_id"]),
+                    "astro_path": astro_path if has_astro else None,
+                    "rv_path": rv_path if use_rv and has_rv else None,
+                    "use_rv": use_rv,
+                    "check_triples": check_triples,
+                    "run_loto": run_loto,
+                    "m1": r["m1"],
+                    "phot_g_mean_mag": r["phot_g_mean_mag"],
+                    "parallax": r["parallax"],
+                    "bp_rp": r["bp_rp"],
+                    "ipd_harmonic": r["ipd_gof_harmonic_amplitude"],
+                    "sb1_period": r["sb1_period"],
+                    "sb1_eccentricity": r["sb1_eccentricity"],
+                    "sb1_t_periastron": r["sb1_t_periastron"],
+                    "sb1_k1": r["sb1_k1"],
+                    "criteria": crit,
+                }
+                try:
+                    sig = _data_signature(job)
+                except OSError as exc:
+                    # A read failure belongs to this target, never the whole batch.
+                    job["input_error"] = type(exc).__name__
+                    sig = f"unreadable:{type(exc).__name__}"
+                unchanged = r["prev_sig"] == sig
+                attempts = int(r["fit_attempts"]) if unchanged else 0
+                if unchanged and (r["prev_mode"] != "error" or attempts >= _MAX_FIT_ATTEMPTS):
                     skipped += 1
                     continue
+                jobs.append({**job, "data_signature": sig, "fit_attempts": attempts + 1})
 
-                jobs.append(
-                    {
-                        "source_id": int(r["source_id"]),
-                        "astro_path": astro_path if has_astro else None,
-                        "rv_path": rv_path if has_rv else None,
-                        "use_rv": use_rv,
-                        "check_triples": check_triples,
-                        "run_loto": run_loto,
-                        "m1": r["m1"],
-                        "phot_g_mean_mag": r["phot_g_mean_mag"],
-                        "parallax": r["parallax"],
-                        "bp_rp": r["bp_rp"],
-                        "ipd_harmonic": r["ipd_gof_harmonic_amplitude"],
-                        "sb1_period": r["sb1_period"],
-                        "sb1_eccentricity": r["sb1_eccentricity"],
-                        "sb1_t_periastron": r["sb1_t_periastron"],
-                        "sb1_k1": r["sb1_k1"],
-                        "criteria": crit,
-                        "data_signature": sig,
-                    }
-                )
-
-        if not jobs:
-            with self._connect() as conn:
-                passed_row = conn.execute(
-                    f"SELECT COUNT(*) AS n FROM fits f JOIN targets t ON t.source_id=f.source_id {where} AND f.passed=1",
-                    params,
-                ).fetchone()
-            return {"fitted": 0, "skipped": skipped, "passed": int(passed_row["n"]), "failed": 0}
-
-        if workers <= 1 or len(jobs) == 1:
-            outcomes = [_fit_one_job(job) for job in jobs]
-        else:
-            with ProcessPoolExecutor(max_workers=min(workers, len(jobs))) as pool:
-                outcomes = list(pool.map(_fit_one_job, jobs))
-
-        fitted_at = _utc_now()
-        failed = sum(1 for o in outcomes if o["failed"])
+        failed = 0
         with self._connect() as conn:
-            for o in outcomes:
+            for o in _screen_jobs(jobs, workers):
+                previous_fit = None
+                if o["failed"]:
+                    failed += 1
+                    # Preserve prior evidence without serving it as a result of the new inputs.
+                    old = conn.execute("SELECT * FROM fits WHERE source_id = ?", (o["source_id"],)).fetchone()
+                    if old is not None:
+                        previous_fit = old["previous_fit_json"] if old["mode"] == "error" else json.dumps(dict(old))
                 conn.execute(
                     """
                     INSERT INTO fits (
                         source_id, mode, passed, tier, classification, rv_confirmed,
                         loto_max_sigma, loto_max_dp_rel, loto_max_de,
                         sb1_metadata_json, dilution_ratio, m2_dyn_msun, residual_2nd_dbic,
-                        result_json, reasons_json, data_signature, fitted_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        result_json, reasons_json, data_signature, fitted_at, previous_fit_json, fit_attempts
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(source_id) DO UPDATE SET
                         mode = excluded.mode,
                         passed = excluded.passed,
@@ -850,6 +898,10 @@ class DiscoveryCatalog:
                         result_json = excluded.result_json,
                         reasons_json = excluded.reasons_json,
                         data_signature = excluded.data_signature,
+                        posterior_json = NULL,
+                        verification_json = NULL,
+                        previous_fit_json = excluded.previous_fit_json,
+                        fit_attempts = excluded.fit_attempts,
                         fitted_at = excluded.fitted_at
                     """,
                     (
@@ -869,15 +921,18 @@ class DiscoveryCatalog:
                         o["result_json"],
                         o["reasons_json"],
                         o["data_signature"],
-                        fitted_at,
+                        _utc_now(),
+                        previous_fit,
+                        o["fit_attempts"],
                     ),
                 )
+                conn.commit()
             passed_row = conn.execute(
                 f"SELECT COUNT(*) AS n FROM fits f JOIN targets t ON t.source_id=f.source_id {where} AND f.passed=1",
                 params,
             ).fetchone()
 
-        return {"fitted": len(outcomes), "skipped": skipped, "passed": int(passed_row["n"]), "failed": failed}
+        return {"fitted": len(jobs), "skipped": skipped, "passed": int(passed_row["n"]), "failed": failed}
 
     def verify_unmodeled(self, source_ids: list[int] | None = None, *, timeout: float = 30.0) -> dict[int, bool]:
         """Batch-verify via ESA TAP that passed discoveries are absent from Gaia DR4 NSS/BH tables."""
@@ -1070,7 +1125,7 @@ class DiscoveryCatalog:
         multiwavelength_path: str | Path | None = None,
         live: bool = False,
     ) -> dict[str, Any]:
-        """Run the 8-pillar verification engine on all passed discoveries and persist verification_json."""
+        """Run verification on all passed discoveries and persist verification_json."""
         neighbor_map: dict[str, dict[str, Any]] = {}
         nss_map: dict[str, dict[str, Any]] = {}
         mw_map: dict[str, dict[str, Any]] = {}
@@ -1114,54 +1169,33 @@ class DiscoveryCatalog:
 
         rows = self.query_results(passed_only=True)
         if live and rows:
-            try:
-                from starnoodle.sources.verify_catalogs import fetch_full_nss_status, fetch_nearby_neighbors
+            from starnoodle.sources.multiwavelength import fetch_multiwavelength_batch
+            from starnoodle.sources.verify_catalogs import fetch_full_nss_status, fetch_nearby_neighbors
 
-                missing_nb = [
-                    {
-                        "source_id": int(r["source_id"]),
-                        "ra": r["metadata"].get("ra"),
-                        "dec": r["metadata"].get("dec"),
-                        "phot_g_mean_mag": r["metadata"].get("phot_g_mean_mag"),
-                    }
-                    for r in rows
-                    if str(r["source_id"]) not in neighbor_map
-                    and r["metadata"].get("ra") is not None
-                    and r["metadata"].get("dec") is not None
-                ]
-                if missing_nb:
-                    nb_live = fetch_nearby_neighbors(missing_nb)
-                    for sid_k, entry in nb_live.items():
-                        neighbor_map[str(sid_k)] = entry
-                missing_nss = [int(r["source_id"]) for r in rows if str(r["source_id"]) not in nss_map]
-                if missing_nss:
-                    nss_live = fetch_full_nss_status(missing_nss)
-                    for sid_k, entry in nss_live.items():
-                        nss_map[str(sid_k)] = entry
-            except (GaiaServiceError, OSError, ValueError, RuntimeError):
-                pass
-            try:
-                from starnoodle.sources.multiwavelength import fetch_multiwavelength_batch
+            targets = []
+            for row in rows:
+                meta = row["metadata"]
+                stellar = row.get("stellar_params") or {}
+                target = {"source_id": int(row["source_id"])}
+                for field in ("ra", "dec", "phot_g_mean_mag"):
+                    target[field] = stellar[field] if stellar.get(field) is not None else meta.get(field)
+                if target["ra"] is not None and target["dec"] is not None:
+                    targets.append(target)
 
-                missing_mw = [
-                    {
-                        "source_id": int(r["source_id"]),
-                        "ra": (r.get("stellar_params") or {}).get("ra") or r["metadata"].get("ra"),
-                        "dec": (r.get("stellar_params") or {}).get("dec") or r["metadata"].get("dec"),
-                        "phot_g_mean_mag": (r.get("stellar_params") or {}).get("phot_g_mean_mag")
-                        or r["metadata"].get("phot_g_mean_mag"),
-                    }
-                    for r in rows
-                    if str(r["source_id"]) not in mw_map
-                    and ((r.get("stellar_params") or {}).get("ra") or r["metadata"].get("ra")) is not None
-                    and ((r.get("stellar_params") or {}).get("dec") or r["metadata"].get("dec")) is not None
-                ]
-                if missing_mw:
-                    mw_live = fetch_multiwavelength_batch(missing_mw)
-                    for sid_k, entry in mw_live.items():
-                        mw_map[str(sid_k)] = entry
-            except (GaiaServiceError, OSError, ValueError, RuntimeError):
-                pass
+            missing_nb = [t for t in targets if str(t["source_id"]) not in neighbor_map]
+            _fill_catalog(
+                neighbor_map, [t["source_id"] for t in missing_nb], lambda: fetch_nearby_neighbors(missing_nb)
+            )
+            missing_nss = [int(r["source_id"]) for r in rows if str(r["source_id"]) not in nss_map]
+            _fill_catalog(
+                nss_map,
+                missing_nss,
+                lambda: fetch_full_nss_status(missing_nss),
+                coverage_status="INCOMPLETE",
+                publication_status="UNKNOWN",
+            )
+            missing_mw = [t for t in targets if str(t["source_id"]) not in mw_map]
+            _fill_catalog(mw_map, [t["source_id"] for t in missing_mw], lambda: fetch_multiwavelength_batch(missing_mw))
 
         counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
         per_source: dict[str, dict[str, object]] = {}
@@ -1209,22 +1243,21 @@ class DiscoveryCatalog:
                     base_classification=str(r.get("classification")) if r.get("classification") else None,
                 )
                 counts[rep.overall_status] = counts.get(rep.overall_status, 0) + 1
+                report = rep.to_dict()
                 per_source[str(sid)] = {
-                    "overall_status": rep.overall_status,
-                    "n_pass": rep.n_pass,
-                    "n_warn": rep.n_warn,
-                    "n_fail": rep.n_fail,
-                    "companion_class": rep.companion_class,
+                    key: value
+                    for key, value in report.items()
+                    if key.startswith("n_") or key in {"overall_status", "coverage_status", "companion_class"}
                 }
                 if rep.companion_class and rep.companion_class != r.get("classification"):
                     conn.execute(
                         "UPDATE fits SET verification_json = ?, classification = ? WHERE source_id = ?",
-                        (json.dumps(rep.to_dict()), rep.companion_class, sid),
+                        (json.dumps(report), rep.companion_class, sid),
                     )
                 else:
                     conn.execute(
                         "UPDATE fits SET verification_json = ? WHERE source_id = ?",
-                        (json.dumps(rep.to_dict()), sid),
+                        (json.dumps(report), sid),
                     )
         return {"verified": len(per_source), "counts": counts, "sources": per_source}
 
@@ -1402,7 +1435,7 @@ class DiscoveryCatalog:
                 SELECT t.*, f.mode, f.passed, f.tier, f.classification, f.rv_confirmed,
                        f.loto_max_sigma, f.loto_max_dp_rel, f.loto_max_de,
                        f.sb1_metadata_json, f.dilution_ratio, f.m2_dyn_msun, f.residual_2nd_dbic,
-                       f.posterior_json, f.verification_json, f.result_json, f.reasons_json, f.data_signature, f.fitted_at
+                       f.fit_attempts, f.posterior_json, f.verification_json, f.result_json, f.reasons_json, f.data_signature, f.fitted_at
                 FROM targets t
                 JOIN fits f ON f.source_id = t.source_id
                 WHERE {where}
@@ -1442,6 +1475,8 @@ class DiscoveryCatalog:
                 "metadata": {c: r[c] for c in _META_COLS if r[c] is not None},
                 "astro_path": r["astro_path"],
                 "rv_path": r["rv_path"],
+                "fit_attempts": r["fit_attempts"],
+                "data_signature": r["data_signature"],
                 "fitted_at": str(r["fitted_at"]),
                 **res_data,
             }
@@ -1527,7 +1562,7 @@ class DiscoveryCatalog:
             jp = Path(json_path)
             jp.parent.mkdir(parents=True, exist_ok=True)
             jp_tmp = jp.with_name(f".{jp.name}.tmp")
-            jp_tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            jp_tmp.write_text(json.dumps(_public_catalog_value(payload), indent=2, allow_nan=False), encoding="utf-8")
             jp_tmp.replace(jp)
 
         if md_path is not None:
@@ -1557,7 +1592,7 @@ class DiscoveryCatalog:
                 if has_plots:
                     hdr += " Plot |"
                     sep += "---|"
-                lines.extend(["## Vetted Unmodeled Discoveries", "", hdr, sep])
+                lines.extend(["## Primary screening passes", "", hdr, sep])
                 for r in passed:
                     m2 = r.get("m2")
                     cls = r.get("classification")
@@ -1611,11 +1646,11 @@ class DiscoveryCatalog:
                         if s_id is None:
                             lit_str = "-"
                         elif not str(s_id).strip():
-                            lit_str = "NEW"
+                            lit_str = "No match in cache"
                         elif r.get("simbad_known_binary"):
                             lit_str = f"SIMBAD: {s_id} ({s_otype or 'binary'})"
                         else:
-                            lit_str = f"NEW (SIMBAD: {s_id}, {s_otype or 'Star'})"
+                            lit_str = f"SIMBAD: {s_id} ({s_otype or 'Star'})"
                         row_md += f" {lit_str} |"
                     if has_plots:
                         sid = int(r["source_id"])

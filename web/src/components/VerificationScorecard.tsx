@@ -10,6 +10,9 @@ const STATUS_BADGE: Record<VerificationStatus, string> = {
   PASS: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300",
   WARN: "border-amber-500/35 bg-amber-500/15 text-amber-200",
   FAIL: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+  ERROR: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+  UNAVAILABLE: "border-slate-600 bg-slate-800 text-slate-200",
+  NOT_APPLICABLE: "border-slate-600 bg-slate-800 text-slate-200",
 };
 
 const BLEND_BADGE: Record<string, string> = {
@@ -26,6 +29,7 @@ function StatusIcon({ status }: { status: VerificationStatus }) {
   if (status === "WARN") {
     return <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />;
   }
+  if (status === "UNAVAILABLE" || status === "NOT_APPLICABLE") return null;
   return <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />;
 }
 
@@ -50,7 +54,9 @@ function formatSedLabel(code: string | null | undefined): string {
 export function VerificationScorecard({
   verification: v,
 }: VerificationScorecardProps) {
-  const total = v.n_pass + v.n_warn + v.n_fail;
+  const total = v.n_tested ?? v.n_pass + v.n_warn + v.n_fail;
+  const unavailable = v.n_unavailable ?? 0;
+  const errors = v.n_error ?? 0;
   const pillarCount = v.checks.length || total;
   const dark = v.dark_exclusion ?? null;
   const nb = v.neighbor_blend ?? null;
@@ -67,7 +73,8 @@ export function VerificationScorecard({
 
   return (
     <section
-      aria-label={`${pillarCount}-pillar verification scorecard`}
+      id="evidence-checks"
+      aria-label="Evidence checks"
       className="mb-6 space-y-4 rounded-xl border border-slate-800/90 bg-[#0b111d] p-5"
     >
       {/* Header */}
@@ -75,11 +82,11 @@ export function VerificationScorecard({
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="h-4 w-4 text-sky-400" />
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-              {pillarCount}-Pillar Verification Engine Scorecard
+            <h2 className="text-sm font-semibold text-slate-200">
+              Evidence checks
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              Scan-law aliasing, cos(2ψ) PSF &amp; Rayleigh R_2ψ uniformity,
+              {pillarCount} checks: scan-law aliasing, second- and third-harmonic scan-angle tests,
               odd/even OOS CV, residual autocorrelation, dark-companion
               exclusion, Gaia 10&quot; cone search, LOTO/posterior convergence,
               multi-wavelength SED, RV–astrometry consistency, and CMD
@@ -96,9 +103,11 @@ export function VerificationScorecard({
             <span>{v.overall_status}</span>
           </span>
           <span className="font-mono-num rounded border border-slate-800 bg-[#080d17] px-2.5 py-1 text-xs text-slate-300">
-            {v.n_pass}/{total} PASS
+            {v.n_pass}/{total} tests passed
             {v.n_warn > 0 ? ` · ${v.n_warn} WARN` : ""}
             {v.n_fail > 0 ? ` · ${v.n_fail} FAIL` : ""}
+            {unavailable > 0 ? ` · ${unavailable} unavailable` : ""}
+            {errors > 0 ? ` · ${errors} errors` : ""}
           </span>
         </div>
       </div>

@@ -90,7 +90,9 @@ def _make_discovery_dict(
             "n_pass": 8 if verification_status == "PASS" else 7,
             "n_warn": 0 if verification_status == "PASS" else 1,
             "n_fail": 1 if verification_status == "FAIL" else 0,
-            "nss_status": {"publication_status": publication_status},
+            "n_error": 0,
+            "coverage_status": "COMPLETE",
+            "nss_status": {"publication_status": publication_status, "coverage_status": "COMPLETE"},
             "dark_exclusion": (
                 {"e_astro_sb1_delta": abs(e_astro - e_sb1), "eccentricity_discrepancy": abs(e_astro - e_sb1) > 0.35}
                 if e_sb1 is not None
@@ -175,7 +177,9 @@ def _insert_catalog_row(
         "n_pass": 8 if verification_status == "PASS" else 7,
         "n_warn": 0 if verification_status == "PASS" else 1,
         "n_fail": 1 if verification_status == "FAIL" else 0,
-        "nss_status": {"publication_status": publication_status},
+        "n_error": 0,
+        "coverage_status": "COMPLETE",
+        "nss_status": {"publication_status": publication_status, "coverage_status": "COMPLETE"},
         "dark_exclusion": {
             "is_dark_compact": False,
             "dilution_ratio": 0.72,
@@ -266,6 +270,54 @@ class TestSubmissionBundle(unittest.TestCase):
         self.assertTrue(
             any("one_year_alias_degeneracy_pending_rv" in reason for reason in excl[-1]["exclusion_reasons"])
         )
+
+    def test_incomplete_or_unknown_evidence_blocks_submission(self):
+        cases = [
+            ({"coverage_status": "INCOMPLETE"}, "incomplete_verification_coverage"),
+            ({"n_error": 2}, "verification_error"),
+            ({"checks": [{"status": "ERROR"}]}, "verification_error"),
+            ({"checks": [{"status": "UNAVAILABLE"}]}, "incomplete_verification_coverage"),
+            (
+                {"nss_status": {"publication_status": "UNKNOWN", "coverage_status": "COMPLETE"}},
+                "unknown_nss_publication_status",
+            ),
+            (
+                {"nss_status": {"publication_status": "UNMODELED", "coverage_status": "INCOMPLETE"}},
+                "incomplete_nss_coverage",
+            ),
+            ({"nss_status": {"publication_status": "UNMODELED"}}, "incomplete_nss_coverage"),
+        ]
+        for changes, reason in cases:
+            with self.subTest(changes=changes):
+                row = _make_discovery_dict(source_id=10, designation="BH-010", verification_status="WARN")
+                row["verification"].update(changes)
+                pub, excluded = filter_publishable_discoveries([row])
+                self.assertEqual(pub, [])
+                self.assertIn(reason, excluded[0]["exclusion_reasons"])
+        historical = _make_discovery_dict(source_id=11, designation="BH-011")
+        del historical["verification"]["coverage_status"]
+        pub, excluded = filter_publishable_discoveries([historical])
+        self.assertEqual(pub, [])
+        self.assertIn("incomplete_verification_coverage", excluded[0]["exclusion_reasons"])
+
+    def test_unknown_status_keeps_catalog_row_out_of_all_submission_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cat = DiscoveryCatalog(root / "sub.db", data_dir=root)
+            _insert_catalog_row(cat, source_id=4001, verification_status="WARN", publication_status="UNKNOWN")
+            followup = root / "followup.json"
+            followup.write_text(json.dumps({"targets": {"4001": {"designation": "Hidden", "tic_id": 123}}}))
+            out = root / "submission"
+            summary = export_submission_bundle(cat, out_dir=out, followup_path=followup)
+            self.assertEqual(summary["n_publishable"], 0)
+            self.assertEqual(summary["n_excluded"], 1)
+            self.assertEqual(len(cat.query_results(passed_only=True)), 1)
+            self.assertEqual(len(Table.read(out / "catalog_publishable.ecsv", format="ascii.ecsv")), 0)
+            manuscript = (out / "manuscript_rnaas.tex").read_text()
+            self.assertNotIn("Hidden", manuscript)
+            self.assertIn("do not establish novelty", manuscript)
+            self.assertNotIn("unmodeled", manuscript.lower())
+            self.assertNotIn("unmodeled", (out / ".zenodo.json").read_text().lower())
 
     def test_export_submission_bundle_rnaas_zenodo_checksums_and_astropy(self):
         with tempfile.TemporaryDirectory() as tmp:
