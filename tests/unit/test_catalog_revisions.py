@@ -178,7 +178,7 @@ class CatalogRevisionTests(unittest.TestCase):
         db.verify_all.return_value = {"verified": 0, "counts": {}}
         db.assign_designations.return_value = {}
         db.export_report.return_value = {"summary": {}}
-        cfg = daemon.DaemonConfig(raw_dir=self.root, results_dir=self.root, budget_seconds=0)
+        cfg = daemon.DaemonConfig(raw_dir=self.root, results_dir=self.root, budget_seconds=0, writer_enabled=False)
         with (
             patch.object(daemon.gaia, "fetch_stellar_parameters", return_value={1: {"m1": 1.5}}),
             patch.object(daemon, "export_paper_bundle"),

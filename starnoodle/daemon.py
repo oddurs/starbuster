@@ -13,6 +13,7 @@ from typing import Any
 from starnoodle import gaia
 from starnoodle.catalog import DiscoveryCatalog
 from starnoodle.export import export_paper_bundle
+from starnoodle.pipeline import dispatch_writer, evaluate_candidates, write_pipeline_report
 from starnoodle.sources.provenance import utc_now_iso
 
 
@@ -29,6 +30,7 @@ class DaemonConfig:
     workers: int = 4
     fetch_live_metadata: bool = True
     status_path: Path | None = None
+    writer_enabled: bool = True
 
     @property
     def resolved_status_path(self) -> Path:
@@ -106,6 +108,11 @@ def run_daemon_cycle(
 
     assigned = catalog.assign_designations()
     cycle_summary["designations"] = len(assigned)
+
+    if cfg.writer_enabled:
+        cycle_summary["qualification"] = evaluate_candidates(catalog, workers=cfg.workers)
+        cycle_summary["writer"] = dispatch_writer(catalog, cfg.results_dir / "writer")
+        write_pipeline_report(catalog, cfg.results_dir / "verification-pipeline.json")
 
     plots_dir = cfg.results_dir / "plots"
     paper_dir = cfg.results_dir / "paper"

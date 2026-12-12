@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from starnoodle import gaia
+from starnoodle.evidence import bind_verification, external_files, verification_snapshot
 from starnoodle.gaia import DEFAULT_RAW_DIR, GaiaServiceError, load_epoch_astrometry, load_epoch_rv
 from starnoodle.hunt import (
     SOLAR_TO_JUPITER_MASS,
@@ -180,6 +181,18 @@ def _data_signature(job: dict[str, Any]) -> str:
 
 def _public_catalog_value(value: Any, key: str = "") -> Any:
     """Keep public records portable and represent absent finite estimates as null."""
+    if key == "external_files":
+        if not isinstance(value, dict):
+            return None
+        return {
+            name: {
+                "name": Path(entry.get("path") or entry.get("name") or "unknown").name,
+                "sha256": entry.get("sha256"),
+            }
+            if isinstance(entry, dict) and isinstance(entry.get("path", entry.get("name", "unknown")), str)
+            else None
+            for name, entry in value.items()
+        }
     if key == "rv_modes" and isinstance(value, dict) and value.get("predictions"):
         # The page uses one follow-up comparison. Full grids remain in the branch archive.
         grid = value["predictions"]
@@ -1175,6 +1188,7 @@ class DiscoveryCatalog:
         live: bool = False,
     ) -> dict[str, Any]:
         """Run verification on all passed discoveries and persist verification_json."""
+        external = external_files({"catalogs": catalogs_path, "multiwavelength": multiwavelength_path})
         neighbor_map: dict[str, dict[str, Any]] = {}
         nss_map: dict[str, dict[str, Any]] = {}
         mw_map: dict[str, dict[str, Any]] = {}
@@ -1251,63 +1265,90 @@ class DiscoveryCatalog:
         with self._connect() as conn:
             for r in rows:
                 sid = int(r["source_id"])
-                astro_path = r.get("astro_path")
-                if not astro_path or not Path(str(astro_path)).exists():
-                    continue
-                row_fit = conn.execute("SELECT result_json FROM fits WHERE source_id = ?", (sid,)).fetchone()
-                if row_fit is None or not row_fit["result_json"]:
-                    continue
-                res_obj = _result_from_dict(str(r["mode"]), json.loads(row_fit["result_json"]))
-                df_astro = gaia.load_epoch_astrometry(str(astro_path))
-                meta = r.get("metadata") or {}
-                post = r.get("posterior") or {}
-                sb1_meta = r.get("sb1_metadata") or {}
-                sp = r.get("stellar_params") or {}
-                rep = verify_discovery(
-                    df_astro,
-                    res_obj,
-                    ipd_harmonic=_float_or_none(meta.get("ipd_gof_harmonic_amplitude")),
-                    rv_confirmed=bool(r.get("rv_confirmed")),
-                    sb1_period=_float_or_none(meta.get("sb1_period") or sb1_meta.get("period")),
-                    m1=_float_or_none(r.get("m1") or meta.get("m1")),
-                    m2_dyn=_float_or_none(r.get("m2_dyn_msun")),
-                    dilution_ratio=_float_or_none(r.get("dilution_ratio")),
-                    loto_max_sigma=_float_or_none(r.get("loto_max_sigma")),
-                    alias_dbic=_float_or_none(r.get("alias_dbic")),
-                    ess=_float_or_none(post.get("ess")),
-                    neighbor_data=neighbor_map.get(str(sid)),
-                    nss_data=nss_map.get(str(sid)),
-                    multiwavelength_data=mw_map.get(str(sid)),
-                    bp_rp=_float_or_none(sp.get("bp_rp") or meta.get("bp_rp")),
-                    logg=_float_or_none(sp.get("logg_gspphot")),
-                    e_sb1=_float_or_none(meta.get("sb1_eccentricity") or sb1_meta.get("eccentricity")),
-                    phot_g_mean_mag=_float_or_none(sp.get("phot_g_mean_mag") or meta.get("phot_g_mean_mag")),
-                    parallax_gaia=_float_or_none(sp.get("parallax") or meta.get("parallax")),
-                    parallax_error_gaia=_float_or_none(sp.get("parallax_error")),
-                    ag_gspphot=_float_or_none(sp.get("ag_gspphot")),
-                    ebpminrp_gspphot=_float_or_none(sp.get("ebpminrp_gspphot")),
-                    posterior=post if isinstance(post, dict) and post else None,
-                    include_multiwavelength=True,
-                    include_extended_pillars=True,
-                    base_classification=str(r.get("classification")) if r.get("classification") else None,
-                )
-                counts[rep.overall_status] = counts.get(rep.overall_status, 0) + 1
-                report = rep.to_dict()
+                try:
+                    before = verification_snapshot(r)
+                    astro_path = r.get("astro_path")
+                    if not astro_path or not Path(str(astro_path)).exists():
+                        raise ValueError("missing verification input")
+                    row_fit = conn.execute("SELECT result_json FROM fits WHERE source_id = ?", (sid,)).fetchone()
+                    if row_fit is None or not row_fit["result_json"]:
+                        raise ValueError("missing verification input")
+                    res_obj = _result_from_dict(str(r["mode"]), json.loads(row_fit["result_json"]))
+                    df_astro = gaia.load_epoch_astrometry(str(astro_path))
+                    meta = r.get("metadata") or {}
+                    post = r.get("posterior") or {}
+                    sb1_meta = r.get("sb1_metadata") or {}
+                    sp = r.get("stellar_params") or {}
+                    rep = verify_discovery(
+                        df_astro,
+                        res_obj,
+                        ipd_harmonic=_float_or_none(meta.get("ipd_gof_harmonic_amplitude")),
+                        rv_confirmed=bool(r.get("rv_confirmed")),
+                        sb1_period=_float_or_none(meta.get("sb1_period") or sb1_meta.get("period")),
+                        m1=_float_or_none(r.get("m1") or meta.get("m1")),
+                        m2_dyn=_float_or_none(r.get("m2_dyn_msun")),
+                        dilution_ratio=_float_or_none(r.get("dilution_ratio")),
+                        loto_max_sigma=_float_or_none(r.get("loto_max_sigma")),
+                        alias_dbic=_float_or_none(r.get("alias_dbic")),
+                        ess=_float_or_none(post.get("ess")),
+                        neighbor_data=neighbor_map.get(str(sid)),
+                        nss_data=nss_map.get(str(sid)),
+                        multiwavelength_data=mw_map.get(str(sid)),
+                        bp_rp=_float_or_none(sp.get("bp_rp") or meta.get("bp_rp")),
+                        logg=_float_or_none(sp.get("logg_gspphot")),
+                        e_sb1=_float_or_none(meta.get("sb1_eccentricity") or sb1_meta.get("eccentricity")),
+                        phot_g_mean_mag=_float_or_none(sp.get("phot_g_mean_mag") or meta.get("phot_g_mean_mag")),
+                        parallax_gaia=_float_or_none(sp.get("parallax") or meta.get("parallax")),
+                        parallax_error_gaia=_float_or_none(sp.get("parallax_error")),
+                        ag_gspphot=_float_or_none(sp.get("ag_gspphot")),
+                        ebpminrp_gspphot=_float_or_none(sp.get("ebpminrp_gspphot")),
+                        posterior=post if isinstance(post, dict) and post else None,
+                        include_multiwavelength=True,
+                        include_extended_pillars=True,
+                        base_classification=str(r.get("classification")) if r.get("classification") else None,
+                    )
+                    report = bind_verification(r, rep.to_dict(), before, external)
+                except (
+                    OSError,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    ArithmeticError,
+                    RuntimeError,
+                    np.linalg.LinAlgError,
+                ) as exc:
+                    report = {
+                        "overall_status": "ERROR",
+                        "coverage_status": "INCOMPLETE",
+                        "n_pass": 0,
+                        "n_warn": 0,
+                        "n_fail": 0,
+                        "n_tested": 0,
+                        "n_not_applicable": 0,
+                        "n_unavailable": 0,
+                        "n_error": 1,
+                        "checks": [],
+                        "error_type": type(exc).__name__,
+                    }
+                status = report["overall_status"]
+                counts[status] = counts.get(status, 0) + 1
                 per_source[str(sid)] = {
                     key: value
                     for key, value in report.items()
                     if key.startswith("n_") or key in {"overall_status", "coverage_status", "companion_class"}
                 }
-                if rep.companion_class and rep.companion_class != r.get("classification"):
+                companion_class = report.get("companion_class")
+                if companion_class and companion_class != r.get("classification"):
                     conn.execute(
                         "UPDATE fits SET verification_json = ?, classification = ? WHERE source_id = ?",
-                        (json.dumps(report), rep.companion_class, sid),
+                        (json.dumps(report), companion_class, sid),
                     )
                 else:
                     conn.execute(
                         "UPDATE fits SET verification_json = ? WHERE source_id = ?",
                         (json.dumps(report), sid),
                     )
+                conn.commit()
         return {"verified": len(per_source), "counts": counts, "sources": per_source}
 
     def assign_designations(self, prefix: str = "BH") -> dict[int, str]:

@@ -48,6 +48,38 @@ orbitize!, orvara, The Joker, PHOEBE, ellc and Gaia validation efforts. It sets
 an implementation order and measurable release criteria for evidence states,
 posterior inference, eclipse motion and discovery calibration.
 
+## Verification and writing
+
+The [verification standards review](docs/verification-standards-2026-12-12/README.md)
+sets a limited research-draft policy using 17 primary sources. The pipeline binds
+reports to source files, retained observations, code and external evidence. Three
+chronological holdouts refit each orbit and an acceleration null on training data.
+Every required check must pass before a source enters the durable writer queue.
+
+```bash
+stjarna --db data/discoveries.db --verify-and-write results/writer \
+  --verify-catalogs data/raw/verification_catalogs.json \
+  --multiwavelength data/raw/multiwavelength.json --no-live-metadata --workers 4
+```
+
+The command refreshes verification, evaluates all screened sources and writes each
+qualified dossier. The daemon runs the same handoff after each cycle. Use
+`--daemon --no-writer` to disable that handoff. Cached predictions require matching
+input, configuration, solver dependencies and runtime versions. Failed predictions
+are retried. Jobs recover expired leases and stop after three failed attempts.
+Reruns check existing file hashes. They do not overwrite an edited draft.
+
+Each source receives a Markdown draft, an AASTeX draft, evidence, references, a
+claim ledger and file hashes under its dossier hash. The credited author is
+**Oddur Sigurdsson, Serre AI**. Drafts stay local. Author review, contact details,
+disclosures and submission decisions remain unresolved. A passing draft policy
+cannot establish novelty, independent confirmation or companion identity.
+
+The [recorded run](results/verification-2026-12-12/README.md) retains the decisions
+and drafts. The portal's `/verification` page displays the daemon snapshot. For a
+standalone run, copy its `pipeline.json` to `results/verification-pipeline.json`
+after checking the run.
+
 ## Discovery search records
 
 The [RV alternatives run](results/rv-modes-2026-12-12/README.md) retains 222 fits across 22 sources, checks 90 paired simulations, and exposes ambiguous periods in the portal. The branch keeps primary decisions unchanged and reports incomplete searches.

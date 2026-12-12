@@ -134,11 +134,11 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
   };
 
   return (
-    <section aria-label="Interactive discovery explorer" className="space-y-4">
+    <section aria-label="Orbit candidate explorer" className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-slate-100">
-            Vetted Orbital Discoveries
+            Orbit candidates
           </h2>
           <p className="text-xs text-slate-400">
             Click any source to inspect full orbital elements, vetting metrics,
@@ -241,7 +241,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search BH-001, Source ID, custom name, SIMBAD, or class..."
-              aria-label="Search discoveries"
+              aria-label="Search orbit candidates"
               className="w-full rounded-md border border-slate-800 bg-[#080d17] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
             />
           </div>
@@ -305,14 +305,14 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
           <span className="font-mono-num text-slate-200">
             {discoveries.length}
           </span>{" "}
-          vetted discoveries
+          orbit candidates
         </span>
       </div>
 
       {/* Cards List */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-[#0b111d] p-8 text-center text-sm text-slate-400">
-          No discoveries match the current filters.
+          No orbit candidates match the current filters.
         </div>
       ) : (
         <div className="space-y-3">

@@ -27,6 +27,12 @@ def main() -> int:
         "unit/test_rv_modes.py",
         "unit/test_rv_mode_catalog.py",
         "unit/test_sources.py",
+        "unit/test_validation.py",
+        "unit/test_qualification.py",
+        "unit/test_writer.py",
+        "unit/test_evidence_provenance.py",
+        "unit/test_verification_pipeline.py",
+        "unit/test_writer_entrypoints.py",
         "test_fit_orbit.py",
     ):
         if not (Path("tests") / required).is_file():
