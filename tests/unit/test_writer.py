@@ -94,6 +94,7 @@ class WriterTests(unittest.TestCase):
                 "Serre AI",
                 "Unsubmitted",
                 "119.8 days",
+                "The selected Gaia table reports an SB1 solution.",
                 "1.233 mas",
                 "0.16",
                 "disclosures",

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "files": {
+    "evidence.json": "9bc8422d1d7d5c4f151ad93e628000864d8dcd5f14e3eb3c3c7343d0a10e0a0d",
+    "snapshot.py": "3fb56da46f157453fdf568831a0db339f7edd48dad0ed444a6b84c6bcff069bc",
+    "README.md": "eb4520027bb3a0a43155212147fc6744e9c0618f4dc8de2176eab4e2ee24566d",
+    "validate.py": "24f5342b5e1799f520ae48dced8f2680f10ddc5579411ccf030abda918173f99",
+    "review.json": "9847a76b02f2a0f67d58a8484c56bc892a9d88e3a22504bd3991534575878280",
+    "software.json": "fbb43620a7beaa048c75925cceb804de9a52c8a2c47e6aa6141abe87d526e471",
+    "basis.json": "af6bb9a21e4c174589204c6f844e549802c841e5712cdc34c2356112a9efc548",
+    "catalog-priors.json": "e723da3c44c3b66476dc26852297175d21229d14a45fea89cfffa0299bdedfe9",
+    "replay.json": "985614bc2a660c2b7adcb3095c2493709d3aaecb967c5253026e131202c25d50"
+  }
+}

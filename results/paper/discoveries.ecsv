@@ -250,7 +250,7 @@
 #   - {ucd: stat.error;arith.ratio}
 # meta: !!omap
 # - {description: Screened Gaia DR4 astrometric and joint astrometry+RV orbit candidates.}
-# - {generated_at_utc: '2026-12-13T00:57:40Z'}
+# - {generated_at_utc: '2026-12-13T01:43:02Z'}
 # - {parallax_reference_scale_mas: 0.017}
 # schema: astropy-2.0
 source_id designation custom_name niche tier classification mode dossier_sha256 posterior_method period_median period period_error period_err_plus period_err_minus eccentricity eccentricity_error t_periastron semi_major_axis semi_major_axis_error inclination inclination_error arg_periastron pos_ascending_node parallax parallax_error semi_amplitude_kms gamma_kms mass_function mass_function_error mass_function_parallax_sensitivity m1 m2 m2_dyn_msun dilution_ratio tuwe_single tuwe_orbit dbic_vs_jerk loto_max_sigma residual_2nd_dbic verify_coverage simbad_id verify_status verify_pass verify_warn verify_fail publication_status blend_risk dark_sigma_single dark_sigma_binary sed_interpretation xray_detected is_eb rayleigh_r2psi cmd_delta_mg corr_plx_a0 plx_err_ratio

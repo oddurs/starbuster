@@ -74,3 +74,14 @@ validator checked 167 decisions and ten immutable files. Desktop verification,
 desktop calibration, mobile calibration and mobile draft views were inspected.
 The public naming endpoint returned HTTP 405. The `uv` executable was unavailable;
 no dependency or lockfile changed in this work.
+
+## Scholarly Review extension
+
+The [subsequent review](../scholarly-review-2026-12-13/README.md) adds three modules.
+The inventory now includes these modules without changing the recorded audit run.
+
+| Module or boundary | Finding and action | Remaining limit |
+| --- | --- | --- |
+| `starnoodle/literature.py` | Bind response receipts to exact versioned queries. Clear old hits before failed retries. Record aliases, limits, failures and deduplication provenance. | Bounded metadata searches cannot prove novelty or replace reading relevant papers. |
+| `starnoodle/prior_catalogs.py` | Use exact IDs and unique probable release mappings. Query main and supplementary orbits. Compare returned rows with explicit count queries. | Three tables do not cover all prior work. An orbit on a system may concern a different companion. |
+| `starnoodle/scholarly.py` | Bind claim comparisons, current scientific evidence, written artifacts and search receipts. Preserve each blocker and score dimension separately. | Scores are project policy. Format checks do not establish editorial fit or acceptance. |

@@ -810,23 +810,25 @@ function loadCatalogPreprint(repoRoot: string): CatalogPreprintPublication | nul
       id: "rnaas-manuscript",
       label: "RNAAS manuscript draft",
       relPath: "results/submission/manuscript_rnaas.tex",
-      format: "AASTeX 6.31 (.tex)",
+      format: latexPreview.documentClass
+        ? `AASTeX (${latexPreview.documentClass}, .tex)`
+        : "LaTeX (.tex)",
       description:
-        "Unsubmitted Research Notes of the AAS manuscript source with filtered publishable table and systematics discussion.",
+        "Unsubmitted Research Note manuscript source. Review the candidate selection and author requirements before use.",
       exportFormat: "rnaas",
     },
     {
       id: "publishable-ecsv",
-      label: "Publishable catalog (ECSV)",
+      label: "Draft catalog (ECSV)",
       relPath: "results/submission/catalog_publishable.ecsv",
       format: "Astropy ECSV 1.0",
       description:
-        "Machine-readable publishable candidate table with UCD metadata, units, and posterior quantiles.",
+        "Machine-readable table of candidates included in this draft.",
       exportFormat: "publishable-ecsv",
     },
     {
       id: "publishable-votable",
-      label: "Publishable catalog (VOTable)",
+      label: "Draft catalog (VOTable)",
       relPath: "results/submission/catalog_publishable.vot",
       format: "IVOA VOTable 1.4",
       description:
@@ -917,7 +919,7 @@ function loadCatalogPreprint(repoRoot: string): CatalogPreprintPublication | nul
     `  title = {{${title}}},`,
     `  year = {${year}},`,
     `  version = {${version}},`,
-    `  note = {Unsubmitted RNAAS manuscript draft and Gaia DR4 orbit catalog bundle (${publishable} publishable, ${excluded} excluded of ${totalVetted} vetted candidates); ${primaryAffiliation}; license ${license}},`,
+    `  note = {Unsubmitted RNAAS manuscript draft and Gaia DR4 orbit catalog bundle (${publishable} included, ${excluded} excluded of ${totalVetted} screening passes); ${primaryAffiliation}; license ${license}},`,
     `}`,
   ].join("\n");
 

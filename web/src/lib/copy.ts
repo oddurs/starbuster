@@ -245,7 +245,7 @@ export const PUBLICATIONS_COPY = {
     preprint: {
       title: "Catalog preprint and data release",
       description:
-        "AASTeX 6.31 Research Note draft filtered to complete-coverage candidates, paired with Astropy ECSV, IVOA VOTable 1.4, Zenodo metadata, BibTeX citations, exclusion manifest, and SHA-256 digests.",
+        "Unsubmitted AASTeX Research Note draft with a candidate table in ECSV and VOTable formats, proposed Zenodo metadata, references, exclusions and checksums.",
     },
     drafts: {
       title: "Verification-qualified candidate drafts",

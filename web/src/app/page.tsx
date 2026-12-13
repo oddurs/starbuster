@@ -596,16 +596,14 @@ export default function HomePage() {
                   </Link>
                 </h3>
                 <p className="text-sm leading-6 text-zinc-600 tnum">
-                  Strict complete-coverage subset retaining{" "}
+                  Of {preprint.counts.totalVetted} screening passes, the draft includes{" "}
                   <strong className="font-semibold text-zinc-950">
-                    {preprint.counts.publishable} publishable
+                    {preprint.counts.publishable}
                   </strong>{" "}
-                  systems and documenting{" "}
+                  and excludes{" "}
                   <strong className="font-semibold text-zinc-950">
-                    {preprint.counts.excluded} excluded
-                  </strong>{" "}
-                  systems out of {preprint.counts.totalVetted} vetted primary
-                  candidates.
+                    {preprint.counts.excluded}
+                  </strong>.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs">

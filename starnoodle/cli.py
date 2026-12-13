@@ -38,6 +38,7 @@ from starnoodle.orbit import (
     screen_residual_orbit,
 )
 from starnoodle.pipeline import run_verification_pipeline
+from starnoodle.scholarly import run_scholarly_review
 from starnoodle.verify import check_original_scan_context
 
 DEFAULT_TARGETS = ("gaia4", "bh3")
@@ -303,7 +304,7 @@ def build_parser() -> argparse.ArgumentParser:
         const=Path("results/submission"),
         type=Path,
         default=None,
-        help="Export strict submission-ready RNAAS + Zenodo bundle (default: results/submission)",
+        help="Export an unsubmitted RNAAS and Zenodo draft bundle (default: results/submission)",
     )
     parser.add_argument("--status", action="store_true", help="Print per-niche operator status dashboard for --db")
     parser.add_argument(
@@ -313,6 +314,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Refresh verification, qualify candidates and write local research drafts; requires --db",
     )
+    parser.add_argument(
+        "--scholarly-review", type=Path, help="Write novelty and release-readiness preflight JSON; requires --db"
+    )
+    parser.add_argument(
+        "--search-literature",
+        action="store_true",
+        help="Refresh bounded public literature searches during Scholarly Review",
+    )
+    parser.add_argument("--literature-cache", type=Path, help="Private literature response cache")
+    parser.add_argument("--scholarly-assessments", type=Path, help="Curated claim comparisons and references")
+    parser.add_argument("--catalog-priors", type=Path, help="Recorded release-crossmatched prior catalog orbits")
     parser.add_argument("--no-writer", action="store_true", help="Disable the automatic draft handoff in --daemon")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON summary")
     return parser
@@ -321,6 +333,34 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    scholarly_mode = (
+        args.scholarly_review is not None or args.verify_and_write is not None or (args.daemon and not args.no_writer)
+    )
+    if (
+        any((args.search_literature, args.literature_cache, args.scholarly_assessments, args.catalog_priors))
+        and not scholarly_mode
+    ):
+        parser.error(
+            "Scholarly Review options require --scholarly-review, --verify-and-write, or a writer-enabled --daemon"
+        )
+    if scholarly_mode and args.db is None:
+        parser.error("Scholarly Review requires --db")
+    if args.scholarly_review is not None:
+        if args.db is None:
+            parser.error("--scholarly-review requires --db")
+        if (
+            args.verify_and_write is not None
+            or args.daemon
+            or args.cycle
+            or args.calibrate is not None
+            or args.rv_only is not None
+            or args.screen_residuals is not None
+            or args.all
+            or args.hunt is not None
+            or args.fetch_hunt is not None
+            or args.targets
+        ):
+            parser.error("run --scholarly-review separately from other command modes")
     if args.no_writer and not args.daemon:
         parser.error("--no-writer requires --daemon")
     if args.verify_and_write is not None:
@@ -488,6 +528,10 @@ def main(argv: list[str] | None = None) -> int:
                 workers=args.workers,
                 fetch_live_metadata=not args.no_live_metadata,
                 writer_enabled=not args.no_writer,
+                search_literature=args.search_literature,
+                literature_cache=args.literature_cache,
+                assessments_path=args.scholarly_assessments,
+                catalog_priors_path=args.catalog_priors,
             )
             history = run_daemon(cfg)
             print(
@@ -579,7 +623,21 @@ def main(argv: list[str] | None = None) -> int:
                 catalogs_path=cat_path if cat_path.is_file() else None,
                 multiwavelength_path=mw_path if mw_path.is_file() else None,
                 live=not args.no_live_metadata,
+                search_literature=args.search_literature,
+                literature_cache=args.literature_cache,
+                assessments_path=args.scholarly_assessments,
+                catalog_priors_path=args.catalog_priors,
             )
+        if args.scholarly_review is not None:
+            review = run_scholarly_review(
+                cat,
+                args.scholarly_review,
+                cache_dir=args.literature_cache,
+                live=args.search_literature,
+                assessments_path=args.scholarly_assessments,
+                catalog_priors_path=args.catalog_priors,
+            )
+            summary["scholarly"] = {"report": str(args.scholarly_review), "summary": review["summary"]}
         if args.report is not None or args.json_out is not None or args.plots_dir is not None:
             exported = cat.export_report(md_path=args.report, json_path=args.json_out, plots_dir=args.plots_dir)
             summary["export"] = exported["summary"]

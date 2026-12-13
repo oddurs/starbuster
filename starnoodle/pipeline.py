@@ -359,16 +359,32 @@ def run_verification_pipeline(
     catalogs_path: str | Path | None = None,
     multiwavelength_path: str | Path | None = None,
     live: bool = False,
+    search_literature: bool = False,
+    literature_cache: Path | None = None,
+    assessments_path: Path | None = None,
+    catalog_priors_path: Path | None = None,
 ) -> Row:
     """Refresh evidence, evaluate every candidate and automatically write each qualified draft."""
     if type(workers) is not int or workers < 1:
         raise ValueError("workers must be a positive integer")
+    from starnoodle.scholarly import run_scholarly_review
+
     verification = catalog.verify_all(catalogs_path=catalogs_path, multiwavelength_path=multiwavelength_path, live=live)
     evaluation = evaluate_candidates(catalog, workers=workers)
     writing = dispatch_writer(catalog, output_dir)
     dest = Path(output_dir)
     write_pipeline_report(catalog, dest / "pipeline.json")
+    scholarly_path = dest / "scholarly-review.json"
+    scholarly = run_scholarly_review(
+        catalog,
+        scholarly_path,
+        cache_dir=literature_cache,
+        live=search_literature,
+        assessments_path=assessments_path,
+        catalog_priors_path=catalog_priors_path,
+    )
     return {
+        "scholarly": {"report": str(scholarly_path), "summary": scholarly["summary"]},
         "verification": verification,
         "evaluation": evaluation,
         "writer": writing,

@@ -30,6 +30,10 @@ class WriterEntrypointsTests(unittest.TestCase):
         for method in ("evaluate_candidates", "dispatch_writer", "write_pipeline_report", "export_paper_bundle"):
             events.attach_mock(self.enterContext(patch.object(daemon, method, return_value={})), method)
 
+        events.attach_mock(
+            self.enterContext(patch.object(daemon, "run_scholarly_review", return_value={"summary": {}})),
+            "run_scholarly_review",
+        )
         daemon.run_daemon_cycle(catalog, cfg)
         self.assertEqual(
             [name for name, _, _ in events.mock_calls],
@@ -44,6 +48,7 @@ class WriterEntrypointsTests(unittest.TestCase):
                 "write_pipeline_report",
                 "catalog.export_report",
                 "export_paper_bundle",
+                "run_scholarly_review",
             ],
         )
         events.evaluate_candidates.assert_called_once_with(catalog, workers=2)
@@ -58,6 +63,7 @@ class WriterEntrypointsTests(unittest.TestCase):
         events.evaluate_candidates.assert_not_called()
         events.dispatch_writer.assert_not_called()
         events.write_pipeline_report.assert_not_called()
+        events.run_scholarly_review.assert_not_called()
 
     def test_cli_rejects_invalid_writer_requests_before_touching_db(self) -> None:
         root = Path(self.enterContext(TemporaryDirectory()))

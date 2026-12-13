@@ -222,12 +222,11 @@ function CatalogPreprintReader({
             className="max-w-2xl space-y-3 scroll-mt-20"
           >
             <h2 className="text-base font-semibold text-zinc-950">
-              Strict-subset exclusion accounting ({preprint.counts.excluded} of{" "}
-              {preprint.counts.totalVetted} vetted)
+              Draft exclusions ({preprint.counts.excluded} of{" "}
+              {preprint.counts.totalVetted} screening passes)
             </h2>
             <p className="text-xs leading-5 text-zinc-600">
-              Systems excluded from the strict submission table remain in the
-              main catalog and are recorded with machine-readable reasons in{" "}
+              The draft records machine-readable reasons for each exclusion in{" "}
               <code className="font-code text-zinc-800">
                 excluded_systems.json
               </code>
@@ -434,7 +433,7 @@ function CatalogPreprintReader({
         bordered="top-bottom"
         items={[
           {
-            label: "publishable systems",
+            label: "included in draft",
             value: preprint.counts.publishable,
             tone: "pass",
           },
@@ -443,7 +442,7 @@ function CatalogPreprintReader({
             value: preprint.counts.excluded,
           },
           {
-            label: "vetted total",
+            label: "screening passes",
             value: preprint.counts.totalVetted,
           },
           {
@@ -470,7 +469,7 @@ function CatalogPreprintReader({
         primaryContent={structuredContent}
         sourceContent={preprint.latexContent}
         sourceFilename="manuscript_rnaas.tex"
-        sourceFormatLabel={preprint.latexPreview.documentClass ?? "AASTeX 6.31"}
+        sourceFormatLabel={preprint.latexPreview.documentClass ?? "LaTeX"}
       />
     </div>
   );

@@ -50,6 +50,11 @@
     "limit": "File and database updates are separate transactions."
   },
   {
+    "module": "starnoodle/literature.py",
+    "evidence": "README.md",
+    "limit": "Bounded metadata pages miss unindexed text. Truncated or failed searches cannot establish novelty."
+  },
+  {
     "module": "starnoodle/orbit.py",
     "evidence": "README.md",
     "limit": "Re-export parity supplies no independent numerical validation."
@@ -65,6 +70,11 @@
     "limit": "Point predictions omit posterior predictive bands."
   },
   {
+    "module": "starnoodle/prior_catalogs.py",
+    "evidence": "README.md",
+    "limit": "Three orbit tables and probable cross-release matches do not cover all catalogs or identify the same companion."
+  },
+  {
     "module": "starnoodle/qualification.py",
     "evidence": "README.md",
     "limit": "Project cutoffs and effective sample size cannot certify global mixing."
@@ -78,6 +88,11 @@
     "module": "starnoodle/rv_calibration.py",
     "evidence": "numerics.md",
     "limit": "Paired trials share cadence and noise."
+  },
+  {
+    "module": "starnoodle/scholarly.py",
+    "evidence": "README.md",
+    "limit": "Project rubric and format checks cannot predict editorial acceptance. Curated comparisons require fresh input bindings."
   },
   {
     "module": "starnoodle/solvers/__init__.py",

@@ -19,7 +19,7 @@ export type Decision = {
     submission_blockers: string[];
     policy_sha256: string;
   };
-  provenance: { status: string };
+  provenance: { status: string; evidence_signature?: string | null };
   validation: {
     status: string;
     reason: string;

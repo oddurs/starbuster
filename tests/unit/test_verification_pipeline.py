@@ -59,6 +59,10 @@ class VerificationPipelineTests(unittest.TestCase):
         self.assertEqual(first["writer"]["written"], 1)
         self.assertEqual(second["evaluation"]["validation_cached"], 1)
         self.assertEqual(second["writer"]["reused"], 1)
+        scholarly = json.loads(Path(second["scholarly"]["report"]).read_text())
+        self.assertEqual(scholarly["summary"]["candidates"], 1)
+        self.assertEqual(scholarly["summary"]["ready_for_author_review"], 0)
+        self.assertFalse(scholarly["rows"][0]["release"]["ready_for_author_review"])
         report = json.loads(Path(second["report"]).read_text())
         (job,) = report["writer_jobs"]
         self.assertEqual(job["status"], "written")
