@@ -3,7 +3,7 @@ import path from "node:path";
 import { resolveRepoRoot } from "./documents";
 import { loadLiveCatalog } from "./results";
 import { loadCalibrationJson, loadExcludedSystemsJson } from "./paper";
-import { readVerification } from "./verification";
+import { currentDraftHashes, readVerification } from "./verification";
 
 export type ModuleSubsystem =
   | "sources"
@@ -217,6 +217,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
   let verPass = 0;
   let verWarn = 0;
   let verFail = 0;
+  let verError = 0;
   for (const d of catalog.discoveries) {
     const ver = d.verification;
     if (!ver) continue;
@@ -224,6 +225,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
     if (ver.overall_status === "PASS") verPass += 1;
     else if (ver.overall_status === "WARN") verWarn += 1;
     else if (ver.overall_status === "FAIL") verFail += 1;
+    else if (ver.overall_status === "ERROR") verError += 1;
 
     for (const check of ver.checks ?? []) {
       const agg = pillarMap.get(check.name) ?? {
@@ -263,13 +265,12 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         qualBlocked += 1;
       }
     }
-    writerWritten = verificationReport.writer_jobs.filter(
-      (j) => j.status === "written"
-    ).length;
+    writerWritten = currentDraftHashes(verificationReport).size;
   }
-
-  const nPublishable = Number(excludedPayload?.n_publishable ?? 0);
-  const nExcluded = Number(excludedPayload?.n_excluded ?? 0);
+  const reportCount = (n: number) =>
+    typeof verificationReport === "string" ? verificationReport : String(n);
+  const nPublishable = excludedPayload?.n_publishable ?? "Unavailable";
+  const nExcluded = excludedPayload?.n_excluded ?? "Unavailable";
   const nBenchmarks = Array.isArray(calibration?.benchmarks)
     ? calibration.benchmarks.length
     : 0;
@@ -289,7 +290,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         { label: "Queued", value: String(catalog.summary.queuedTotal) },
       ],
       rules: [
-        "Excludes published Gaia DR4 astrometric NSS solutions before fitting.",
+        "Archive searches depend on the tables and filters in each query.",
         "Tracks per-source epoch file paths, SHA-256 digests, and retry backoff in SQLite.",
         "Supports niche-specific selection across unmodeled high-RUWE, SB1 compact, acceleration, white-dwarf, M-dwarf, metal-poor giant, and RV+astro populations.",
       ],
@@ -330,13 +331,13 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         "starnoodle/solvers/loto.py",
       ],
       actionHref: "/",
-      actionLabel: "Browse vetted orbits",
+      actionLabel: "Browse candidate orbits",
     },
     {
       id: "branches",
       order: 3,
       name: "Competing-mode, eclipse, and residual branches",
-      role: "Runs independent diagnostic branches without silently altering primary decisions: multi-mode RV period searches, VIMO eclipse-motion comparisons, and second-orbit residual scans.",
+      role: "Additional diagnostics preserve the primary decision. These include multi-mode RV period searches, VIMO eclipse-motion comparisons, and second-orbit residual scans.",
       inputs: "Retained epoch observations, cached Gaia geometric eclipsing-binary light curves",
       outputs: "Ranked RV period alternatives, chronological held-out eclipse RMS comparisons, and residual alert scores",
       metrics: [
@@ -365,7 +366,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
       name: "Conditional posterior inference",
       role: "Samples asymmetric parameter intervals and full correlation matrices on the exact retained fit observations.",
       inputs: "Exact astrometry and RV masks from the primary fit",
-      outputs: "16th/50th/84th quantiles, effective sample size (ESS), and Pearson covariance matrices",
+      outputs: "16th/50th/84th quantiles, effective sample size (ESS), and correlation matrices",
       metrics: [
         { label: "Sampled orbits", value: String(essValues.length) },
         {
@@ -376,8 +377,8 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         { label: "Benchmarks", value: String(nBenchmarks) },
       ],
       rules: [
-        "12p and 14p astrometric fits use 4000 draws of 3D marginalized Student-t importance sampling (df = 5) with exact conditional Gaussian linear draws.",
-        "13p joint fits run Goodman-Weare affine-invariant ensemble MCMC (32 walkers, 300 steps, 100 burn-in).",
+        "Astrometric fits use marginalized importance sampling with conditional linear draws.",
+        "Joint fits use affine-invariant ensemble MCMC.",
         "Flags low-ESS posteriors explicitly rather than hiding poorly mixed chains.",
       ],
       modulePaths: [
@@ -391,19 +392,20 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
       id: "verify",
       order: 5,
       name: "Ten-pillar verification engine",
-      role: "Tests every passing orbit against scanning-law aliases, PSF harmonics, cross-validation, residuals, luminosity dilution, Gaia neighbors, multi-wavelength SEDs, RV consistency, and CMD degeneracy.",
+      role: "Checks passing orbits where data permit. Tests cover scanning-law aliases, PSF harmonics, cross-validation, residuals, luminosity dilution, Gaia neighbors, multi-wavelength SEDs, RV consistency, and CMD degeneracy.",
       inputs: "Fitted orbit, posteriors, 5-table DR4 NSS cache, 10-arcsec Gaia neighbors, 10-catalog VizieR SED/variability cache",
       outputs: "Explicit PASS, WARN, FAIL, UNAVAILABLE, NOT_APPLICABLE, or ERROR verdicts per check",
       metrics: [
-        { label: "Audited", value: String(nVettedWithVerification) },
+        { label: "With report", value: String(nVettedWithVerification) },
         { label: "Overall pass", value: String(verPass) },
         { label: "Overall warn", value: String(verWarn) },
         { label: "Overall fail", value: String(verFail) },
+        { label: "Overall error", value: String(verError) },
+        { label: "No report", value: String(catalog.discoveries.length - nVettedWithVerification) },
       ],
       rules: [
         "Never collapses unavailable or failed archive queries into a passing check.",
         "Separates tested checks from unavailable checks via explicit coverage_status.",
-        "Validated against six synthetic adversarial failure cases and seven Gaia DR4 NSS reference orbits.",
       ],
       modulePaths: [
         "starnoodle/verify.py",
@@ -422,9 +424,9 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
       inputs: "Exact-mask observations, verification verdicts, code revision, policy hash",
       outputs: "READY, BLOCKED, or STALE qualification decisions in results/verification-pipeline.json",
       metrics: [
-        { label: "Ready for draft", value: String(qualReady) },
-        { label: "Blocked", value: String(qualBlocked) },
-        { label: "Stale", value: String(qualStale) },
+        { label: "Ready for draft", value: reportCount(qualReady) },
+        { label: "Blocked", value: reportCount(qualBlocked) },
+        { label: "Stale", value: reportCount(qualStale) },
         {
           label: "Policy",
           value: verificationPolicyVersion ?? "Unavailable",
@@ -452,15 +454,15 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
       inputs: "Qualified dossiers and SQLite catalog",
       outputs: "Immutable draft bundles, results/discoveries.json, results/plots/, results/paper/, results/submission/",
       metrics: [
-        { label: "Written drafts", value: String(writerWritten) },
-        { label: "Publishable subset", value: String(nPublishable) },
-        { label: "Excluded subset", value: String(nExcluded) },
+        { label: "Current written jobs", value: reportCount(writerWritten) },
+        { label: "Included in snapshot", value: String(nPublishable) },
+        { label: "Excluded from snapshot", value: String(nExcluded) },
         { label: "SVG plots", value: String(catalog.summary.passed) },
       ],
       rules: [
         "Generated drafts remain explicitly labeled unsubmitted and carry machine-checked allowed/prohibited claim ledgers.",
-        "Submission bundle excludes any target with FAIL, ERROR, UNAVAILABLE verification coverage, published DR4 astrometry, or unresolved SB1 eccentricity discrepancies.",
-        "Every exported artifact is checksummed in SHA256SUMS.txt.",
+        "The archived draft selection applies only to its export date.",
+        "SHA256SUMS.txt covers the six files in the draft bundle.",
       ],
       modulePaths: [
         "starnoodle/writer.py",

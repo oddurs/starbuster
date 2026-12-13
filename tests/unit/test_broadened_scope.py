@@ -145,17 +145,13 @@ class TestBroadenedDiscoveryScope(unittest.TestCase):
                 "logg_gspphot": 1.9,
             },
         ]
-        calls = {"n": 0}
 
         def fake_tap(adql: str, **_kwargs) -> pd.DataFrame:
             if "FROM gaiadr4.ap_xp" in adql:
                 return pd.DataFrame(
                     [{"source_id": 2001, "mass_flame": 0.88, "mass_gspphot": 0.85, "teff_gspphot": None}]
                 )
-            calls["n"] += 1
-            if calls["n"] == 1:
-                raise GaiaServiceError("transient slice timeout", transient=True)
-            return pd.DataFrame(rows)
+            return pd.DataFrame(rows) if "BETWEEN 2001 AND 2002" in adql else pd.DataFrame(columns=["source_id"])
 
         with (
             mock.patch("starnoodle.sources.gaia_tap.tap_query", side_effect=fake_tap),
@@ -166,12 +162,31 @@ class TestBroadenedDiscoveryScope(unittest.TestCase):
         ):
             df = gaia_tap.query_metal_poor_giant_candidates(
                 limit=5,
-                source_id_ranges=[(100, 200), (300, 400)],
+                source_id_ranges=[(2001, 2002), (3000, 4000)],
                 exclude_source_ids=[2002],
             )
         self.assertEqual(df["source_id"].tolist(), [2001])
         self.assertAlmostEqual(float(df["m1"].iloc[0]), 0.88, places=4)
         self.assertAlmostEqual(float(df["teff_gspphot"].iloc[0]), 4850.0, places=1)
+
+    def test_broadened_query_rejects_partial_slices(self):
+        def tap(adql, **kwargs):
+            if "BETWEEN 300 AND 400" in adql:
+                raise GaiaServiceError("transient slice timeout", transient=True)
+            return pd.DataFrame(columns=["source_id"])
+
+        with (
+            mock.patch.object(gaia_tap, "tap_query", side_effect=tap),
+            self.assertRaisesRegex(GaiaServiceError, "transient slice timeout"),
+        ):
+            gaia_tap.query_metal_poor_giant_candidates(source_id_ranges=[(100, 200), (300, 400)])
+
+    def test_verification_rejects_id_from_a_different_batch(self):
+        with (
+            mock.patch.object(gaia_tap, "tap_query", return_value=pd.DataFrame({"source_id": [201]})),
+            self.assertRaisesRegex(GaiaServiceError, "Unexpected source"),
+        ):
+            gaia_tap.verify_unmodeled_batch(list(range(1, 251)))
 
     def test_verify_unmodeled_batch_chunks_large_lists_and_cli_accepts_broadened_niches(self):
         captured: list[str] = []

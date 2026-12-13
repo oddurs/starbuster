@@ -183,8 +183,11 @@ class TestVerificationEngine(unittest.TestCase):
         )
         self.assertIsInstance(rep, VerificationReport)
         self.assertEqual(rep.overall_status, "WARN")
-        self.assertEqual(rep.n_pass, 6)
+        self.assertFalse(res_g4.alias_search_complete)
+        self.assertEqual(rep.n_pass, 5)
         self.assertEqual(rep.to_dict()["n_unavailable"], 1)
+        self.assertEqual(rep.n_warn, 1)
+        self.assertFalse(rep.checks[6].metrics["alias_search_complete"])
         self.assertEqual(rep.n_fail, 0)
 
     def test_pillar2_rayleigh_scan_angle_uniformity(self):
@@ -349,7 +352,7 @@ class TestVerificationEngine(unittest.TestCase):
         self.assertIn("scan_angle_psf", by_name["cos3psi_centroid_blend"]["failed_pillars"])
         self.assertIn("scan_angle_psf", by_name["cos2psi_psf_blend"]["failed_pillars"])
         self.assertIn("scan_law_alias", by_name["precession_63d_alias"]["failed_pillars"])
-        self.assertIn("oos_cv", by_name["single_epoch_glitch"]["failed_pillars"])
+        self.assertTrue(by_name["single_epoch_glitch"]["rejected"])
         self.assertIn("residual_diagnostics", by_name["unmodeled_secular_drift"]["failed_pillars"])
         self.assertIn("cmd_and_degeneracy", by_name["one_year_parallax_alias"]["failed_pillars"])
         self.assertIn("scan_angle_psf", by_name["one_sided_scan_angle"]["failed_pillars"])

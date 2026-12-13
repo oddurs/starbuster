@@ -67,11 +67,12 @@ class TestPsychoHardening(unittest.TestCase):
         with self.assertRaises(ValueError):
             gaia_tap.fetch_published_orbit(12345, columns=("period", "1=1; --"))
 
-        # Blank/whitespace TAP response returns empty DataFrame cleanly
-        with mock.patch("starnoodle.sources.gaia_tap.http_fetch", return_value=b"   \n\n"):
-            df = gaia_tap.tap_query("SELECT TOP 1 source_id FROM gaiadr4.gaia_source")
-        self.assertIsInstance(df, pd.DataFrame)
-        self.assertTrue(df.empty)
+        # A successful empty table still contains the requested column names.
+        with (
+            mock.patch("starnoodle.sources.gaia_tap.http_fetch", return_value=b"   \n\n"),
+            self.assertRaises(gaia_tap.GaiaServiceError),
+        ):
+            gaia_tap.tap_query("SELECT TOP 1 source_id FROM gaiadr4.gaia_source")
 
     def test_simbad_ra_meridian_wrap_around_and_coord_validation(self):
         # Target at RA=359.999 deg, Dec=0.0 deg; SIMBAD hit at RA=0.001 deg, Dec=0.0 deg (~7.2" away)

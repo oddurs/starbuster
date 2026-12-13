@@ -14,6 +14,7 @@ from starnoodle.solvers.astrometry import (
     DAYS_PER_YEAR,
     OrbitResult,
     OrbitWithAccelResult,
+    _restore_observations,
     acceleration_columns,
     design,
     fit_orbit,
@@ -298,16 +299,15 @@ def _varpro_train_and_eval(
         coef, _ = linear_fit(mat, w_tr, err_tr, result.jitter)
         return (w_tr - mat @ coef) / sig_tr
 
-    try:
-        opt = least_squares(
-            _res_fn,
-            x0=np.array([p0, e0, tp0], dtype=float),
-            bounds=([p_lo, 0.0, tp0 - 0.6 * p0], [p_hi, 0.99, tp0 + 0.6 * p0]),
-            max_nfev=60,
-        )
-        pf, ef, tpf = float(opt.x[0]), float(opt.x[1]), float(opt.x[2])
-    except (ValueError, RuntimeError, np.linalg.LinAlgError):
-        pf, ef, tpf = p0, e0, tp0
+    opt = least_squares(
+        _res_fn,
+        x0=np.array([p0, e0, tp0], dtype=float),
+        bounds=([p_lo, 0.0, tp0 - 0.6 * p0], [p_hi, 0.99, tp0 + 0.6 * p0]),
+        max_nfev=60,
+    )
+    if not opt.success or not np.all(np.isfinite(opt.x)):
+        raise ValueError("conditional training orbit did not converge")
+    pf, ef, tpf = float(opt.x[0]), float(opt.x[1]), float(opt.x[2])
 
     mat_tr = design(train, pf, ef, tpf, base=base_tr, sin_th=sin_tr, cos_th=cos_tr, t_days=t_tr_d)
     coef_orb, _ = linear_fit(mat_tr, w_tr, err_tr, result.jitter)
@@ -318,12 +318,12 @@ def _varpro_train_and_eval(
 
 
 def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
-    """Pillar 3: Out-of-sample odd/even transit cross-validation."""
+    """Pillar 3: Conditional odd/even diagnostic using full-fit initialization and noise."""
     dt_sorted = dt.sort_values("t").reset_index(drop=True)
     if len(dt_sorted) < 24:
         return VerificationCheck(
             name="oos_cv",
-            label="Odd/Even Out-of-Sample CV",
+            label="Conditional odd/even check",
             status="WARN",
             value=None,
             threshold="oos_dchi2 >= 20, rms_ratio <= 0.85",
@@ -334,8 +334,19 @@ def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
     even = dt_sorted.iloc[0::2].reset_index(drop=True)
     odd = dt_sorted.iloc[1::2].reset_index(drop=True)
 
-    c_null_1, c_orb_1, r_null_1, r_orb_1 = _varpro_train_and_eval(even, odd, result)
-    c_null_2, c_orb_2, r_null_2, r_orb_2 = _varpro_train_and_eval(odd, even, result)
+    try:
+        c_null_1, c_orb_1, r_null_1, r_orb_1 = _varpro_train_and_eval(even, odd, result)
+        c_null_2, c_orb_2, r_null_2, r_orb_2 = _varpro_train_and_eval(odd, even, result)
+    except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        return VerificationCheck(
+            "oos_cv",
+            "Conditional odd/even check",
+            "ERROR",
+            None,
+            "both training fits must converge",
+            type(exc).__name__,
+            {"coverage_status": "INCOMPLETE", "independent_confirmation": False},
+        )
 
     oos_dchi2 = (c_null_1 - c_orb_1) + (c_null_2 - c_orb_2)
     rms_null = float(np.sqrt(np.mean(np.concatenate([r_null_1, r_null_2]) ** 2)))
@@ -351,12 +362,14 @@ def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
 
     return VerificationCheck(
         name="oos_cv",
-        label="Odd/Even Out-of-Sample CV",
+        label="Conditional odd/even check",
         status=status,
         value=round(oos_dchi2, 1),
         threshold="oos_dchi2 >= 20, rms_ratio <= 0.85",
         detail=f"Held-out dchi2={oos_dchi2:+.1f}, OOS RMS ratio={oos_rms_ratio:.3f}",
         metrics={
+            "scope": "Conditional on full-fit period window, jitter and retained observations",
+            "independent_confirmation": False,
             "oos_dchi2": round(oos_dchi2, 2),
             "oos_rms_ratio": round(oos_rms_ratio, 4),
             "oos_rms_null_mas": round(rms_null, 4),
@@ -1080,7 +1093,10 @@ def verify_discovery(
     base_classification: str | None = None,
 ) -> VerificationReport:
     """Run 7, 8, or all 10 verification pillars on an astrometric/triple/joint orbit fit."""
-    if {"t", "w", "err", "theta"}.issubset(df_astro.columns) and "transit_id" not in df_astro.columns:
+    if result.astrometry_mask is not None:
+        retained = _restore_observations(df_astro, result.astrometry_mask, rv=False)
+        dt = transit_normal_points(retained, clip_sigma=None) if "transit_id" in retained else retained
+    elif {"t", "w", "err", "theta"}.issubset(df_astro.columns) and "transit_id" not in df_astro.columns:
         dt = df_astro.copy()
     else:
         dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
@@ -1099,7 +1115,13 @@ def verify_discovery(
         e_sb1=e_sb1,
     )
     c6, nb_out, nss_out = check_neighbor_and_nss(neighbor_data=neighbor_data, nss_data=nss_data)
-    c7 = check_loto_and_posterior(loto_max_sigma, alias_dbic, ess=ess)
+    alias_complete = result.alias_search_complete is True
+    c7 = check_loto_and_posterior(loto_max_sigma, alias_dbic if alias_complete else None, ess=ess)
+    c7.metrics.update(
+        alias_search_complete=alias_complete,
+        alias_search_scope=result.alias_search_scope,
+        n_failed_starts=result.n_failed_starts,
+    )
 
     comp_class = base_classification
     if dark_excl is not None:
@@ -1250,25 +1272,33 @@ def run_adversarial_stress_test(
     *,
     seed: int = 202607,
 ) -> dict[str, Any]:
-    """Fit and verify synthetic adversarial false positives."""
+    """Count verification outcomes among fitted stress cases and report fit errors separately."""
     datasets = generate_adversarial_datasets(dt_template, seed=seed)
     cases: list[dict[str, Any]] = []
-    n_rejected = 0
     for name, (dt_adv, desc) in datasets.items():
-        res = fit_orbit(dt_adv, min_period=15.0, max_period=2500.0)
+        try:
+            res = fit_orbit(dt_adv, min_period=15.0, max_period=2500.0)
+        except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
+            cases.append(
+                {
+                    "name": name,
+                    "description": desc,
+                    "overall_status": "ERROR",
+                    "coverage_status": "INCOMPLETE",
+                    "error_stage": "fit",
+                    "error_type": type(exc).__name__,
+                    "rejected": None,
+                    "failed_pillars": [],
+                }
+            )
+            continue
         rep = verify_discovery(
             dt_adv,
             res,
-            neighbor_data={"blend_risk": "NONE", "n_neighbors": 0, "neighbors": []},
-            nss_data={"publication_status": "UNMODELED"},
             parallax_error_gaia=0.015,
-            alias_dbic=100.0,
+            alias_dbic=res.alias_dbic if res.alias_search_complete else None,
             include_extended_pillars=True,
         )
-        failed_pillars = [c.name for c in rep.checks if c.status == "FAIL"]
-        rejected = rep.overall_status == "FAIL"
-        if rejected:
-            n_rejected += 1
         cases.append(
             {
                 "name": name,
@@ -1276,16 +1306,25 @@ def run_adversarial_stress_test(
                 "fitted_period_d": round(float(res.period), 2),
                 "fitted_a0_mas": round(float(res.semi_major_axis), 3),
                 "overall_status": rep.overall_status,
-                "rejected": rejected,
-                "failed_pillars": failed_pillars,
+                "coverage_status": rep.to_dict()["coverage_status"],
+                "rejected": rep.overall_status == "FAIL",
+                "failed_pillars": [c.name for c in rep.checks if c.status == "FAIL"],
                 "n_pass": rep.n_pass,
                 "n_warn": rep.n_warn,
                 "n_fail": rep.n_fail,
             }
         )
+    failed = sum(case["overall_status"] == "ERROR" for case in cases)
+    completed = len(cases) - failed
+    passed = sum(case["overall_status"] == "PASS" and case["coverage_status"] == "COMPLETE" for case in cases)
     return {
         "n_adversarial": len(cases),
-        "n_rejected": n_rejected,
-        "fp_pass_rate": round(1.0 - n_rejected / max(len(cases), 1), 4),
+        "n_completed": completed,
+        "n_failed": failed,
+        "n_passed": passed,
+        "n_rejected": sum(case["overall_status"] == "FAIL" for case in cases),
+        "fp_pass_rate": round(passed / completed, 4) if completed else None,
+        "scope": "Complete verification passes per completed fit. Synthetic parallax error 0.015 mas. "
+        "Missing catalog checks can prevent a pass. This stress set does not estimate a survey rate.",
         "cases": cases,
     }

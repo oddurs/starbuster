@@ -33,6 +33,11 @@ def main() -> int:
         "unit/test_evidence_provenance.py",
         "unit/test_verification_pipeline.py",
         "unit/test_writer_entrypoints.py",
+        "unit/test_academic_numerics.py",
+        "unit/test_adversarial_outcomes.py",
+        "unit/test_ingestion_integrity.py",
+        "unit/test_execution_integrity.py",
+        "unit/test_draft_export.py",
         "test_fit_orbit.py",
     ):
         if not (Path("tests") / required).is_file():

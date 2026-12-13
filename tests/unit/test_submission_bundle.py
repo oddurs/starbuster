@@ -8,15 +8,17 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 from astropy.io.votable import parse as parse_votable
 from astropy.table import Table
 
-from starnoodle import DiscoveryCatalog
+from starnoodle import DiscoveryCatalog, pipeline
 from starnoodle.export import export_submission_bundle, filter_publishable_discoveries
 from starnoodle.solvers.astrometry import OrbitResult
 from starnoodle.verify import check_dark_companion_exclusion
+from tests.unit.test_qualification import qualification_inputs
 
 
 def _dummy_orbit(**overrides) -> OrbitResult:
@@ -263,8 +265,11 @@ class TestSubmissionBundle(unittest.TestCase):
             one_yr_alias,
         ]
         pub, excl = filter_publishable_discoveries(rows)
-        self.assertEqual([r["designation"] for r in pub], ["BH-001"])
-        self.assertEqual([r["designation"] for r in excl], ["BH-002", "BH-003", "BH-004", "BH-005", "BH-006", "BH-007"])
+        self.assertEqual(pub, [])
+        self.assertIn("missing_or_stale_written_draft", excl[0]["exclusion_reasons"])
+        self.assertEqual(
+            [r["designation"] for r in excl], ["BH-001", "BH-002", "BH-003", "BH-004", "BH-005", "BH-006", "BH-007"]
+        )
         for r in excl:
             self.assertTrue(r["exclusion_reasons"], f"missing exclusion_reasons on {r['designation']}")
         self.assertTrue(
@@ -328,6 +333,18 @@ class TestSubmissionBundle(unittest.TestCase):
             _insert_catalog_row(cat, source_id=4003, verification_status="PASS", publication_status="PUBLISHED_ASTRO")
             cat.assign_designations()
 
+            # Exercise the real outbox and artifact checks with synthetic scientific inputs.
+            rows = cat.query_results(passed_only=True)
+            approved = next(r for r in rows if str(r["source_id"]) == "4001")
+            candidate, provenance, validation = qualification_inputs()
+            approved.update(candidate, source_id="4001")
+            self.enterContext(patch.object(cat, "query_results", return_value=[approved]))
+            self.enterContext(patch.object(pipeline, "assess_provenance", return_value=provenance))
+            self.enterContext(patch.object(pipeline, "_validation_signature", return_value="a" * 64))
+            self.enterContext(patch.object(pipeline, "_validate_job", return_value=("4001", "a" * 64, validation)))
+            pipeline.evaluate_candidates(cat, workers=1)
+            self.assertEqual(pipeline.dispatch_writer(cat, root / "drafts")["written"], 1)
+            self.enterContext(patch.object(cat, "query_results", return_value=rows))
             out_dir = root / "submission"
             summary = export_submission_bundle(cat, out_dir=out_dir)
             self.assertEqual(summary["n_publishable"], 1)
@@ -336,7 +353,7 @@ class TestSubmissionBundle(unittest.TestCase):
             # 1. RNAAS LaTeX structure & BibTeX citation integrity
             tex = (out_dir / "manuscript_rnaas.tex").read_text(encoding="utf-8")
             bib = (out_dir / "references.bib").read_text(encoding="utf-8")
-            self.assertIn(r"\documentclass[RNAAS]{aastex631}", tex)
+            self.assertIn(r"\documentclass{aastex702}", tex)
             self.assertIn(r"\begin{deluxetable*}", tex)
             self.assertIn(r"\bibliography{references}", tex)
             self.assertIn("BH-001", tex)
@@ -347,7 +364,7 @@ class TestSubmissionBundle(unittest.TestCase):
                 for key in cite_group.split(","):
                     self.assertIn(key.strip(), bib_keys, f"Undefined BibTeX key {key!r} in manuscript_rnaas.tex")
 
-            # 2. .zenodo.json schema & zero AI attribution
+            # 2. Local deposit metadata
             zenodo = json.loads((out_dir / ".zenodo.json").read_text(encoding="utf-8"))
             self.assertEqual(zenodo["upload_type"], "dataset")
             self.assertEqual(zenodo["license"], "CC-BY-4.0")

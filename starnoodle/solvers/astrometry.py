@@ -10,7 +10,7 @@ from typing import TypedDict
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import brentq, least_squares, minimize_scalar
+from scipy.optimize import OptimizeResult, brentq, least_squares, minimize_scalar
 
 from starnoodle.solvers.kepler import (
     DAYS_PER_YEAR,
@@ -122,6 +122,10 @@ class OrbitResult:
     n_cycles: float
     significance: float
     alias_dbic: float = float("inf")
+    n_starts: int | None = field(default=None, kw_only=True)
+    n_failed_starts: int | None = field(default=None, kw_only=True)
+    alias_search_complete: bool | None = field(default=None, kw_only=True)
+    alias_search_scope: str | None = field(default=None, kw_only=True)
     astrometry_mask: ObservationMask | None = field(default=None, kw_only=True, repr=False, hash=False)
 
     def element(self, name: str) -> tuple[float, float]:
@@ -205,6 +209,22 @@ def design(
         t_days = df.t.values * DAYS_PER_YEAR
     x, y = kepler_xy(t_days, period, ecc, t_peri)
     return np.column_stack([base, x * cos_th, x * sin_th, y * cos_th, y * sin_th])
+
+
+def _rms(values: np.ndarray) -> float:
+    """Root mean square, including any signed offset in along-scan residuals."""
+    return float(np.sqrt(np.mean(values**2)))
+
+
+def _converged(sol: OptimizeResult) -> bool:
+    """A finite last iterate can still mean the evaluation budget ran out."""
+    return bool(sol.success and np.isfinite(sol.cost) and np.isfinite(sol.x).all() and np.isfinite(sol.jac).all())
+
+
+def _require_rank(singular: np.ndarray, n_columns: int) -> None:
+    """Reject singular directions that the covariance cutoff would give zero variance."""
+    if len(singular) < n_columns or singular[-1] <= 1e-10 * singular[0]:
+        raise ValueError("rank deficient orbital design or Jacobian")
 
 
 def linear_fit(matrix: np.ndarray, w: np.ndarray, err: np.ndarray, jitter: float) -> tuple[np.ndarray, np.ndarray]:
@@ -294,6 +314,7 @@ def grid_search(
     s_base = single_star_columns(dt) if base is None else base
     s_mat = s_base / err[:, None]
     y = w / err
+    _require_rank(np.linalg.svd(s_mat, compute_uv=False), s_mat.shape[1])
     q_mat, _ = np.linalg.qr(s_mat, mode="reduced")
     y_perp = y - q_mat @ (q_mat.T @ y)
     base_chi2 = float(y_perp @ y_perp)
@@ -387,7 +408,7 @@ def make_varpro(
         u, sv, vt = np.linalg.svd(a_perp, full_matrices=False)
         keep = sv > 1e-12 * sv[0]
         u_k = u[:, keep]
-        s_inv = np.where(keep, 1.0 / sv, 0.0)
+        s_inv = np.divide(1.0, sv, out=np.zeros_like(sv), where=keep)
         uty = u.T @ y_perp
         beta = vt.T @ (s_inv * uty)
         r = y_perp - u_k @ (u_k.T @ y_perp)
@@ -437,7 +458,8 @@ def _profile_neg2ll(matrix: np.ndarray, w: np.ndarray, err: np.ndarray) -> float
     """Minimize -2 ln L(jitter) = sum(ln(err^2 + j^2) + r^2 / (err^2 + j^2)) over jitter >= 0."""
     coef0, _ = linear_fit(matrix, w, err, 0.0)
     r0 = w - matrix @ coef0
-    hi = max(10.0 * float(np.std(r0)), 1.0)
+    # A coherent signed offset can have zero scatter and still require nonzero jitter.
+    hi = max(10.0 * float(np.std(r0)), float(np.max(np.abs(r0))), 1.0)
 
     def obj(jitter: float) -> float:
         coef, _ = linear_fit(matrix, w, err, jitter)
@@ -446,6 +468,8 @@ def _profile_neg2ll(matrix: np.ndarray, w: np.ndarray, err: np.ndarray) -> float
         return float(np.sum(np.log(var) + (resid**2) / var))
 
     res = minimize_scalar(obj, bounds=(0.0, hi), method="bounded", options={"xatol": 1e-6})
+    if not res.success or not np.isfinite(res.fun):
+        raise RuntimeError("jitter profile did not converge")
     return float(min(obj(0.0), float(res.fun)))
 
 
@@ -487,6 +511,8 @@ def _refine_with_jitter(
         jitter = new_jitter
         resid_fn, jac_fn = make_varpro(base, sin_th, cos_th, t_days, w, err, jitter)
         sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale=[p[0], 0.1, p[0]])
+        if not _converged(sol):
+            raise RuntimeError("astrometric jitter refit did not converge")
         p = sol.x
     mat = design(dt, float(p[0]), float(p[1]), float(p[2]), base=base, sin_th=sin_th, cos_th=cos_th, t_days=t_days)
     coef, _ = linear_fit(mat, w, err, jitter)
@@ -560,11 +586,14 @@ def fit_orbit(
     trial_params: list[np.ndarray] = []
     for cand in starts:
         trial = least_squares(resid_fn, cand, jac=jac_fn, bounds=bounds, x_scale=[cand[0], 0.1, cand[0]])
+        if not _converged(trial):
+            continue
         trial_params.append(trial.x.copy())
         if sol is None or trial.cost < sol.cost:
             sol = trial
 
-    assert sol is not None
+    if sol is None:
+        raise RuntimeError("no astrometric orbit start converged")
     p, coef, jitter, mat = _refine_with_jitter(dt, base, sin_th, cos_th, t_days, w, err, sol.x, bounds)
 
     if transit_clip_sigma is not None:
@@ -582,6 +611,8 @@ def fit_orbit(
             base = single_star_columns(dt)
             resid_fn, jac_fn = make_varpro(base, sin_th, cos_th, t_days, w, err, jitter)
             sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale=[p[0], 0.1, p[0]])
+            if not _converged(sol):
+                raise RuntimeError("clipped astrometric refit did not converge")
             p, coef, jitter, mat = _refine_with_jitter(dt, base, sin_th, cos_th, t_days, w, err, sol.x, bounds)
 
     n_transits = len(dt)
@@ -591,7 +622,7 @@ def fit_orbit(
     coef0, resid0 = linear_fit(base, w, err, 0.0)
     chi2_single = float(resid0 @ resid0)
     tuwe_single = float(np.sqrt(chi2_single / (n_transits - 5)))
-    single_star_rms_mas = float(np.std(w - base @ coef0))
+    single_star_rms_mas = _rms(w - base @ coef0)
 
     accel_mat = acceleration_columns(dt, base=base)
     jerk_mat = jerk_columns(dt, accel=accel_mat)
@@ -621,9 +652,8 @@ def fit_orbit(
     sigma = np.hypot(err, jitter)
     jac = full_jacobian(base, sin_th, cos_th, t_days, sigma, full)
     _, sv, vt = np.linalg.svd(jac, full_matrices=False)
-    keep = sv > 1e-10 * sv[0]
-    inv_sv2 = np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)
-    cov = (vt.T * inv_sv2) @ vt
+    _require_rank(sv, jac.shape[1])
+    cov = (vt.T / sv**2) @ vt
 
     best, jac_c = _campbell_jacobian(*full[8:12])
     cov_c = jac_c @ cov[8:12, 8:12] @ jac_c.T
@@ -667,7 +697,7 @@ def fit_orbit(
         mass_function=fm_best,
         mass_function_error=fm_err,
         jitter=float(jitter),
-        rms_mas=float(np.std(resid)),
+        rms_mas=_rms(resid),
         single_star_rms_mas=single_star_rms_mas,
         n_transits=n_transits,
         n_ccd_kept=n_ccd_kept,
@@ -682,6 +712,10 @@ def fit_orbit(
         n_cycles=n_cycles,
         significance=float(a0_best / a0_err) if a0_err > 0.0 else float("inf"),
         alias_dbic=alias_dbic,
+        n_starts=len(starts),
+        n_failed_starts=len(starts) - len(trial_params),
+        alias_search_complete=len(starts) == len(trial_params),
+        alias_search_scope="astrometric grid starts",
         astrometry_mask=_astrometry_mask(df, ccd_positions, dt),
     )
 
@@ -721,11 +755,14 @@ def fit_orbit_with_acceleration(
     trial_params: list[np.ndarray] = []
     for cand in starts:
         trial = least_squares(resid_fn, cand, jac=jac_fn, bounds=bounds, x_scale=[cand[0], 0.1, cand[0]])
+        if not _converged(trial):
+            continue
         trial_params.append(trial.x.copy())
         if sol is None or trial.cost < sol.cost:
             sol = trial
 
-    assert sol is not None
+    if sol is None:
+        raise RuntimeError("no astrometric orbit start converged")
     p, coef, jitter, mat = _refine_with_jitter(dt, base7, sin_th, cos_th, t_days, w, err, sol.x, bounds)
 
     if transit_clip_sigma is not None:
@@ -744,6 +781,8 @@ def fit_orbit_with_acceleration(
             base7 = acceleration_columns(dt, base=base5)
             resid_fn, jac_fn = make_varpro(base7, sin_th, cos_th, t_days, w, err, jitter)
             sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale=[p[0], 0.1, p[0]])
+            if not _converged(sol):
+                raise RuntimeError("clipped astrometric refit did not converge")
             p, coef, jitter, mat = _refine_with_jitter(dt, base7, sin_th, cos_th, t_days, w, err, sol.x, bounds)
 
     n_transits = len(dt)
@@ -753,7 +792,7 @@ def fit_orbit_with_acceleration(
     coef0, resid0 = linear_fit(base5, w, err, 0.0)
     chi2_single = float(resid0 @ resid0)
     tuwe_single = float(np.sqrt(chi2_single / (n_transits - 5)))
-    single_star_rms_mas = float(np.std(w - base5 @ coef0))
+    single_star_rms_mas = _rms(w - base5 @ coef0)
 
     jerk_mat = jerk_columns(dt, accel=base7)
     _, resid_formal = linear_fit(mat, w, err, 0.0)
@@ -797,9 +836,8 @@ def fit_orbit_with_acceleration(
     sigma = np.hypot(err, jitter)
     jac = full_jacobian(base7, sin_th, cos_th, t_days, sigma, full)
     _, sv, vt = np.linalg.svd(jac, full_matrices=False)
-    keep = sv > 1e-10 * sv[0]
-    inv_sv2 = np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)
-    cov = (vt.T * inv_sv2) @ vt
+    _require_rank(sv, jac.shape[1])
+    cov = (vt.T / sv**2) @ vt
 
     best, jac_c = _campbell_jacobian(*full[10:14])
     cov_c = jac_c @ cov[10:14, 10:14] @ jac_c.T
@@ -845,7 +883,7 @@ def fit_orbit_with_acceleration(
         mass_function=fm_best,
         mass_function_error=fm_err,
         jitter=float(jitter),
-        rms_mas=float(np.std(resid)),
+        rms_mas=_rms(resid),
         single_star_rms_mas=single_star_rms_mas,
         n_transits=n_transits,
         n_ccd_kept=n_ccd_kept,
@@ -860,6 +898,10 @@ def fit_orbit_with_acceleration(
         n_cycles=n_cycles,
         significance=float(a0_best / a0_err) if a0_err > 0.0 else float("inf"),
         alias_dbic=alias_dbic,
+        n_starts=len(starts),
+        n_failed_starts=len(starts) - len(trial_params),
+        alias_search_complete=len(starts) == len(trial_params),
+        alias_search_scope="astrometric grid starts",
         astrometry_mask=_astrometry_mask(df, ccd_positions, dt),
         accel_ra=accel_ra,
         accel_ra_error=float(np.sqrt(max(0.0, float(cov[8, 8])))),
@@ -937,7 +979,7 @@ def published_orbit_residual(
     w_shifted = dt.w.values - (b * x + g * y) * s - (a * x + f * y) * c
     base = single_star_columns(dt)
     coef, _ = linear_fit(base, w_shifted, dt.err.values, 0.0)
-    return float(np.std(w_shifted - base @ coef))
+    return _rms(w_shifted - base @ coef)
 
 
 def compare_with_published(

@@ -28,7 +28,7 @@ def score_target_priority(
     """Compute a harvest priority score from TAP metadata and local fetch state.
 
     Gives a large operational bonus (+100) to half-fetched pairs (already has astro and needs
-    RV, or vice versa), rewards strong RV variability, astrometric excess, proximity, and
+    RV, or vice versa), rewards large RV uncertainties and goodness-of-fit statistics, astrometric excess, proximity, and
     visibility periods, and penalizes dirty/resolved PSFs.
     """
     score = 0.0
@@ -86,7 +86,7 @@ def score_target_priority(
         elif vis_per >= 25.0:
             score += 4.0
 
-    # Clean-orbit sweet spot calibrated on screened Gaia DR4 stars.
+    # Queue heuristic only. These thresholds do not estimate the probability of an orbit.
     if ruwe is not None and 1.5 <= ruwe <= 4.0 and excess is not None and 0.15 <= excess <= 0.50:
         score += 8.0
 

@@ -239,24 +239,26 @@ def _publish(target: Path, files: dict[str, bytes]) -> bool:
                 if exc.errno not in {errno.EEXIST, errno.ENOTEMPTY}:
                     raise
                 # A concurrent writer won. Verify its complete bundle below.
-    if target.is_symlink() or not target.is_dir():
+    _verify_files(target, files)
+    return True
+
+
+def _verify_files(target: Path, files: dict[str, bytes]) -> None:
+    if target.parent.is_symlink() or target.is_symlink() or not target.is_dir():
         raise FileExistsError("unsafe draft destination")
     for name, content in files.items():
         path = target / name
         if path.is_symlink() or not path.is_file() or path.read_bytes() != content:
             raise FileExistsError(f"existing draft differs at {name}")
-    return True
 
 
-def render_dossier(
+def _bundle(
     dossier: Mapping[str, Any],
-    output_dir: Path,
     *,
     expected_sha256: str,
     expected_source_id: str,
     expected_policy: str,
-) -> dict[str, Any]:
-    """Render one immutable outbox snapshot. Never overwrite edits or submit."""
+) -> dict[str, bytes]:
     raw = _canonical(dict(dossier))
     digest = hashlib.sha256(raw).hexdigest()
     if digest != expected_sha256:
@@ -278,10 +280,42 @@ def render_dossier(
         "files": {name: hashlib.sha256(content).hexdigest() for name, content in files.items()},
     }
     files["manifest.json"] = _canonical(manifest)
+    return files
+
+
+def verify_written_dossier(
+    dossier: Mapping[str, Any], output: Mapping[str, Any], *, expected_source_id: str, expected_policy: str
+) -> None:
+    """Replay qualification and compare the written files without recreating missing drafts."""
+    digest = dossier_sha256(dossier)
+    target = Path(output["path"])
+    if output["dossier_sha256"] != digest or target.name != digest or target.parent.name != expected_source_id:
+        raise ValueError("draft output does not match source and dossier")
+    files = _bundle(
+        dossier, expected_sha256=digest, expected_source_id=expected_source_id, expected_policy=expected_policy
+    )
+    if hashlib.sha256(files["manifest.json"]).hexdigest() != output["manifest_sha256"]:
+        raise ValueError("draft manifest does not match stored output")
+    _verify_files(target, files)
+
+
+def render_dossier(
+    dossier: Mapping[str, Any],
+    output_dir: Path,
+    *,
+    expected_sha256: str,
+    expected_source_id: str,
+    expected_policy: str,
+) -> dict[str, Any]:
+    """Render one immutable outbox snapshot. Never overwrite edits or submit."""
+    files = _bundle(
+        dossier, expected_sha256=expected_sha256, expected_source_id=expected_source_id, expected_policy=expected_policy
+    )
+    digest = expected_sha256
     target = Path(output_dir) / expected_source_id / digest
     reused = _publish(target, files)
     return {
-        "path": str(target),
+        "path": str(target.absolute()),
         "dossier_sha256": digest,
         "manifest_sha256": hashlib.sha256(files["manifest.json"]).hexdigest(),
         "reused": reused,

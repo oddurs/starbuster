@@ -9,6 +9,7 @@ from scipy.optimize import least_squares
 from starnoodle.solvers.astrometry import (
     OrbitResult,
     OrbitWithAccelResult,
+    _restore_observations,
     acceleration_columns,
     design,
     full_jacobian,
@@ -30,10 +31,33 @@ def loto_stability(
     transit_clip_sigma: float | None = 3.0,
     top_k_folds: int | None = 12,
 ) -> dict[str, float | int]:
-    """Fast hybrid Leave-One-Transit-Out stability: SMW rank-1 influence screen + warm-start refit on top K folds."""
-    dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
+    """Screen astrometric influence and refit the top K astrometric deletions.
+
+    Hold fitted jitter and any retained RVs fixed. Replay stored masks when
+    present. Clipping arguments apply only to legacy fits without masks.
+    This local sensitivity diagnostic does not perform a fresh period search.
+    """
+    if top_k_folds is not None and (type(top_k_folds) is not int or top_k_folds < 1):
+        raise ValueError("top_k_folds must be a positive integer or None")
+    if result.astrometry_mask is not None:
+        kept = _restore_observations(df_astro, result.astrometry_mask, rv=False)
+        dt = transit_normal_points(kept, clip_sigma=None)
+        if len(kept) != result.n_ccd_kept or len(dt) != result.n_transits or len(df_astro) != result.n_ccd_total:
+            raise ValueError("astrometric observation counts differ from fit")
+        transit_clip_sigma = None
+    else:
+        dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
     is_triple = isinstance(result, OrbitWithAccelResult)
-    is_joint = isinstance(result, JointOrbitResult) and df_rv is not None and len(df_rv) > 0
+    is_joint = isinstance(result, JointOrbitResult)
+    if isinstance(result, JointOrbitResult):
+        if df_rv is None or df_rv.empty:
+            raise ValueError("joint stability requires the fitted radial velocities")
+        if (result.astrometry_mask is None) != (result.rv_mask is None):
+            raise ValueError("incomplete joint observation masks")
+        if result.rv_mask is not None:
+            df_rv = _restore_observations(df_rv, result.rv_mask, rv=True)
+            if len(df_rv) != result.n_rv:
+                raise ValueError("radial velocity observation count differs from fit")
 
     w = dt.w.values
     err = dt.err.values
@@ -99,7 +123,7 @@ def loto_stability(
     e_err = max(result.eccentricity_error, 1e-12)
     a0_err = max(result.semi_major_axis_error, 1e-12)
 
-    p_lo = max(5.0, 0.25 * p_ref)
+    p_lo = max(min(5.0, 0.5 * p_ref), 0.25 * p_ref)
     p_hi = max(p_ref * 4.0, 10000.0)
     bounds3 = ([p_lo, 0.0, -np.inf], [p_hi, 0.99, np.inf])
     p0_3 = np.array([p_ref, np.clip(e_ref, 0.0, 0.989), result.t_periastron], dtype=float)
@@ -166,7 +190,7 @@ def loto_stability(
                 v_mod = radial_velocity_model(t_rv_days, per, ecc, tp, plx, a0, np.degrees(inc_r), np.degrees(wr), gam)
                 return np.concatenate([(_w - w_mod) / _sa, (v_obs - v_mod) / sig_v])
 
-            sol = least_squares(_res13, p0_13, bounds=(lo13, hi13), x_scale="jac", ftol=1e-4, xtol=1e-4, max_nfev=20)
+            sol = least_squares(_res13, p0_13, bounds=(lo13, hi13), x_scale="jac", ftol=1e-4, xtol=1e-4, max_nfev=100)
             p_k, e_k, a0_k = float(sol.x[0]), float(sol.x[1]), float(sol.x[8])
         else:
             res_fn, jac_fn = make_varpro(b_i, s_i, c_i, t_i, w_i, e_i, result.jitter)
@@ -178,7 +202,7 @@ def loto_stability(
                 x_scale=[p_ref, 0.1, p_ref],
                 ftol=1e-4,
                 xtol=1e-4,
-                max_nfev=20,
+                max_nfev=100,
             )
             p_k, e_k, tp_k = float(sol.x[0]), float(sol.x[1]), float(sol.x[2])
             x_k, y_k = kepler_xy(t_i, p_k, e_k, tp_k)
@@ -186,6 +210,8 @@ def loto_stability(
             coef_k, _ = linear_fit(mat_k, w_i, e_i, result.jitter)
             a0_k = float(campbell(*coef_k[n_base : n_base + 4])[0])
 
+        if not sol.success or not np.isfinite([p_k, e_k, a0_k]).all():
+            raise RuntimeError(f"LOTO refit failed for transit index {idx}")
         mask[idx] = True
 
         dp = abs(p_k - p_ref)
@@ -207,4 +233,6 @@ def loto_stability(
         "max_da0_sigma": float(max_da0_sig),
         "max_sigma": float(max(max_dp_sig, max_de_sig, max_da0_sig)),
         "n_folds": len(fold_indices),
+        "n_transits": n,
+        "n_rv": len(df_rv) if is_joint and df_rv is not None else 0,
     }

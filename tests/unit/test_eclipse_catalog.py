@@ -46,9 +46,10 @@ class EclipseCatalogTests(unittest.TestCase):
         self.assertEqual(self.outcomes()["1"]["error_type"], "ValueError")
         result = self.cat.score_eclipses({"1": catalog_model()})
         self.assertEqual(result["error"], 1)
-        self.assertEqual(self.outcomes()["1"]["error_type"], "KeyError")
+        self.assertEqual(self.outcomes()["1"]["error_type"], "ValueError")
 
     def test_changed_flux_model_or_epochs_recompute_only_that_target(self):
+        self.path.write_text("source_id\n1\n")
         points = pd.DataFrame({"t": np.linspace(-2, 2, 40)})
         with (
             patch.object(catalog, "load_epoch_astrometry"),
@@ -63,7 +64,7 @@ class EclipseCatalogTests(unittest.TestCase):
             self.assertEqual(fit.call_count, 1)
             models["1"]["frequency"] = 0.6
             self.assertEqual(self.cat.score_eclipses(models)["cached"], 1)
-            self.path.write_text("changed epoch data")
+            self.path.write_text("source_id\n1\n#changed\n")
             self.assertEqual(self.cat.score_eclipses(models)["cached"], 1)
             self.assertEqual(fit.call_count, 3)
 
@@ -82,7 +83,7 @@ class EclipseCatalogTests(unittest.TestCase):
 
     def test_malformed_packed_epoch_keeps_batch_outcomes(self):
         self.path.write_text(
-            "transit_id,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,parallax_factor_al,centroid_pos_al,centroid_pos_error_al,used_by_agis_al\n1,(236682000000000000),bad,(90),0.1,(2),(0.2),(true)\n"
+            "source_id,transit_id,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,parallax_factor_al,centroid_pos_al,centroid_pos_error_al,used_by_agis_al\n1,1,(236682000000000000),bad,(90),0.1,(2),(0.2),(true)\n"
         )
         result = self.cat.score_eclipses({"1": catalog_model()})
         self.assertEqual(result["error"], 1)

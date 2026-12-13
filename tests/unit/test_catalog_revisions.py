@@ -19,7 +19,7 @@ class CatalogRevisionTests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.db = catalog.DiscoveryCatalog(self.root / "test.db", self.root)
         self.path = self.root / "1.epoch_astrometry.csv"
-        self.path.write_text("abc")
+        self.path.write_text("source_id\n1\n")
         self.db.ingest_directory("test", self.root)
         self.loader = self.enterContext(patch.object(catalog, "load_epoch_astrometry"))
         self.scan_context = self.enterContext(
@@ -65,7 +65,7 @@ class CatalogRevisionTests(unittest.TestCase):
 
     def test_replacement_clears_derived_evidence(self) -> None:
         self.seed_evidence()
-        self.path.write_text("changed")
+        self.path.write_text("source_id\n1\n1\n")
         self.screen()
         row = self.db.query_results()[0]
         self.assertIsNone(row["posterior"])
@@ -84,7 +84,7 @@ class CatalogRevisionTests(unittest.TestCase):
 
     def test_failed_refresh_retains_prior_separately_and_retries_with_limit(self) -> None:
         self.seed_evidence()
-        self.path.write_text("changed")
+        self.path.write_text("source_id\n1\n1\n")
         self.fit.side_effect = ValueError("bad fit")
         for _ in range(3):
             self.assertEqual(self.screen()["failed"], 1)
@@ -98,12 +98,12 @@ class CatalogRevisionTests(unittest.TestCase):
         self.assertEqual(json.loads(previous["posterior_json"]), {"p": 1})
         self.assertEqual(json.loads(previous["verification_json"]), {"v": 2})
         self.fit.side_effect = None
-        self.path.write_text("fixed")
+        self.path.write_text("source_id\n1\n#fixed\n")
         self.assertEqual(self.screen()["failed"], 0)
         self.assertEqual(self.db.query_results()[0]["mode"], "astro")
 
     def test_interruption_keeps_completed_fit(self) -> None:
-        (self.root / "2.epoch_astrometry.csv").write_text("def")
+        (self.root / "2.epoch_astrometry.csv").write_text("source_id\n2\n")
         self.db.ingest_directory("test", self.root)
         self.fit.side_effect = (self.orbit, KeyboardInterrupt)
         with self.assertRaises(KeyboardInterrupt):

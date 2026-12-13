@@ -1,3 +1,5 @@
+import { readDraft } from "./integrity";
+import { currentDraftHashes, readVerification } from "./verification";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -46,6 +48,7 @@ export interface ResearchDocumentMeta {
   parentSlug: string | null;
   sourceId: string | null;
   dossierHash: string | null;
+  currentDraft: boolean;
   order: number;
 }
 
@@ -223,7 +226,7 @@ function classifyPath(relPath: string): {
   order: number;
 } {
   const draftMatch = relPath.match(
-    /^results\/[^/]+\/drafts\/(\d+)\/([0-9a-f]+)\/manuscript\.md$/
+    /^results\/(?:[^/]+\/drafts|writer)\/(\d+)\/([0-9a-f]{64})\/manuscript\.md$/
   );
   if (draftMatch) {
     const [, sourceId, hash] = draftMatch;
@@ -283,22 +286,26 @@ export function listResearchDocuments(): ResearchDocumentMeta[] {
   walkMarkdownFiles(path.join(repoRoot, "results"), repoRoot, relPaths);
   walkMarkdownFiles(path.join(repoRoot, "docs"), repoRoot, relPaths);
 
+  const report = readVerification();
+  const current = currentDraftHashes(report);
   const docs: ResearchDocumentMeta[] = [];
   for (const relPath of relPaths) {
     const absPath = path.join(repoRoot, relPath);
-    let content: string;
-    try {
-      content = fs.readFileSync(absPath, "utf8");
-    } catch {
-      continue;
-    }
     const info = classifyPath(relPath);
+    const draft = info.sourceId && info.dossierHash
+      ? readDraft(path.dirname(absPath), info.sourceId, info.dossierHash)
+      : null;
+    if (!draft && (info.category === "draft" || relPath.includes("/drafts/") || relPath.startsWith("results/writer/"))) continue;
+    const currentDraft = Boolean(draft && typeof report !== "string" &&
+      draft.policy === report.policy_sha256 && current.get(info.sourceId!) === info.dossierHash);
+    const content = draft?.content ?? fs.readFileSync(absPath, "utf8");
     const words = content
       .replace(/```[\s\S]*?```/g, " ")
       .split(/\s+/)
       .filter(Boolean).length;
     const fallbackTitle = info.slug.at(-1)?.replace(/[-_]/g, " ") ?? relPath;
 
+    if (info.dossierHash && docs.some((d) => d.dossierHash === info.dossierHash)) continue;
     docs.push({
       slug: info.slug,
       href: `/papers/${info.slug.join("/")}`,
@@ -306,7 +313,9 @@ export function listResearchDocuments(): ResearchDocumentMeta[] {
       title: extractTitle(content, fallbackTitle),
       excerpt: extractExcerpt(content),
       category: info.category,
-      categoryLabel: info.categoryLabel,
+      categoryLabel: info.category !== "draft" ? info.categoryLabel :
+        currentDraft ? "Unsubmitted draft" : "Archived draft",
+      currentDraft,
       date: extractDate(relPath),
       wordCount: words,
       readMinutes: Math.max(1, Math.round(words / 220)),
@@ -338,8 +347,9 @@ export function getResearchDocumentBySlug(
 ): ResearchDocument | null {
   const targetKey = slug.join("/");
   const all = listResearchDocuments();
-  const meta = all.find((doc) => doc.slug.join("/") === targetKey);
-  if (!meta) return null;
+  const matches = all.filter((doc) => doc.slug.join("/") === targetKey);
+  if (matches.length !== 1) return null;
+  const meta = matches[0];
 
   const repoRoot = resolveRepoRoot();
   const absPath = path.resolve(repoRoot, meta.relPath);
@@ -347,37 +357,14 @@ export function getResearchDocumentBySlug(
     return null;
   }
 
-  const content = fs.readFileSync(absPath, "utf8");
+  const draft = meta.sourceId && meta.dossierHash
+    ? readDraft(path.dirname(absPath), meta.sourceId, meta.dossierHash)
+    : null;
+  if (meta.category === "draft" && !draft) return null;
+  const content = draft?.content ?? fs.readFileSync(absPath, "utf8");
   const headings = extractHeadings(content);
-
-  let claimLedger: ClaimLedger | null = null;
-  let references: DraftReference[] = [];
-  if (meta.category === "draft") {
-    const draftDir = path.dirname(absPath);
-    const ledgerPath = path.join(draftDir, "claim-ledger.json");
-    if (fs.existsSync(ledgerPath)) {
-      try {
-        claimLedger = JSON.parse(
-          fs.readFileSync(ledgerPath, "utf8")
-        ) as ClaimLedger;
-      } catch {
-        claimLedger = null;
-      }
-    }
-    const refsPath = path.join(draftDir, "references.json");
-    if (fs.existsSync(refsPath)) {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(refsPath, "utf8"));
-        if (Array.isArray(parsed)) {
-          references = parsed as DraftReference[];
-        } else if (parsed && Array.isArray(parsed.sources)) {
-          references = parsed.sources as DraftReference[];
-        }
-      } catch {
-        references = [];
-      }
-    }
-  }
+  const claimLedger: ClaimLedger | null = draft?.ledger ?? null;
+  const references: DraftReference[] = draft?.references ?? [];
 
   const parent = meta.parentSlug
     ? all.find((doc) => doc.slug.join("/") === meta.parentSlug) ?? null
@@ -419,7 +406,7 @@ export function findDraftForSourceId(
   const all = listResearchDocuments();
   return (
     all.find(
-      (doc) => doc.category === "draft" && doc.sourceId === sourceId
+      (doc) => doc.currentDraft && doc.sourceId === sourceId
     ) ?? null
   );
 }

@@ -15,7 +15,7 @@ import pandas as pd
 from starnoodle.sources.gaia_tap import TAP_URL, _active_tap_query
 from starnoodle.sources.http import GaiaServiceError
 from starnoodle.sources.http import finite_float as _finite_float
-from starnoodle.sources.provenance import utc_now_iso
+from starnoodle.sources.provenance import exact_source_id, utc_now_iso
 
 NSS_STATUS_TABLES: tuple[tuple[str, str], ...] = (
     ("nss_two_body_orbit", "gaiadr4.nss_two_body_orbit"),
@@ -91,18 +91,20 @@ def _normalize_neighbor_sources(
     normalized: list[tuple[int, float, float, float | None]] = []
     for item in records:
         if isinstance(item, Mapping):
-            sid = int(item["source_id"])
+            sid = exact_source_id(item["source_id"])
             ra = float(item["ra"])
             dec = float(item["dec"])
             g_mag = _finite_float(item.get("phot_g_mean_mag") if "phot_g_mean_mag" in item else item.get("g_mag"))
         else:
             if len(item) < 3:
                 raise ValueError("Each source tuple must have at least (source_id, ra, dec)")
-            sid = int(item[0])
+            sid = exact_source_id(item[0])
             ra = float(item[1])
             dec = float(item[2])
             g_mag = _finite_float(item[3]) if len(item) >= 4 else None
 
+        if not (0 <= ra < 360 and -90 <= dec <= 90):
+            raise ValueError("Invalid ICRS coordinates")
         if sid in seen:
             continue
         seen.add(sid)
@@ -125,7 +127,7 @@ def fetch_nearby_neighbors(
     ``max_workers``), excludes each target's own ``source_id``, computes exact angular
     separation and ``delta_g = neighbor_g - target_g``, and assigns a ``blend_risk`` tier.
     """
-    if radius_arcsec <= 0:
+    if not math.isfinite(radius_arcsec) or radius_arcsec <= 0:
         raise ValueError("radius_arcsec must be positive")
     if max_workers < 1:
         raise ValueError("max_workers must be at least 1")
@@ -146,20 +148,27 @@ def fetch_nearby_neighbors(
         )
         df = query_fn(adql, timeout=timeout, retries=retries, tap_url=tap_url)
 
+        if not {"source_id", "ra", "dec", "phot_g_mean_mag"}.issubset(df.columns):
+            raise GaiaServiceError("Invalid Gaia neighbor response schema", transient=False)
         rows: list[tuple[int, float, float, float | None]] = []
         target_g_lookup: float | None = None
         if not df.empty:
             for row in df.itertuples(index=False):
-                row_sid = int(row.source_id)
+                row_sid = exact_source_id(row.source_id)
                 row_ra = _finite_float(row.ra)
                 row_dec = _finite_float(row.dec)
                 row_g = _finite_float(getattr(row, "phot_g_mean_mag", None))
                 if row_sid == sid and row_g is not None:
                     target_g_lookup = row_g
-                if row_ra is None or row_dec is None:
-                    continue
+                if row_ra is None or row_dec is None or not (0 <= row_ra < 360 and -90 <= row_dec <= 90):
+                    raise GaiaServiceError("Invalid coordinates in neighbor cone", transient=False)
                 rows.append((row_sid, row_ra, row_dec, row_g))
 
+        # The target is a positive control for the cone centre, release and source identifier.
+        if not any(
+            row_sid == sid and _angular_sep_arcsec(ra0, dec0, ra, dec) <= radius_arcsec for row_sid, ra, dec, _ in rows
+        ):
+            raise GaiaServiceError("Gaia target missing from its own neighbor cone", transient=False)
         tg = target_g if target_g is not None else target_g_lookup
         seen_neighbors: set[int] = set()
         neighbors: list[dict[str, Any]] = []
@@ -225,9 +234,9 @@ def _classify_publication_status(
     """Classify a source's Gaia DR4 NSS publication/upgrade status."""
     if in_bh or any(_is_astrometric_orbit_solution(st) for st in two_body_types):
         return "PUBLISHED_ASTRO"
-    if any(st.upper().startswith("SB") for st in two_body_types) or in_non_linear_spectro:
+    if "SB1" in two_body_types:
         return "SB1_UPGRADED"
-    if two_body_types:
+    if two_body_types or in_non_linear_spectro:
         return "KNOWN_NSS"
     if in_accel:
         return "ACCEL_UPGRADED"
@@ -249,7 +258,7 @@ def fetch_full_nss_status(
     ``nss_vim_fl``, and ``bh_two_body_orbit``. Failures remain explicit.
     Complete coverage refers only to these five tables, not a novelty search.
     """
-    unique_ids = list(dict.fromkeys(int(sid) for sid in source_ids))
+    unique_ids = list(dict.fromkeys(exact_source_id(sid) for sid in source_ids))
     if not unique_ids:
         return {}
 
@@ -258,6 +267,7 @@ def fetch_full_nss_status(
 
     table_hits: dict[str, dict[int, list[str]]] = {short: {} for short, _ in NSS_STATUS_TABLES}
     queries: list[dict[str, Any]] = []
+    table_set = set(unique_ids)
     failed_tables: list[str] = []
     for short_name, full_table in NSS_STATUS_TABLES:
         query = f"SELECT source_id, solution_type FROM {full_table} WHERE source_id IN ({ids_sql})"
@@ -276,7 +286,18 @@ def fetch_full_nss_status(
             failed_tables.append(short_name)
             continue
 
-        if "source_id" not in df.columns:
+        try:
+            valid_response = "source_id" in df.columns and (
+                df.empty
+                or (
+                    "solution_type" in df.columns
+                    and all(exact_source_id(value) in table_set for value in df["source_id"])
+                    and all(isinstance(value, str) and value.strip() for value in df["solution_type"])
+                )
+            )
+        except ValueError:
+            valid_response = False
+        if not valid_response:
             record.update(status="ERROR", error_type="InvalidResponseSchema", transient=False)
             queries.append(record)
             failed_tables.append(short_name)
@@ -294,7 +315,7 @@ def fetch_full_nss_status(
 
         has_sol_type = "solution_type" in df.columns
         for row in df.itertuples(index=False):
-            sid = int(row.source_id)
+            sid = exact_source_id(row.source_id)
             sol_list = table_hits[short_name].setdefault(sid, [])
             if has_sol_type:
                 raw_sol = getattr(row, "solution_type", None)

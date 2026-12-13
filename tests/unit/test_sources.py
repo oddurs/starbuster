@@ -21,6 +21,14 @@ _HAS_LOCAL_RAW = Path("data/raw/1457486023639239296.epoch_astrometry.csv").is_fi
 _HAS_LOCAL_RV = Path("data/raw/4318465066420528000.epoch_rv.csv").is_file()
 
 
+def _astro_csv(sid: int) -> str:
+    return (
+        "source_id,transit_id,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,parallax_factor_al,"
+        "centroid_pos_al,centroid_pos_error_al,used_by_agis_al\n"
+        f"{sid},42,236682000000000000,0,90,0.5,1.2,0.08,true\n"
+    )
+
+
 class TestSourcesAndGaiaShim(unittest.TestCase):
     def test_subpackage_import_parity_and_niche_registry(self):
         self.assertIs(gaia.GaiaServiceError, http.GaiaServiceError)
@@ -80,14 +88,14 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             (path / "1.epoch_astrometry.csv").write_text(
-                "transit_id,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,parallax_factor_al,"
+                "source_id,transit_id,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,parallax_factor_al,"
                 "centroid_pos_al,centroid_pos_error_al,used_by_agis_al,ccd_proc_flags\n"
-                '42,"(236681999000000000,236682004000000000)",1000000000,"(90,91)",0.2,'
+                '1,42,"(236681999000000000,236682004000000000)",1000000000,"(90,91)",0.2,'
                 '"(0.4,0.5)","(0.08,0.09)","(true,false)","(1,2)"\n'
             )
             (path / "1.epoch_rv.csv").write_text(
-                "transit_id,obs_time_rv,radial_velocity,radial_velocity_error,rv_validity_flag\n"
-                "42,2739.375,32.1,0.7,true\n43,2740.375,-75.5,0.9,false\n"
+                "source_id,transit_id,obs_time_rv,radial_velocity,radial_velocity_error,rv_validity_flag\n"
+                "1,42,2739.375,32.1,0.7,true\n1,43,2740.375,-75.5,0.9,false\n"
             )
             astro = gaia.load_epoch_astrometry(1, raw_dir=path, include_flags=True)
             rv = gaia.load_epoch_rv(1, raw_dir=path)
@@ -143,7 +151,9 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             cached = Path(tmp) / "777.epoch_rv.csv"
-            cached.write_text("dummy\n")
+            cached.write_text(
+                "source_id,transit_id,obs_time_rv,radial_velocity,radial_velocity_error,rv_validity_flag\n777,1,2000,1,1,true\n"
+            )
             with mock.patch("starnoodle.gaia.urlopen", side_effect=AssertionError("should not fetch")):
                 out = gaia.fetch_epoch_rv(777, dest_dir=tmp, overwrite=False)
             self.assertEqual(out, cached)
@@ -177,19 +187,19 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
                 gaia.fetch_epoch_astrometry(999, dest_dir=tmp, retries=1)
 
             cached = Path(tmp) / "999.epoch_astrometry.csv"
-            cached.write_text("dummy\n")
+            cached.write_text(_astro_csv(999))
             with mock.patch("starnoodle.gaia.urlopen", side_effect=AssertionError("should not fetch")):
                 out = gaia.fetch_epoch_astrometry(999, dest_dir=tmp, overwrite=False)
             self.assertEqual(out, cached)
 
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w") as zf:
-                zf.writestr("EPOCH_ASTROMETRY-Gaia DR4 888.csv", "col\n1\n")
+                zf.writestr("EPOCH_ASTROMETRY-Gaia DR4 888.csv", _astro_csv(888))
             good_zip_resp = mock.MagicMock()
             good_zip_resp.__enter__.return_value.read.return_value = buf.getvalue()
             with mock.patch("starnoodle.gaia.urlopen", return_value=good_zip_resp):
                 out_path = gaia.fetch_epoch_astrometry(888, dest_dir=tmp, retries=1)
-            self.assertEqual(out_path.read_text(), "col\n1\n")
+            self.assertEqual(out_path.read_text(), _astro_csv(888))
 
     def test_query_unmodeled_candidates_mocked(self):
         gs_df = pd.DataFrame(
@@ -249,7 +259,7 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
     def test_datalink_batch_partial_resilience_and_dark_query(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
-            zf.writestr("EPOCH_ASTROMETRY-Gaia DR4 111.csv", "col\n1\n")
+            zf.writestr("EPOCH_ASTROMETRY-Gaia DR4 111.csv", _astro_csv(111))
         good_resp = mock.MagicMock()
         good_resp.__enter__.return_value.read.return_value = buf.getvalue()
 
@@ -323,7 +333,7 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
     def test_datalink_multi_mirror_failover(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
-            zf.writestr("EPOCH_ASTROMETRY-Gaia DR4 555.csv", "col\n42\n")
+            zf.writestr("EPOCH_ASTROMETRY-Gaia DR4 555.csv", _astro_csv(555))
         good_resp = mock.MagicMock()
         good_resp.__enter__.return_value.read.return_value = buf.getvalue()
 
@@ -343,7 +353,7 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
                     retries=1,
                     datalink_urls=["https://mirror1.example/data", "https://mirror2.example/data"],
                 )
-            self.assertEqual(out.read_text(), "col\n42\n")
+            self.assertEqual(out.read_text(), _astro_csv(555))
             self.assertEqual(called_urls, ["https://mirror1.example/data", "https://mirror2.example/data"])
 
     def test_verify_unmodeled_batch_mocked(self):
@@ -433,7 +443,7 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
 
         ident_df = pd.DataFrame(
             {
-                "query_id": ["Gaia DR3 501", "Gaia DR3 502"],
+                "query_id": ["Gaia DR4 501", "Gaia DR4 502"],
                 "main_id": ["GALEX J1728", "TYC 8176-619-1"],
                 "otype_txt": ["SB*", "*"],
                 "sp_type": ["G2V", ""],

@@ -13,7 +13,7 @@ export async function GET(
     return NextResponse.json(
       {
         error:
-          "Invalid export format. Allowed: latex, bibtex, ecsv, votable, provenance, calibration, rnaas, zenodo, publishable-ecsv, publishable-votable, excluded, checksums.",
+          "Invalid export format. Allowed: latex, bibtex, ecsv, votable, provenance, calibration, rnaas, submission-bibtex, zenodo, publishable-ecsv, publishable-votable, excluded, checksums.",
       },
       {
         status: 400,
@@ -27,7 +27,7 @@ export async function GET(
   const artifact = readPaperArtifact(format);
   if (!artifact) {
     return NextResponse.json(
-      { error: `Export artifact for '${format}' has not been generated yet.` },
+      { error: `Export artifact for '${format}' is missing or failed integrity checks.` },
       {
         status: 404,
         headers: {

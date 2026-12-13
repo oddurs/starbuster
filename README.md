@@ -50,6 +50,12 @@ posterior inference, eclipse motion and discovery calibration.
 
 ## Verification and writing
 
+The [critical academic audit](docs/academic-audit-2026-12-13/README.md) covers every
+Python module, data service, publication path and operating boundary. It records
+remaining limits as well as fixes. The [audit replay](results/academic-2026-12-13/README.md)
+keeps immutable evidence and distinguishes screening passes from research drafts.
+No candidate in these runs is an independently confirmed new discovery.
+
 The [verification standards review](docs/verification-standards-2026-12-12/README.md)
 sets a limited research-draft policy using 17 primary sources. The pipeline binds
 reports to source files, retained observations, code and external evidence. Three

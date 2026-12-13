@@ -84,6 +84,7 @@ def qualification_inputs() -> tuple[dict, dict, dict]:
     provenance = {
         "status": "PASS",
         "verification_current": True,
+        "posterior_current": True,
         "astrometry_mask_valid": True,
         "rv_mask_valid": None,
         "evidence_signature": "b" * 64,
@@ -91,7 +92,7 @@ def qualification_inputs() -> tuple[dict, dict, dict]:
         "raw_rv_sha256": None,
         "checks": [
             {"name": name, "status": "NOT_APPLICABLE" if name == "rv_mask" else "PASS", "detail": "Fixture input"}
-            for name in ("input_files", "astrometry_mask", "rv_mask", "verification_snapshot")
+            for name in ("input_files", "astrometry_mask", "rv_mask", "verification_snapshot", "posterior_snapshot")
         ],
     }
     scores = {
@@ -175,6 +176,7 @@ class TestQualification(unittest.TestCase):
     def test_stale_or_unavailable_inputs_cannot_pass(self):
         for key, value in (
             ("verification_current", False),
+            ("posterior_current", False),
             ("evidence_signature", None),
             ("raw_astro_sha256", "stale"),
             ("astrometry_mask_valid", False),

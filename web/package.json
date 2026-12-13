@@ -6,7 +6,8 @@
     "sync": "node scripts/sync-results.mjs",
     "predev": "node scripts/sync-results.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/sync-results.mjs",
+    "prebuild": "node scripts/sync-results.mjs && npm test",
+    "test": "tsc --target es2022 --module commonjs --esModuleInterop --strict --skipLibCheck --outDir out/checks src/lib/documents.ts src/lib/paper.ts src/lib/format.ts 'src/app/api/discoveries/[source_id]/name/route.ts' && node --test tests/*.test.cjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"

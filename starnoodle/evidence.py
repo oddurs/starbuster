@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from starnoodle.gaia import load_epoch_astrometry, load_epoch_rv
+from starnoodle.integrity import fit_is_current, posterior_signature, software_manifest
 from starnoodle.solvers.astrometry import ObservationMask, _restore_observations
 
 Row = dict[str, Any]
@@ -62,6 +63,7 @@ def verification_snapshot(row: Row) -> Row:
         "candidate_sha256": digest({k: v for k, v in row.items() if k not in ignored}),
         "files": files,
         "software": source_hashes(),
+        "runtime": software_manifest()["dependencies"],
     }
     return {**state, "signature": digest(state)}
 
@@ -109,6 +111,8 @@ def assess_provenance(row: Row) -> Row:
     out: Row = {
         "status": "ERROR",
         "verification_current": False,
+        "posterior_current": False,
+        "fit_current": False,
         "astrometry_mask_valid": False,
         "rv_mask_valid": False if row.get("mode") == "joint" else None,
         "raw_astro_sha256": None,
@@ -124,12 +128,21 @@ def assess_provenance(row: Row) -> Row:
                 check_file_identity(row[key], str(row["source_id"]))
         if not row.get("astro_path"):
             raise ValueError("epoch astrometry is required")
+        out["fit_current"] = fit_is_current(row)
+        if not out["fit_current"]:
+            raise ValueError("primary fit inputs or implementation are stale")
         out.update(
             raw_astro_sha256=snapshot["files"]["astro_path"],
             raw_rv_sha256=snapshot["files"]["rv_path"],
             evidence_signature=snapshot["signature"],
         )
-        checks.append({"name": "input_files", "status": "PASS", "detail": "Raw hashes and exact source IDs checked."})
+        checks.append(
+            {
+                "name": "input_files",
+                "status": "PASS",
+                "detail": "Raw hashes, exact source IDs and primary fit inputs checked.",
+            }
+        )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         checks.append({"name": "input_files", "status": "ERROR", "detail": type(exc).__name__})
     for channel, loader in (("astrometry", load_epoch_astrometry), ("rv", load_epoch_rv)):
@@ -151,6 +164,25 @@ def assess_provenance(row: Row) -> Row:
             )
         except (OSError, ValueError, KeyError, TypeError, ArithmeticError) as exc:
             checks.append({"name": name, "status": "ERROR", "detail": type(exc).__name__})
+    try:
+        post = row.get("posterior")
+        current_posterior = (
+            isinstance(post, dict)
+            and post.get("status") == "COMPLETE"
+            and post.get("input_signature") == posterior_signature(row)
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        current_posterior = False
+    out["posterior_current"] = current_posterior
+    checks.append(
+        {
+            "name": "posterior_snapshot",
+            "status": "PASS" if current_posterior else "UNAVAILABLE",
+            "detail": "Posterior inputs, fit, code and runtime match."
+            if current_posterior
+            else "Posterior has no matching current input signature.",
+        }
+    )
     report = row.get("verification")
     report = report if isinstance(report, dict) else {}
     saved = report.get("provenance")

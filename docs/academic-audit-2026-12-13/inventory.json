@@ -1,0 +1,187 @@
+[
+  {
+    "module": "starnoodle/__init__.py",
+    "evidence": "README.md",
+    "limit": "Eager imports couple startup to optional operations."
+  },
+  {
+    "module": "starnoodle/benchmark.py",
+    "evidence": "numerics.md",
+    "limit": "The injection cadence and inclination range cannot establish survey completeness."
+  },
+  {
+    "module": "starnoodle/catalog.py",
+    "evidence": "README.md",
+    "limit": "Separate processes can duplicate harvest requests. SQLite assumes one host."
+  },
+  {
+    "module": "starnoodle/cli.py",
+    "evidence": "README.md",
+    "limit": "Cycle and daemon modes have different scopes."
+  },
+  {
+    "module": "starnoodle/daemon.py",
+    "evidence": "README.md",
+    "limit": "Stopping waits for a stage boundary. The harvest budget excludes nonlinear fits."
+  },
+  {
+    "module": "starnoodle/evidence.py",
+    "evidence": "README.md",
+    "limit": "Matching hashes cannot establish the origin of legacy observations."
+  },
+  {
+    "module": "starnoodle/export.py",
+    "evidence": "README.md",
+    "limit": "Legacy filenames imply readiness. Human submission approval remains necessary."
+  },
+  {
+    "module": "starnoodle/gaia.py",
+    "evidence": "ingestion.md",
+    "limit": "Compatibility exports rely on the backend checks."
+  },
+  {
+    "module": "starnoodle/hunt.py",
+    "evidence": "ingestion.md",
+    "limit": "Screening labels remain heuristic. Anonymous paths do not prove identity."
+  },
+  {
+    "module": "starnoodle/integrity.py",
+    "evidence": "README.md",
+    "limit": "File and database updates are separate transactions."
+  },
+  {
+    "module": "starnoodle/orbit.py",
+    "evidence": "README.md",
+    "limit": "Re-export parity supplies no independent numerical validation."
+  },
+  {
+    "module": "starnoodle/pipeline.py",
+    "evidence": "README.md",
+    "limit": "A report records a snapshot. Later file edits can invalidate evidence."
+  },
+  {
+    "module": "starnoodle/plots.py",
+    "evidence": "README.md",
+    "limit": "Point predictions omit posterior predictive bands."
+  },
+  {
+    "module": "starnoodle/qualification.py",
+    "evidence": "README.md",
+    "limit": "Project cutoffs and effective sample size cannot certify global mixing."
+  },
+  {
+    "module": "starnoodle/residual_calibration.py",
+    "evidence": "numerics.md",
+    "limit": "Subtraction inherits primary-fit error. Repeated configurations share cadences."
+  },
+  {
+    "module": "starnoodle/rv_calibration.py",
+    "evidence": "numerics.md",
+    "limit": "Paired trials share cadence and noise."
+  },
+  {
+    "module": "starnoodle/solvers/__init__.py",
+    "evidence": "numerics.md",
+    "limit": "Import checks do not exercise numerical objectives."
+  },
+  {
+    "module": "starnoodle/solvers/astrometry.py",
+    "evidence": "numerics.md",
+    "limit": "Bounded jitter iteration can miss a joint likelihood optimum."
+  },
+  {
+    "module": "starnoodle/solvers/eclipse.py",
+    "evidence": "numerics.md",
+    "limit": "Fixed timing and seeds condition model preference. Motion can have other causes."
+  },
+  {
+    "module": "starnoodle/solvers/kepler.py",
+    "evidence": "numerics.md",
+    "limit": "Forward agreement does not test fitted uncertainty or companion light."
+  },
+  {
+    "module": "starnoodle/solvers/loto.py",
+    "evidence": "numerics.md",
+    "limit": "Local deletion checks hold noise and RV rows fixed."
+  },
+  {
+    "module": "starnoodle/solvers/posterior.py",
+    "evidence": "numerics.md",
+    "limit": "Local starts, fitted noise and fixed masks limit interval interpretation."
+  },
+  {
+    "module": "starnoodle/solvers/radial_velocity.py",
+    "evidence": "numerics.md",
+    "limit": "Joint inference assumes that astrometry and velocities track the same component."
+  },
+  {
+    "module": "starnoodle/solvers/rv_modes.py",
+    "evidence": "numerics.md",
+    "limit": "Local optima and BIC gaps do not supply posterior weights."
+  },
+  {
+    "module": "starnoodle/solvers/sb1_seeded.py",
+    "evidence": "numerics.md",
+    "limit": "Conditional errors omit uncertainty in fixed spectroscopic elements."
+  },
+  {
+    "module": "starnoodle/solvers/validation.py",
+    "evidence": "numerics.md",
+    "limit": "Point predictions condition on screening and a finite search."
+  },
+  {
+    "module": "starnoodle/sources/__init__.py",
+    "evidence": "ingestion.md",
+    "limit": "The registry inherits backend constraints."
+  },
+  {
+    "module": "starnoodle/sources/datalink.py",
+    "evidence": "ingestion.md",
+    "limit": "Legacy downloads lack receipts. ZIP naming was tested with fixtures."
+  },
+  {
+    "module": "starnoodle/sources/gaia_tap.py",
+    "evidence": "ingestion.md",
+    "limit": "CSV cannot reliably signal truncation at the service row limit."
+  },
+  {
+    "module": "starnoodle/sources/http.py",
+    "evidence": "ingestion.md",
+    "limit": "Successful transport cannot guarantee a complete measurement table."
+  },
+  {
+    "module": "starnoodle/sources/multiwavelength.py",
+    "evidence": "ingestion.md",
+    "limit": "Cone proximity cannot establish counterpart identity."
+  },
+  {
+    "module": "starnoodle/sources/priority.py",
+    "evidence": "ingestion.md",
+    "limit": "Scheduling scores give no calibrated orbital probability."
+  },
+  {
+    "module": "starnoodle/sources/provenance.py",
+    "evidence": "ingestion.md",
+    "limit": "Release metadata cannot authenticate a local file."
+  },
+  {
+    "module": "starnoodle/sources/simbad.py",
+    "evidence": "ingestion.md",
+    "limit": "Older aliases can be missed. Cone matches require epoch propagation."
+  },
+  {
+    "module": "starnoodle/sources/verify_catalogs.py",
+    "evidence": "ingestion.md",
+    "limit": "Five tables cannot establish novelty. Unresolved blends can remain."
+  },
+  {
+    "module": "starnoodle/verify.py",
+    "evidence": "README.md",
+    "limit": "Heuristic diagnostics and reused data cannot confirm a companion independently."
+  },
+  {
+    "module": "starnoodle/writer.py",
+    "evidence": "README.md",
+    "limit": "Originality, references and author approval still need review."
+  }
+]

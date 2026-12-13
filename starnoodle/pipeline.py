@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-import platform
 import time
 import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
 from starnoodle.catalog import DiscoveryCatalog, _public_catalog_value, _utc_now
 from starnoodle.evidence import assess_provenance, check_file_identity, digest
 from starnoodle.gaia import load_epoch_astrometry
+from starnoodle.integrity import software_manifest
 from starnoodle.qualification import POLICY_SHA256, POLICY_VERSION, qualify_candidate
 from starnoodle.solvers.validation import validate_orbit_prediction, validate_prediction_config
 from starnoodle.writer import DEFAULT_AFFILIATION, DEFAULT_AUTHOR, dossier_sha256, render_dossier
@@ -66,23 +65,7 @@ def _validation_signature(row: Row) -> str:
 
 
 def _software() -> Row:
-    root = Path(__file__).parent
-    return {
-        "sources": {
-            name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-            for name in (
-                "solvers/validation.py",
-                "solvers/astrometry.py",
-                "solvers/eclipse.py",
-                "solvers/kepler.py",
-                "sources/datalink.py",
-            )
-        },
-        "runtime": {
-            "python": platform.python_version(),
-            **{name: version(name) for name in ("numpy", "scipy", "pandas", "astropy")},
-        },
-    }
+    return software_manifest()
 
 
 def _producer() -> Row:
@@ -391,3 +374,46 @@ def run_verification_pipeline(
         "writer": writing,
         "report": str(dest / "pipeline.json"),
     }
+
+
+def current_draft_dossier(catalog: DiscoveryCatalog, row: Row) -> Row | None:
+    """Return only the current, written and intact snapshot of this exact fit."""
+    from starnoodle.writer import verify_written_dossier
+
+    sid = str(row["source_id"])
+    with catalog._connect() as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='research_reviews'").fetchone():
+            return None
+        saved = conn.execute(
+            """SELECT w.*, r.review_json, r.input_signature AS review_hash
+               FROM research_reviews r JOIN writer_jobs w
+               ON r.source_id=w.source_id AND r.dossier_sha256=w.dossier_sha256
+               WHERE r.source_id=? AND w.status='written'""",
+            (sid,),
+        ).fetchone()
+    if saved is None:
+        return None
+    try:
+        job = dict(saved)
+        review = json.loads(job["review_json"])
+        dossier = json.loads(job["dossier_json"])
+        output = json.loads(job["output_json"])
+        if not all(isinstance(value, dict) for value in (review, dossier, output)):
+            return None
+        key = job["dossier_sha256"]
+        if (
+            digest(review) != job["review_hash"]
+            or review["current"] is not True
+            or review["primary_passed"] is not True
+            or review["source_id"] != sid
+            or review["dossier_sha256"] != key
+            or dossier_sha256(dossier) != key
+            or any(digest(review[k]) != digest(dossier[k]) for k in ("qualification", "provenance", "validation"))
+            or digest(dossier["candidate"]) != digest(_public_catalog_value(row))
+            or not _job_current(catalog, job)
+        ):
+            return None
+        verify_written_dossier(dossier, output, expected_source_id=sid, expected_policy=POLICY_SHA256)
+        return dossier
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        return None

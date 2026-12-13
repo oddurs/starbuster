@@ -22,12 +22,12 @@ _VERIFY = (
     "rv_astro_consistency",
     "cmd_and_degeneracy",
 )
-_PROVENANCE = ("input_files", "astrometry_mask", "rv_mask", "verification_snapshot")
+_PROVENANCE = ("input_files", "astrometry_mask", "rv_mask", "verification_snapshot", "posterior_snapshot")
 _METHODS = ("marginalized_student_t_is", "marginalized_goodman_weare_mcmc")
 _CV = {"n_folds": 3, "min_period": 10.0, "max_period": 10000.0, "top_k": 6, "max_nfev": 200}
 _POLICY = {
     "version": POLICY_VERSION,
-    "screen": "passed astrometric, joint or acceleration fit",
+    "screen": "positive signed-64-bit source ID, passing fit, positive period and photocentre axis, eccentricity in [0,1)",
     "verify": _VERIFY,
     "nss": "complete selected tables, explicit SB1 solution required for SB1_UPGRADED",
     "rule": "all required checks PASS with complete coverage",
@@ -192,11 +192,17 @@ def qualify_candidate(row: Row, *, provenance: Row, validation: Row) -> Row:
         "primary",
         sid.isascii()
         and sid.isdecimal()
-        and int(sid) > 0
+        and len(sid) <= 19
+        and not sid.startswith("0")
+        and int(sid) < 2**63
         and row.get("passed") is True
         and mode in ("astro", "joint", "triple")
         and _finite(row.get("period"))
-        and row["period"] > 0,
+        and row["period"] > 0
+        and _finite(row.get("eccentricity"))
+        and 0 <= row["eccentricity"] < 1
+        and _finite(row.get("semi_major_axis"))
+        and row["semi_major_axis"] > 0,
         "Require a passing astrometric orbit fit and a source ID.",
     )
     for group, evidence, names in (("verification", report, _VERIFY), ("provenance", provenance, _PROVENANCE)):
@@ -236,6 +242,7 @@ def qualify_candidate(row: Row, *, provenance: Row, validation: Row) -> Row:
         "provenance.current",
         provenance.get("status") == "PASS"
         and provenance.get("verification_current") is True
+        and provenance.get("posterior_current") is True
         and provenance.get("astrometry_mask_valid") is True
         and provenance.get("rv_mask_valid") is (True if joint else None)
         and _digest(provenance.get("evidence_signature"))

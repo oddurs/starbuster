@@ -110,3 +110,16 @@ export function readVerification(): Report | "missing" | "invalid" {
     throw error;
   }
 }
+
+export function currentDraftHashes(report: ReturnType<typeof readVerification>): Map<string, string> {
+  const hashes = new Map<string, string>();
+  if (typeof report === "string") return hashes;
+  for (const row of report.rows) {
+    if (row.current && row.qualification.status === "READY" && row.dossier_sha256 &&
+        report.writer_jobs.some((job) => job.status === "written" &&
+          job.source_id === row.source_id && job.dossier_sha256 === row.dossier_sha256)) {
+      hashes.set(row.source_id, row.dossier_sha256);
+    }
+  }
+  return hashes;
+}
