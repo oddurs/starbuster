@@ -2,7 +2,8 @@
 
 **The pipeline supports conditional research analyses. It is not certified for independent discovery confirmation or publication.** This audit removes several paths that could make evidence appear stronger than the measurements support. It does not confer a journal review, an artifact badge or an acceptance probability.
 
-The baseline is `64d146a`. The audit covers every Python module, public web data path and workflow boundary. Numerical engines and input services have separate [numerical](numerics.md) and [ingestion](ingestion.md) tables. Each table records findings, tests and remaining limits. The source inventory is generated from the tree and checked against the review coverage.
+The initial audit baseline is `64d146a`. The final replay includes the broadened
+queries and all 167 screened sources merged in `58e36bc`. The audit covers every Python module, public web data path and workflow boundary. Numerical engines and input services have separate [numerical](numerics.md) and [ingestion](ingestion.md) tables. Each table records findings, tests and remaining limits. The source inventory is generated from the tree and checked against the review coverage.
 
 ## Findings that changed behavior
 
@@ -60,6 +61,16 @@ The subsequent Scholarly Review stage will address the fourth item. It must pres
 
 The portal retains Inter for the existing dense catalog, blue for actions, and status
 pills whose values follow recorded evidence. These choices preserve the current
-product system. Wide evidence tables scroll horizontally so source identifiers
+product system. The verification count row separates reviewed sources, qualified
+drafts and predictive passes so users can see where candidates stop. Wide evidence tables scroll horizontally so source identifiers
 remain exact. No decorative gradients, glows or animated status indicators were
 added. Draft files remain labeled unsubmitted. Historical reports remain archives.
+
+## Observed checks
+
+The integrated full suite passed 287 tests. The archive-required suite executed
+all 287 with zero skips. Eight web regressions passed. The standalone snapshot
+validator checked 167 decisions and ten immutable files. Desktop verification,
+desktop calibration, mobile calibration and mobile draft views were inspected.
+The public naming endpoint returned HTTP 405. The `uv` executable was unavailable;
+no dependency or lockfile changed in this work.

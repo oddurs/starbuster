@@ -9,7 +9,15 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 PAYLOAD = {"claim-ledger.json", "references.json", "evidence.json", "manuscript.tex", "manuscript.md"}
-DATA = {"pipeline.json", "discoveries.json", "software.json", "policy.json", "calibration.json", "baseline.json"}
+DATA = {
+    "pipeline.json",
+    "discoveries.json",
+    "software.json",
+    "policy.json",
+    "calibration.json",
+    "baseline.json",
+    "replay.json",
+}
 Row = dict[str, Any]
 
 
@@ -139,6 +147,16 @@ def summarize(root: Path) -> Row:
         group = calibration[kind]
         check(group["n_completed"] + group["n_failed"] == group[count] == group["n_eligible"], kind)
     primary = [r for r in rows.values() if r["primary_passed"]]
+    replay = read(root / "replay.json")
+    failed_fits = sum(candidate["mode"] == "error" for candidate in candidates.values())
+    check(replay["screen"]["fitted"] == replay["screen"]["failed"] == failed_fits, "failed fit retry")
+    check(replay["screen"]["skipped"] + failed_fits == size, "completed fit cache replay")
+    check(
+        replay["posteriors"]["sampled"] == 0 and replay["posteriors"]["cached"] == len(primary),
+        "posterior cache replay",
+    )
+    check(replay["writer"]["written"] == 0 and replay["writer"]["reused"] == len(ready), "writer cache replay")
+    check(replay["writer"]["error"] == 0, "writer replay error")
     return {
         "schema_version": 1,
         "sha256": index,

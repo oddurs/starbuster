@@ -136,7 +136,7 @@ export function getSimbadUrl(d: Discovery): { url: string; label: string } {
     };
   }
   return {
-    url: `https://simbad.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(`Gaia DR3 ${d.source_id}`)}`,
+    url: `https://simbad.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(`Gaia DR4 ${d.source_id}`)}`,
     label: "SIMBAD Lookup",
   };
 }
@@ -223,4 +223,18 @@ export function benchmarkStatus(result: Record<string, unknown>): string {
     return "Coverage unknown";
   }
   return typeof status === "string" ? status : "UNAVAILABLE";
+}
+
+export function stressOutcome(result: Record<string, unknown>): {
+  label: string; tone: "pass" | "fail" | "warn" | "neutral";
+} {
+  if (result.overall_status === "ERROR") return { label: "Fit error", tone: "fail" };
+  if (result.overall_status === "FAIL") return { label: "Rejected", tone: "pass" };
+  if (result.overall_status === "PASS" && result.coverage_status === "COMPLETE") {
+    return { label: "Passed", tone: "fail" };
+  }
+  if (result.overall_status === "WARN" || result.overall_status === "PASS") {
+    return { label: "Incomplete", tone: "warn" };
+  }
+  return { label: "Unavailable", tone: "neutral" };
 }

@@ -1,0 +1,47 @@
+{
+  "version": "research-draft-v1",
+  "screen": "positive signed-64-bit source ID, passing fit, positive period and photocentre axis, eccentricity in [0,1)",
+  "verify": [
+    "scan_law_alias",
+    "scan_angle_psf",
+    "oos_cv",
+    "residual_diagnostics",
+    "dark_companion_exclusion",
+    "neighbor_and_nss",
+    "loto_and_posterior",
+    "multiwavelength_sed_var",
+    "rv_astro_consistency",
+    "cmd_and_degeneracy"
+  ],
+  "nss": "complete selected tables, explicit SB1 solution required for SB1_UPGRADED",
+  "rule": "all required checks PASS with complete coverage",
+  "provenance": [
+    "input_files",
+    "astrometry_mask",
+    "rv_mask",
+    "verification_snapshot",
+    "posterior_snapshot"
+  ],
+  "exception": "rv_mask is NOT_APPLICABLE only outside joint fits",
+  "posterior": {
+    "astro_and_triple": [
+      "marginalized_student_t_is",
+      "marginalized_goodman_weare_mcmc"
+    ],
+    "joint": "goodman_weare_mcmc",
+    "min_ess": 50,
+    "quantiles": "ordered physical period, eccentricity, semi-major axis and parallax",
+    "acceptance": "one for importance sampling, strictly between zero and one for MCMC",
+    "mask": "exact retained fit observations"
+  },
+  "validation": {
+    "n_folds": 3,
+    "min_period": 10.0,
+    "max_period": 10000.0,
+    "top_k": 6,
+    "max_nfev": 200,
+    "inputs": "match all ordered astrometric CCD rows by count and SHA-256",
+    "rule": "converged fits, disjoint holdouts, consistent scores, positive log gain per block and lower pooled RMS"
+  },
+  "claims": "local candidate orbit analysis only"
+}

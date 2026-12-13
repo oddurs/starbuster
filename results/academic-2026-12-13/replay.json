@@ -1,0 +1,42 @@
+{
+  "screen": {
+    "fitted": 12,
+    "skipped": 155,
+    "passed": 48,
+    "failed": 12,
+    "superseded": 0
+  },
+  "posteriors": {
+    "sampled": 0,
+    "cached": 48,
+    "failed": 0,
+    "superseded": 0
+  },
+  "eclipses": {
+    "scored": 5,
+    "excluded": 194,
+    "error": 1,
+    "cached": 188
+  },
+  "rv_modes": {
+    "scored": 65,
+    "excluded": 135,
+    "error": 0,
+    "cached": 200
+  },
+  "evaluation": {
+    "evaluated": 167,
+    "validation_computed": 1,
+    "validation_cached": 47,
+    "READY": 0,
+    "BLOCKED": 167
+  },
+  "writer": {
+    "written": 0,
+    "reused": 0,
+    "error": 0,
+    "superseded": 0,
+    "busy": 0,
+    "exhausted": 0
+  }
+}

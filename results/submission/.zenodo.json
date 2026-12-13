@@ -2,7 +2,7 @@
   "title": "Stjarna: Gaia DR4 Astrometric and Joint Orbit Candidates",
   "upload_type": "dataset",
   "version": "0.1.0",
-  "description": "Gaia DR4 orbit candidate bundle produced by the stjarna pipeline. Contains 12 candidate astrometric, joint astrometry+RV, and hierarchical triple orbits (with 38 transparently excluded systems documented in excluded_systems.json), AASTeX 6.31 RNAAS manuscript draft, BibTeX references, Astropy ECSV and IVOA VOTable 1.4 catalogs, and SHA-256 integrity checksums. Candidates require spectroscopic and photometric follow-up.",
+  "description": "Unsubmitted research draft with 0 Gaia DR4 candidate orbital solutions. The exclusion manifest lists 48 other primary screening passes. These local analyses require independent follow-up and author review.",
   "creators": [
     {
       "name": "Oddur Sigurdsson",
@@ -13,11 +13,8 @@
   "keywords": [
     "Gaia DR4",
     "astrometry",
-    "binary stars",
-    "hierarchical triples",
-    "compact objects",
     "orbital elements",
     "VOTable"
   ],
-  "notes": "Uses public European Space Agency Gaia DR4 archive data, SIMBAD, and VizieR (GALEX, 2MASS, AllWISE, eRASS1, 2RXS, TESS EB, ASAS-SN, SB9, APOGEE, LAMOST)."
+  "notes": "Proposed metadata only. Confirm licensing, credit and data citations before deposit."
 }

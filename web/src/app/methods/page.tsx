@@ -6,7 +6,7 @@ import {
   loadProvenanceJson,
 } from "@/lib/paper";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
-import { benchmarkStatus } from "@/lib/format";
+import { benchmarkStatus, stressOutcome } from "@/lib/format";
 import { StatusPill, verificationTone, formatStatusLabel } from "@/components/StatusPill";
 
 export const dynamic = "force-dynamic";
@@ -234,7 +234,7 @@ export default function MethodsPage() {
               <p className="mt-0.5 text-xs text-zinc-500 tnum">
                 Rejected {String(adversarial.n_rejected ?? 0)} of{" "}
                 {String(adversarial.n_adversarial ?? adversarialCases.length)}{" "}
-                synthetic Gaia DR4 failure modes.
+                synthetic Gaia DR4 failure modes. {String(adversarial.n_failed ?? "Unknown")} fit errors.
               </p>
             </div>
             <div className="overflow-x-auto rounded-md border border-zinc-200">
@@ -248,9 +248,9 @@ export default function MethodsPage() {
                 </thead>
                 <tbody className="divide-y divide-zinc-200 bg-white">
                   {adversarialCases.map((c, idx) => {
-                    const rejected = Boolean(c.rejected ?? c.overall_status === "FAIL");
-                    const failedChecks = Array.isArray(c.failed_checks)
-                      ? (c.failed_checks as string[]).join(", ")
+                    const verdict = stressOutcome(c);
+                    const failedChecks = Array.isArray(c.failed_pillars)
+                      ? (c.failed_pillars as string[]).join(", ") || String(c.error_type ?? "—")
                       : String(c.trigger ?? c.detail ?? "—");
                     return (
                       <tr key={idx}>
@@ -258,8 +258,8 @@ export default function MethodsPage() {
                           {String(c.name ?? c.case ?? `Case ${idx + 1}`)}
                         </td>
                         <td className="px-3 py-2">
-                          <StatusPill tone={rejected ? "pass" : "fail"}>
-                            {rejected ? "Rejected" : "Missed"}
+                          <StatusPill tone={verdict.tone}>
+                            {verdict.label}
                           </StatusPill>
                         </td>
                         <td className="font-code px-3 py-2 text-[11px] text-zinc-600">

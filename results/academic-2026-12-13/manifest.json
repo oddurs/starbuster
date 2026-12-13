@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "sha256": {
+    "pipeline.json": "eafc7bf8713b83ef8cfd5caa3673fa97a5045a66dd8ebbdf92673835b7fc5122",
+    "snapshot.py": "96846f024e00a27493e051b61f85fa113665e4c3593cffe4b5b79091fb5dc9a6",
+    "README.md": "3e039afb02fdf299256bf933749d0291a551d199c1d9c24f76206faca73d4b68",
+    "validate.py": "7ccf0d5a24a4f48a0e2aa3762f596b71c41916f7e425787ce81ad0c499797226",
+    "software.json": "6cedf654a72746e1b0b9f1e513e4a7e84b40f3461eb085833a86a49ee1cf52e1",
+    "calibration.json": "136f0a5665558a8f0043579054dea701bc6c9113a8c0cd673b40927130914317",
+    "policy.json": "ba1ab2489d6e40bce6c5071d9e4a4ebe95075f713b493916c647bda0715fce8d",
+    "discoveries.json": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31",
+    "baseline.json": "089350b4cc3962be7133ec34db4ef88a14c3693b7feed483c805b9b6a4d02ec3",
+    "replay.json": "985614bc2a660c2b7adcb3095c2493709d3aaecb967c5253026e131202c25d50"
+  },
+  "screened": 167,
+  "passed": 48,
+  "verification": {
+    "FAIL": 29,
+    "WARN": 16,
+    "PASS": 3
+  },
+  "validation": {
+    "WARN": 9,
+    "FAIL": 13,
+    "PASS": 25,
+    "ERROR": 1
+  },
+  "qualification": {
+    "BLOCKED": 167
+  },
+  "written": {},
+  "facts": 0,
+  "changed_primary_fields": {
+    "1406797197568373120": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    },
+    "1431783457574556672": {
+      "period": 94.99942677821237,
+      "semi_major_axis": 0.9579056784975284,
+      "parallax": 91.35279854753122
+    },
+    "2177701873978209024": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    },
+    "2245327439707888256": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    },
+    "2888819334281713536": {
+      "period": 1993.8844101417885,
+      "eccentricity": 0.9899999999998071,
+      "semi_major_axis": 0.5535451935128654,
+      "parallax": 36.07247301567398
+    },
+    "2913600058631600128": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    },
+    "2949436372399442560": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    },
+    "3315373564607614208": {
+      "period": 46.8155133971945,
+      "eccentricity": 0.9896615444878359,
+      "semi_major_axis": 2.4728208093114237,
+      "parallax": 21.974433353250927
+    },
+    "4805866957374888576": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    },
+    "4883510895115548928": {
+      "tier": "GOLD"
+    },
+    "5383315827036173696": {
+      "tier": "VERIFIED"
+    },
+    "5383818303849948544": {
+      "passed": false,
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error",
+      "tier": "REJECTED",
+      "classification": null
+    },
+    "5518145394599285248": {
+      "passed": false,
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error",
+      "tier": "REJECTED",
+      "classification": null
+    },
+    "6828879944874556160": {
+      "period": null,
+      "eccentricity": null,
+      "semi_major_axis": null,
+      "parallax": null,
+      "mode": "error"
+    }
+  }
+}

@@ -7,7 +7,7 @@ const { createHash } = require("node:crypto");
 const { PATCH } = require("../out/checks/app/api/discoveries/[source_id]/name/route.js");
 const { readSubmission, readDraft } = require("../out/checks/lib/integrity.js");
 const { currentDraftHashes } = require("../out/checks/lib/verification.js");
-const { formatNssBadge, benchmarkStatus } = require("../out/checks/lib/format.js");
+const { formatNssBadge, benchmarkStatus, stressOutcome, getSimbadUrl } = require("../out/checks/lib/format.js");
 const { isExportFormat } = require("../out/checks/lib/paper.js");
 
 const id = "1864682733293254016";
@@ -102,4 +102,15 @@ test("small benchmark residuals cannot substitute for verification", () => {
   assert.equal(benchmarkStatus(row), "Coverage unknown");
   row.verification_coverage = "COMPLETE";
   assert.equal(benchmarkStatus(row), "PASS");
+});
+
+test("stress fit failures are distinct from missed artifacts", () => {
+  assert.equal(stressOutcome({overall_status: "ERROR", rejected: null}).label, "Fit error");
+  assert.equal(stressOutcome({overall_status: "WARN"}).label, "Incomplete");
+  assert.equal(stressOutcome({overall_status: "FAIL"}).label, "Rejected");
+  assert.equal(stressOutcome({overall_status: "PASS"}).label, "Incomplete");
+  assert.equal(stressOutcome({overall_status: "PASS", coverage_status: "COMPLETE"}).label, "Passed");
+});
+test("identifier lookup preserves the Gaia release", () => {
+  assert.match(decodeURIComponent(getSimbadUrl({source_id: id}).url), /Gaia DR4 /);
 });

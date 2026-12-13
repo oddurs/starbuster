@@ -27,6 +27,7 @@ def snapshot(run: Path, dest: Path) -> None:
     save(dest / "policy.json", _POLICY)
     save(dest / "software.json", software_manifest())
     shutil.copyfile(run / "calibration.json", dest / "calibration.json")
+    shutil.copyfile(run / "replay.json", dest / "replay.json")
     catalog.export_report(json_path=dest / "discoveries.json")
     public = read(dest / "discoveries.json")
     candidates = {r["source_id"]: r for r in public["discoveries"] + public["rejected"]}

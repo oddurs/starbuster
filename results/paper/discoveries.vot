@@ -5,7 +5,7 @@
  <RESOURCE type="results">
   <TABLE>
    <DESCRIPTION>
-    Vetted Gaia DR4 astrometric and joint astrometry+RV orbit
+    Screened Gaia DR4 astrometric and joint astrometry+RV orbit
     candidates.
    </DESCRIPTION>
    <FIELD ID="source_id" arraysize="19" datatype="unicodeChar" name="source_id" ucd="meta.id;meta.main"/>
@@ -15,6 +15,9 @@
    <FIELD ID="tier" arraysize="11" datatype="unicodeChar" name="tier" ucd="meta.code.qual"/>
    <FIELD ID="classification" arraysize="22" datatype="unicodeChar" name="classification" ucd="src.class"/>
    <FIELD ID="mode" arraysize="6" datatype="unicodeChar" name="mode" ucd="meta.code"/>
+   <FIELD ID="dossier_sha256" arraysize="1" datatype="unicodeChar" name="dossier_sha256" ucd="meta.id"/>
+   <FIELD ID="posterior_method" arraysize="31" datatype="unicodeChar" name="posterior_method" ucd="meta.code"/>
+   <FIELD ID="period_median" datatype="double" name="period_median" ucd="stat.median;time.period" unit="d"/>
    <FIELD ID="period" datatype="double" name="period" ucd="time.period" unit="d"/>
    <FIELD ID="period_error" datatype="double" name="period_error" ucd="stat.error;time.period" unit="d"/>
    <FIELD ID="period_err_plus" datatype="double" name="period_err_plus" ucd="stat.error;time.period;stat.max" unit="d"/>
@@ -34,7 +37,7 @@
    <FIELD ID="gamma_kms" datatype="double" name="gamma_kms" ucd="spect.dopplerVeloc" unit="km.s**-1"/>
    <FIELD ID="mass_function" datatype="double" name="mass_function" ucd="phys.mass" unit="solMass"/>
    <FIELD ID="mass_function_error" datatype="double" name="mass_function_error" ucd="stat.error;phys.mass" unit="solMass"/>
-   <FIELD ID="mass_function_sys_error" datatype="double" name="mass_function_sys_error" ucd="stat.error.sys;phys.mass" unit="solMass"/>
+   <FIELD ID="mass_function_parallax_sensitivity" datatype="double" name="mass_function_parallax_sensitivity" ucd="phys.mass" unit="solMass"/>
    <FIELD ID="m1" datatype="double" name="m1" ucd="phys.mass" unit="solMass"/>
    <FIELD ID="m2" datatype="double" name="m2" ucd="phys.mass" unit="solMass"/>
    <FIELD ID="m2_dyn_msun" datatype="double" name="m2_dyn_msun" ucd="phys.mass" unit="solMass"/>
@@ -44,6 +47,7 @@
    <FIELD ID="dbic_vs_jerk" datatype="double" name="dbic_vs_jerk" ucd="stat.likelihood"/>
    <FIELD ID="loto_max_sigma" datatype="double" name="loto_max_sigma" ucd="stat.stdev"/>
    <FIELD ID="residual_2nd_dbic" datatype="double" name="residual_2nd_dbic" ucd="stat.likelihood"/>
+   <FIELD ID="verify_coverage" arraysize="10" datatype="unicodeChar" name="verify_coverage" ucd="meta.code.qual"/>
    <FIELD ID="simbad_id" arraysize="28" datatype="unicodeChar" name="simbad_id" ucd="meta.id.cross"/>
    <FIELD ID="verify_status" arraysize="4" datatype="unicodeChar" name="verify_status" ucd="meta.code.qual"/>
    <FIELD ID="verify_pass" datatype="long" name="verify_pass" ucd="meta.number"/>
@@ -54,8 +58,8 @@
    <FIELD ID="dark_sigma_single" datatype="double" name="dark_sigma_single" ucd="stat.snr"/>
    <FIELD ID="dark_sigma_binary" datatype="double" name="dark_sigma_binary" ucd="stat.snr"/>
    <FIELD ID="sed_interpretation" arraysize="33" datatype="unicodeChar" name="sed_interpretation" ucd="src.class"/>
-   <FIELD ID="xray_detected" datatype="long" name="xray_detected" ucd="meta.code"/>
-   <FIELD ID="is_eb" datatype="long" name="is_eb" ucd="meta.code"/>
+   <FIELD ID="xray_detected" datatype="double" name="xray_detected" ucd="meta.code"/>
+   <FIELD ID="is_eb" datatype="double" name="is_eb" ucd="meta.code"/>
    <FIELD ID="rayleigh_r2psi" datatype="double" name="rayleigh_r2psi" ucd="stat.fit.goodness"/>
    <FIELD ID="cmd_delta_mg" datatype="double" name="cmd_delta_mg" ucd="phot.mag;arith.diff" unit="mag"/>
    <FIELD ID="corr_plx_a0" datatype="double" name="corr_plx_a0" ucd="stat.correlation"/>
@@ -70,15 +74,18 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>132.24983634242895</TD>
       <TD>132.24777540216584</TD>
       <TD>0.04253980319853</TD>
-      <TD>0.04031144446832968</TD>
-      <TD>0.03968332601914426</TD>
+      <TD>0.04218815155053335</TD>
+      <TD>0.04437669339324657</TD>
       <TD>0.24304453485836305</TD>
       <TD>0.007482847476985425</TD>
       <TD>51.49525596972657</TD>
       <TD>0.8883052389500936</TD>
-      <TD>0.005575837275577031</TD>
+      <TD>0.00557583727557703</TD>
       <TD>48.70042234584821</TD>
       <TD>0.47083833180799267</TD>
       <TD>119.9885437214767</TD>
@@ -88,7 +95,7 @@
       <TD>13.038009619532607</TD>
       <TD>-6.493078572874891</TD>
       <TD>0.06536981029236996</TD>
-      <TD>0.0012681409109897102</TD>
+      <TD>0.00126814091098971</TD>
       <TD>0.0007680267606853015</TD>
       <TD>1.3586336</TD>
       <TD>0.638941603070624</TD>
@@ -99,11 +106,12 @@
       <TD>721.2089814476875</TD>
       <TD>0.21429349348739607</TD>
       <TD>-12.401873936281923</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 344394</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -113,7 +121,7 @@
       <TD>0</TD>
       <TD>0.3785</TD>
       <TD>NaN</TD>
-      <TD>0.1989</TD>
+      <TD>0.0359</TD>
       <TD>0.261</TD>
      </TR>
      <TR>
@@ -124,10 +132,13 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>362.3816483302127</TD>
       <TD>362.37832718135104</TD>
       <TD>0.09267198237551838</TD>
-      <TD>0.10075722965871137</TD>
-      <TD>0.11399125125996079</TD>
+      <TD>0.09129335876633604</TD>
+      <TD>0.0968808630787521</TD>
       <TD>0.0385202789720998</TD>
       <TD>0.002276446642321067</TD>
       <TD>79.83190671788755</TD>
@@ -153,11 +164,12 @@
       <TD>569.7874452963471</TD>
       <TD>0.27362694710346325</TD>
       <TD>-23.136576173342135</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  54859</TD>
-      <TD>WARN</TD>
-      <TD>7</TD>
+      <TD>FAIL</TD>
+      <TD>6</TD>
       <TD>2</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -167,7 +179,7 @@
       <TD>0</TD>
       <TD>0.3152</TD>
       <TD>NaN</TD>
-      <TD>0.2679</TD>
+      <TD>0.2545</TD>
       <TD>0.438</TD>
      </TR>
      <TR>
@@ -178,10 +190,13 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>416.5929013213065</TD>
       <TD>416.5892125076029</TD>
       <TD>0.2992668221604585</TD>
-      <TD>0.279368422257221</TD>
-      <TD>0.3080212110440925</TD>
+      <TD>0.3000882677142158</TD>
+      <TD>0.27146398660369186</TD>
       <TD>0.00229754831672265</TD>
       <TD>0.010502126323606071</TD>
       <TD>72.58828730254868</TD>
@@ -206,12 +221,13 @@
       <TD>1.176989740287989</TD>
       <TD>525.7697535735125</TD>
       <TD>0.4409961053213134</TD>
-      <TD>-8.996121879990866</TD>
+      <TD>-13.233251350377301</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  48338</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -221,7 +237,7 @@
       <TD>0</TD>
       <TD>0.2102</TD>
       <TD>NaN</TD>
-      <TD>0.1577</TD>
+      <TD>0.0267</TD>
       <TD>0.247</TD>
      </TR>
      <TR>
@@ -232,10 +248,13 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>215.082085992592</TD>
       <TD>215.11896997158414</TD>
       <TD>0.11320403668627242</TD>
-      <TD>0.10789357581523973</TD>
-      <TD>0.1149644599795181</TD>
+      <TD>0.11392464199732899</TD>
+      <TD>0.11380982783302329</TD>
       <TD>0.936259343527027</TD>
       <TD>0.015120807258484732</TD>
       <TD>134.78677909756462</TD>
@@ -261,11 +280,12 @@
       <TD>371.44209254466847</TD>
       <TD>0.45839656108882726</TD>
       <TD>-14.518065010563461</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 8176-619-1</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -275,7 +295,7 @@
       <TD>0</TD>
       <TD>0.1171</TD>
       <TD>-0.852</TD>
-      <TD>0.0944</TD>
+      <TD>0.1326</TD>
       <TD>0.42</TD>
      </TR>
      <TR>
@@ -286,17 +306,20 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>150.6178340046296</TD>
       <TD>150.62231581858993</TD>
-      <TD>0.05063538922045255</TD>
-      <TD>0.04927882277436879</TD>
-      <TD>0.039855653370551636</TD>
+      <TD>0.050635389220452555</TD>
+      <TD>0.051233835684058704</TD>
+      <TD>0.04798864544360981</TD>
       <TD>0.3032616553248403</TD>
       <TD>0.006436519848768925</TD>
       <TD>142.74828965417063</TD>
       <TD>0.4012454657238133</TD>
       <TD>0.0064172979136505204</TD>
       <TD>140.07214787066746</TD>
-      <TD>0.8011143407833251</TD>
+      <TD>0.8011143407833252</TD>
       <TD>220.6608085158189</TD>
       <TD>205.29060114711618</TD>
       <TD>4.019856060775112</TD>
@@ -304,7 +327,7 @@
       <TD>4.855859520109902</TD>
       <TD>4.672677019770478</TD>
       <TD>0.005847910448119756</TD>
-      <TD>0.0002817562863320531</TD>
+      <TD>0.00028175628633205315</TD>
       <TD>7.419256519264525e-05</TD>
       <TD>1.9141945</TD>
       <TD>0.306678025759222</TD>
@@ -315,11 +338,12 @@
       <TD>335.0861633590793</TD>
       <TD>0.22837679553468715</TD>
       <TD>-6.558329106473025</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 189280</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -329,7 +353,7 @@
       <TD>0</TD>
       <TD>0.1552</TD>
       <TD>NaN</TD>
-      <TD>0.0017</TD>
+      <TD>0.1182</TD>
       <TD>0.528</TD>
      </TR>
      <TR>
@@ -340,12 +364,15 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>631.6361385250789</TD>
       <TD>631.5868920497738</TD>
-      <TD>0.9638797630981737</TD>
-      <TD>0.7773343722273012</TD>
-      <TD>0.7714589477883464</TD>
+      <TD>0.9638797630981738</TD>
+      <TD>0.9202707994445518</TD>
+      <TD>0.896480652675109</TD>
       <TD>0.02187470730117757</TD>
-      <TD>0.01355506542570285</TD>
+      <TD>0.013555065425702851</TD>
       <TD>163.8551625426678</TD>
       <TD>1.8747906026372507</TD>
       <TD>0.01428418259620654</TD>
@@ -354,11 +381,11 @@
       <TD>168.14319758955412</TD>
       <TD>306.35532693162645</TD>
       <TD>4.351721528074833</TD>
-      <TD>0.018678519590813375</TD>
+      <TD>0.01867851959081337</TD>
       <TD>0.8752539390369812</TD>
       <TD>62.74247865392305</TD>
       <TD>0.02674171446242904</TD>
-      <TD>0.0006294657096574457</TD>
+      <TD>0.0006294657096574456</TD>
       <TD>0.0003133995198877598</TD>
       <TD>1.3095937</TD>
       <TD>0.43304694032144664</TD>
@@ -367,13 +394,14 @@
       <TD>29.42887390532024</TD>
       <TD>1.0864847867777636</TD>
       <TD>249.5715958417286</TD>
-      <TD>0.5011667519197247</TD>
+      <TD>0.5011667519197246</TD>
       <TD>-10.169360648344949</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 106398</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -383,7 +411,7 @@
       <TD>0</TD>
       <TD>0.268</TD>
       <TD>NaN</TD>
-      <TD>0.4239</TD>
+      <TD>0.3125</TD>
       <TD>0.14</TD>
      </TR>
      <TR>
@@ -394,6 +422,9 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>140.77458047405068</TD>
       <TD>140.77464666604865</TD>
       <TD>0.05101612701489943</TD>
       <TD>0.05156972075999988</TD>
@@ -402,9 +433,9 @@
       <TD>0.01435125497972015</TD>
       <TD>77.13017332022466</TD>
       <TD>0.7975350639256408</TD>
-      <TD>0.0059178703634503215</TD>
+      <TD>0.005917870363450182</TD>
       <TD>118.84801317812114</TD>
-      <TD>0.8350946416955322</TD>
+      <TD>0.835094641695529</TD>
       <TD>204.0211327271563</TD>
       <TD>102.18305647583529</TD>
       <TD>3.8144941588973897</TD>
@@ -412,7 +443,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.06152761104125202</TD>
-      <TD>0.0014307105887051337</TD>
+      <TD>0.001430710588705102</TD>
       <TD>0.0008226275968425892</TD>
       <TD>3.479645</TD>
       <TD>1.0865795508454643</TD>
@@ -421,8 +452,9 @@
       <TD>13.462468630806715</TD>
       <TD>1.2371217586119183</TD>
       <TD>814.3954323428392</TD>
-      <TD>0.37444716205908446</TD>
+      <TD>0.3744471620590933</TD>
       <TD>-12.027793997358145</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  47579</TD>
       <TD>WARN</TD>
       <TD>8</TD>
@@ -435,7 +467,7 @@
       <TD>xray_active_binary</TD>
       <TD>1</TD>
       <TD>0</TD>
-      <TD>0.367</TD>
+      <TD>0.3784</TD>
       <TD>NaN</TD>
       <TD>0.0099</TD>
       <TD>0.28</TD>
@@ -448,10 +480,13 @@
       <TD>GOLD</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>320.42368385905024</TD>
       <TD>320.4456218031593</TD>
       <TD>0.5885391397617663</TD>
       <TD>0.6624192278080727</TD>
-      <TD>0.5499270275333288</TD>
+      <TD>0.5499270275332719</TD>
       <TD>0.0401342937819571</TD>
       <TD>0.02816690978138978</TD>
       <TD>89.78734029089298</TD>
@@ -466,7 +501,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.0818964369108043</TD>
-      <TD>0.007768093130781301</TD>
+      <TD>0.007768093130781302</TD>
       <TD>0.002430749523055821</TD>
       <TD>0.99256426</TD>
       <TD>0.5896576401657074</TD>
@@ -477,10 +512,11 @@
       <TD>486.8038023366056</TD>
       <TD>0.3921994431844937</TD>
       <TD>-18.372260440405796</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
       <TD>FAIL</TD>
-      <TD>6</TD>
-      <TD>3</TD>
+      <TD>5</TD>
+      <TD>4</TD>
       <TD>1</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>NONE</TD>
@@ -495,6 +531,64 @@
       <TD>0.505</TD>
      </TR>
      <TR>
+      <TD>4883510895115548928</TD>
+      <TD>BH-018</TD>
+      <TD/>
+      <TD>hunt_sb1_compact</TD>
+      <TD>GOLD</TD>
+      <TD>stellar_or_wd_binary</TD>
+      <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>1778.2614879077857</TD>
+      <TD>1775.7778507875187</TD>
+      <TD>24.807050042055913</TD>
+      <TD>26.14140993275555</TD>
+      <TD>24.21690510860799</TD>
+      <TD>0.4024334483384754</TD>
+      <TD>0.013207130929157483</TD>
+      <TD>189.34012614774224</TD>
+      <TD>2.0409672946491733</TD>
+      <TD>0.02513064142344255</TD>
+      <TD>104.1786152552782</TD>
+      <TD>0.3160546980801652</TD>
+      <TD>254.68594402050968</TD>
+      <TD>44.85926085450088</TD>
+      <TD>2.181358743005648</TD>
+      <TD>0.0076434997784507065</TD>
+      <TD>NaN</TD>
+      <TD>NaN</TD>
+      <TD>0.03465213769315213</TD>
+      <TD>0.0006997718254981798</TD>
+      <TD>0.0008101643198384187</TD>
+      <TD>0.979206</TD>
+      <TD>0.4049098075883394</TD>
+      <TD>1.780027780490936</TD>
+      <TD>0.365566052973824</TD>
+      <TD>36.93798358317503</TD>
+      <TD>1.29011177263301</TD>
+      <TD>456.09933472196235</TD>
+      <TD>0.5896023595704557</TD>
+      <TD>-16.26625579406312</TD>
+      <TD>INCOMPLETE</TD>
+      <TD>Gaia DR3 4883510895115548928</TD>
+      <TD>WARN</TD>
+      <TD>6</TD>
+      <TD>4</TD>
+      <TD>0</TD>
+      <TD>SB1_UPGRADED</TD>
+      <TD>NONE</TD>
+      <TD>-3.03</TD>
+      <TD>59.45</TD>
+      <TD>eclipsing_binary_detected</TD>
+      <TD>1</TD>
+      <TD>1</TD>
+      <TD>0.1839</TD>
+      <TD>-0.55</TD>
+      <TD>0.0644</TD>
+      <TD>0.108</TD>
+     </TR>
+     <TR>
       <TD>2282249624284239232</TD>
       <TD>BH-001</TD>
       <TD/>
@@ -502,6 +596,9 @@
       <TD>GOLD</TD>
       <TD>hierarchical_triple</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>432.6988789518037</TD>
       <TD>432.7098629495142</TD>
       <TD>0.5082824974710048</TD>
       <TD>0.5319792484256141</TD>
@@ -512,7 +609,7 @@
       <TD>0.9419138031880454</TD>
       <TD>0.008210004141997877</TD>
       <TD>116.40430724150946</TD>
-      <TD>0.5903523504819752</TD>
+      <TD>0.5903523504819754</TD>
       <TD>355.8903903586723</TD>
       <TD>156.42110354732537</TD>
       <TD>2.1375508479170398</TD>
@@ -520,7 +617,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.06096365276780951</TD>
-      <TD>0.0017991818918388254</TD>
+      <TD>0.0017991818918388256</TD>
       <TD>0.001454536763037954</TD>
       <TD>1.0306952</TD>
       <TD>0.5294112227203533</TD>
@@ -531,6 +628,7 @@
       <TD>432.06687280792374</TD>
       <TD>0.755829300878081</TD>
       <TD>-3.8427337358835736</TD>
+      <TD>COMPLETE</TD>
       <TD/>
       <TD>PASS</TD>
       <TD>10</TD>
@@ -556,10 +654,13 @@
       <TD>GOLD</TD>
       <TD>hierarchical_triple</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>505.3472174983226</TD>
       <TD>505.23480895042917</TD>
       <TD>1.9225952850475123</TD>
       <TD>1.920497568180167</TD>
-      <TD>1.897065487399459</TD>
+      <TD>1.8970654873995159</TD>
       <TD>0.163742826023681</TD>
       <TD>0.05124661439871547</TD>
       <TD>399.1660340039313</TD>
@@ -574,7 +675,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.0007539246064934215</TD>
-      <TD>6.718463071762288e-05</TD>
+      <TD>6.718463071762289e-05</TD>
       <TD>1.080329330204463e-05</TD>
       <TD>1.4540932</TD>
       <TD>0.12333181468828956</TD>
@@ -585,10 +686,11 @@
       <TD>328.5525943242518</TD>
       <TD>0.8396789035897865</TD>
       <TD>2.355011133463293</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 2746-2233-1</TD>
       <TD>WARN</TD>
-      <TD>6</TD>
-      <TD>2</TD>
+      <TD>7</TD>
+      <TD>1</TD>
       <TD>0</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
@@ -597,7 +699,7 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.2919</TD>
+      <TD>0.2861</TD>
       <TD>-0.664</TD>
       <TD>0.162</TD>
       <TD>0.66</TD>
@@ -610,17 +712,20 @@
       <TD>GOLD</TD>
       <TD>hierarchical_triple</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>336.68972885477103</TD>
       <TD>336.54031989680317</TD>
       <TD>0.8011322340772763</TD>
       <TD>0.8081670765918716</TD>
-      <TD>0.8298124757553751</TD>
+      <TD>0.8298124757553182</TD>
       <TD>0.08086076842377404</TD>
       <TD>0.036089297155604785</TD>
       <TD>280.9331852698499</TD>
       <TD>0.586413673398692</TD>
       <TD>0.016799892701731267</TD>
       <TD>131.82681546659109</TD>
-      <TD>4.151057142958295</TD>
+      <TD>4.1510571429582885</TD>
       <TD>41.68815975469158</TD>
       <TD>179.08414069478937</TD>
       <TD>1.6840689600032468</TD>
@@ -639,6 +744,7 @@
       <TD>314.8044231018158</TD>
       <TD>0.6997261167978585</TD>
       <TD>-14.971668974289273</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
       <TD>FAIL</TD>
       <TD>6</TD>
@@ -651,7 +757,7 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.2797</TD>
+      <TD>0.2853</TD>
       <TD>0.117</TD>
       <TD>0.437</TD>
       <TD>0.694</TD>
@@ -664,6 +770,9 @@
       <TD>GOLD</TD>
       <TD>brown_dwarf_candidate</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>827.5107572783146</TD>
       <TD>827.569073499312</TD>
       <TD>6.297513587434368</TD>
       <TD>6.4337799493181365</TD>
@@ -692,11 +801,12 @@
       <TD>1.4268340101410113</TD>
       <TD>185.37962981331214</TD>
       <TD>0.4848585898213426</TD>
-      <TD>27.151355345835945</TD>
+      <TD>23.05961703489924</TD>
+      <TD>INCOMPLETE</TD>
       <TD>BD+45  2833</TD>
       <TD>WARN</TD>
-      <TD>7</TD>
-      <TD>1</TD>
+      <TD>8</TD>
+      <TD>0</TD>
       <TD>0</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
@@ -705,7 +815,7 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.0417</TD>
+      <TD>0.0335</TD>
       <TD>-1.04</TD>
       <TD>0.0586</TD>
       <TD>0.369</TD>
@@ -718,10 +828,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>362.92401510988367</TD>
       <TD>362.9189400978183</TD>
       <TD>0.21573096644952436</TD>
-      <TD>0.26314013127120006</TD>
-      <TD>0.22122117086655635</TD>
+      <TD>0.2021132424551979</TD>
+      <TD>0.22972868865116425</TD>
       <TD>0.6522309013998985</TD>
       <TD>0.00816722925997144</TD>
       <TD>34.87552772586278</TD>
@@ -747,11 +860,12 @@
       <TD>698.499178987498</TD>
       <TD>0.4675805215472485</TD>
       <TD>-9.505292282108655</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  54621</TD>
-      <TD>WARN</TD>
-      <TD>7</TD>
-      <TD>2</TD>
-      <TD>0</TD>
+      <TD>FAIL</TD>
+      <TD>5</TD>
+      <TD>3</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -759,9 +873,9 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.397</TD>
+      <TD>0.3882</TD>
       <TD>NaN</TD>
-      <TD>0.6626</TD>
+      <TD>0.5241</TD>
       <TD>0.24</TD>
      </TR>
      <TR>
@@ -772,10 +886,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>137.31026292539732</TD>
       <TD>137.31197020104435</TD>
       <TD>0.02549076585043934</TD>
-      <TD>0.024489131585625046</TD>
-      <TD>0.02412805251822192</TD>
+      <TD>0.024413125972699845</TD>
+      <TD>0.02672309243376958</TD>
       <TD>0.4615157030935558</TD>
       <TD>0.006842559725640226</TD>
       <TD>51.99384605064019</TD>
@@ -801,11 +918,12 @@
       <TD>667.9659351822603</TD>
       <TD>0.316736552390626</TD>
       <TD>-19.60848980309523</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 177597</TD>
-      <TD>WARN</TD>
+      <TD>FAIL</TD>
       <TD>7</TD>
-      <TD>2</TD>
-      <TD>0</TD>
+      <TD>1</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>MODERATE</TD>
       <TD>NaN</TD>
@@ -813,10 +931,68 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.3679</TD>
+      <TD>0.3741</TD>
       <TD>NaN</TD>
-      <TD>0.1827</TD>
+      <TD>0.1463</TD>
       <TD>0.311</TD>
+     </TR>
+     <TR>
+      <TD>5383315827036173696</TD>
+      <TD>BH-050</TD>
+      <TD/>
+      <TD>hunt_unmodeled_rv_astro</TD>
+      <TD>VERIFIED</TD>
+      <TD>stellar_or_wd_binary</TD>
+      <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>142.01769339258126</TD>
+      <TD>142.02152143559636</TD>
+      <TD>0.052589808563370234</TD>
+      <TD>0.052517064079893316</TD>
+      <TD>0.04952341802936644</TD>
+      <TD>0.9363848988421505</TD>
+      <TD>0.004717732143612001</TD>
+      <TD>3.131408161918645</TD>
+      <TD>1.4853085474047334</TD>
+      <TD>0.021581606173509304</TD>
+      <TD>84.12592745440863</TD>
+      <TD>0.9156251153637838</TD>
+      <TD>36.494881213217646</TD>
+      <TD>239.43178752554655</TD>
+      <TD>7.249150536575079</TD>
+      <TD>0.010803340119448415</TD>
+      <TD>44.484078285503294</TD>
+      <TD>15.360879091822763</TD>
+      <TD>0.0568932591304953</TD>
+      <TD>0.0024848733290588607</TD>
+      <TD>0.0004002615480276844</TD>
+      <TD>1.1211349</TD>
+      <TD>0.5393070047612806</TD>
+      <TD>NaN</TD>
+      <TD>NaN</TD>
+      <TD>9.579536593791708</TD>
+      <TD>1.3416494858382875</TD>
+      <TD>523.5711441901038</TD>
+      <TD>0.3443809351243083</TD>
+      <TD>-3.0024806860093918</TD>
+      <TD>INCOMPLETE</TD>
+      <TD>CD-41  6462</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
+      <TD>0</TD>
+      <TD>1</TD>
+      <TD>UNMODELED</TD>
+      <TD>LOW</TD>
+      <TD>NaN</TD>
+      <TD>NaN</TD>
+      <TD>clean_photosphere</TD>
+      <TD>0</TD>
+      <TD>0</TD>
+      <TD>0.3082</TD>
+      <TD>-0.159</TD>
+      <TD>0.0901</TD>
+      <TD>0.487</TD>
      </TR>
      <TR>
       <TD>843829411442724864</TD>
@@ -826,15 +1002,18 @@
       <TD>VERIFIED</TD>
       <TD>dark_compact_candidate</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>32.1441233999562</TD>
       <TD>32.144075419203105</TD>
       <TD>0.0014009549871431446</TD>
-      <TD>0.0016571806352772</TD>
-      <TD>0.0011586448527154403</TD>
+      <TD>0.0014521312120692187</TD>
+      <TD>0.0013514022330767261</TD>
       <TD>0.020934326870434155</TD>
       <TD>0.0037889156317676325</TD>
       <TD>4.320630181524905</TD>
       <TD>0.49394166470874395</TD>
-      <TD>0.0020252312606313673</TD>
+      <TD>0.002025231260631367</TD>
       <TD>93.12898948900026</TD>
       <TD>1.0193196799790485</TD>
       <TD>154.8767268446918</TD>
@@ -844,7 +1023,7 @@
       <TD>49.47223827701769</TD>
       <TD>-28.224451473485498</TD>
       <TD>0.40480858242312734</TD>
-      <TD>0.004234697529667498</TD>
+      <TD>0.004234697529667497</TD>
       <TD>0.006117414941754503</TD>
       <TD>1.1611391</TD>
       <TD>1.3761372535783651</TD>
@@ -853,13 +1032,14 @@
       <TD>9.607600624300035</TD>
       <TD>1.2809602217159082</TD>
       <TD>497.39516317856817</TD>
-      <TD>0.190797967805527</TD>
-      <TD>-11.697557324606997</TD>
+      <TD>0.19079796780552702</TD>
+      <TD>-15.11626758875078</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 3827-349-1</TD>
-      <TD>WARN</TD>
-      <TD>8</TD>
+      <TD>FAIL</TD>
+      <TD>7</TD>
       <TD>2</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>LOW</TD>
       <TD>169.07</TD>
@@ -867,9 +1047,9 @@
       <TD>clean_photosphere_dark_consistent</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.4064</TD>
+      <TD>0.403</TD>
       <TD>-0.659</TD>
-      <TD>0.4924</TD>
+      <TD>0.5741</TD>
       <TD>0.382</TD>
      </TR>
      <TR>
@@ -880,10 +1060,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>96.83481075872831</TD>
       <TD>96.83410955975395</TD>
       <TD>0.010089234847520182</TD>
-      <TD>0.011334711913860929</TD>
-      <TD>0.009767024132472102</TD>
+      <TD>0.01061704742298275</TD>
+      <TD>0.010155787033141905</TD>
       <TD>0.3567381764609749</TD>
       <TD>0.0067384035648894135</TD>
       <TD>77.06840495563117</TD>
@@ -898,7 +1081,7 @@
       <TD>15.954598644166007</TD>
       <TD>9.829583565725823</TD>
       <TD>0.03452095986977153</TD>
-      <TD>0.0006223066295781347</TD>
+      <TD>0.0006223066295781348</TD>
       <TD>0.00012010694073013992</TD>
       <TD>0.8279843</TD>
       <TD>0.3665784525940908</TD>
@@ -909,11 +1092,12 @@
       <TD>477.4456575969291</TD>
       <TD>1.0388812894876245</TD>
       <TD>-9.598272022352631</TD>
+      <TD>INCOMPLETE</TD>
       <TD>BD-16  3194</TD>
-      <TD>WARN</TD>
-      <TD>7</TD>
+      <TD>FAIL</TD>
+      <TD>6</TD>
       <TD>2</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -923,7 +1107,7 @@
       <TD>0</TD>
       <TD>0.3795</TD>
       <TD>0.359</TD>
-      <TD>0.3983</TD>
+      <TD>0.4746</TD>
       <TD>0.2</TD>
      </TR>
      <TR>
@@ -934,10 +1118,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>529.7704845436187</TD>
       <TD>529.8549776914211</TD>
       <TD>0.6029810727928575</TD>
-      <TD>0.5693900169126209</TD>
-      <TD>0.6159126158941035</TD>
+      <TD>0.5262216560722663</TD>
+      <TD>0.5588873130931233</TD>
       <TD>0.9781736512352093</TD>
       <TD>0.011774327033159993</TD>
       <TD>439.0119795684568</TD>
@@ -961,13 +1148,14 @@
       <TD>9.554858058923758</TD>
       <TD>0.9402842611038018</TD>
       <TD>408.94306993350955</TD>
-      <TD>1.1226022717033235</TD>
+      <TD>0.6206230287948777</TD>
       <TD>-13.646574635788184</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -975,9 +1163,9 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.1635</TD>
+      <TD>0.1544</TD>
       <TD>0.323</TD>
-      <TD>0.0883</TD>
+      <TD>0.1404</TD>
       <TD>0.364</TD>
      </TR>
      <TR>
@@ -988,10 +1176,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>226.48794676690943</TD>
       <TD>226.485371740269</TD>
       <TD>0.06062159347064749</TD>
-      <TD>0.052004369378153115</TD>
-      <TD>0.06149157135899941</TD>
+      <TD>0.05731340494085657</TD>
+      <TD>0.062085508063404404</TD>
       <TD>0.5703239726443279</TD>
       <TD>0.004032613331596417</TD>
       <TD>145.9089636807165</TD>
@@ -1017,11 +1208,12 @@
       <TD>323.90746208046465</TD>
       <TD>0.19088133517956996</TD>
       <TD>-12.529022755886906</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  40351</TD>
-      <TD>WARN</TD>
-      <TD>8</TD>
+      <TD>FAIL</TD>
+      <TD>7</TD>
       <TD>1</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -1031,7 +1223,7 @@
       <TD>0</TD>
       <TD>0.414</TD>
       <TD>NaN</TD>
-      <TD>0.1438</TD>
+      <TD>0.2518</TD>
       <TD>0.48</TD>
      </TR>
      <TR>
@@ -1042,10 +1234,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>436.6461527861367</TD>
       <TD>436.63585803184435</TD>
       <TD>0.5042221792862724</TD>
-      <TD>0.515742177532502</TD>
-      <TD>0.528756870453833</TD>
+      <TD>0.4880257303262283</TD>
+      <TD>0.5095100900459215</TD>
       <TD>0.14117231503798536</TD>
       <TD>0.008779893563093381</TD>
       <TD>398.6851559436919</TD>
@@ -1071,11 +1266,12 @@
       <TD>188.79700528281853</TD>
       <TD>0.6891165985728062</TD>
       <TD>13.949053803634236</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  69608</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>8</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -1085,7 +1281,7 @@
       <TD>0</TD>
       <TD>0.2841</TD>
       <TD>NaN</TD>
-      <TD>0.3413</TD>
+      <TD>0.2176</TD>
       <TD>0.377</TD>
      </TR>
      <TR>
@@ -1096,10 +1292,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>1293.9737471636868</TD>
       <TD>1286.9246297745733</TD>
       <TD>18.489548275738233</TD>
-      <TD>18.45535977913596</TD>
-      <TD>13.983578265364713</TD>
+      <TD>19.188219554982652</TD>
+      <TD>18.240913291117977</TD>
       <TD>0.054614649387334444</TD>
       <TD>0.04396248130691019</TD>
       <TD>788.896029619722</TD>
@@ -1125,11 +1324,12 @@
       <TD>166.19050023674288</TD>
       <TD>0.7533404011589062</TD>
       <TD>42.75355705324572</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 194153</TD>
-      <TD>WARN</TD>
+      <TD>FAIL</TD>
       <TD>6</TD>
-      <TD>3</TD>
-      <TD>0</TD>
+      <TD>2</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -1139,7 +1339,7 @@
       <TD>0</TD>
       <TD>0.1037</TD>
       <TD>NaN</TD>
-      <TD>0.0645</TD>
+      <TD>0.0434</TD>
       <TD>0.58</TD>
      </TR>
      <TR>
@@ -1150,10 +1350,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>2725.907989624319</TD>
       <TD>2724.1490286607977</TD>
       <TD>69.74677778136069</TD>
-      <TD>60.921625335312</TD>
-      <TD>53.70918339470745</TD>
+      <TD>69.14319659379044</TD>
+      <TD>60.63348909336446</TD>
       <TD>0.6951147579984852</TD>
       <TD>0.020391616890871943</TD>
       <TD>1567.8282447050644</TD>
@@ -1179,11 +1382,12 @@
       <TD>163.92317452500143</TD>
       <TD>0.24019743221073864</TD>
       <TD>-13.143328076827395</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  10923</TD>
-      <TD>WARN</TD>
+      <TD>FAIL</TD>
       <TD>8</TD>
-      <TD>1</TD>
       <TD>0</TD>
+      <TD>1</TD>
       <TD>ACCEL_UPGRADED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -1193,7 +1397,7 @@
       <TD>0</TD>
       <TD>0.0906</TD>
       <TD>-0.69</TD>
-      <TD>0.0343</TD>
+      <TD>0.0292</TD>
       <TD>0.067</TD>
      </TR>
      <TR>
@@ -1204,10 +1408,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>110.01769414228697</TD>
       <TD>110.03043579664858</TD>
       <TD>0.09119424686578012</TD>
-      <TD>0.08903388247912858</TD>
-      <TD>0.09301076371114902</TD>
+      <TD>0.09606084433362128</TD>
+      <TD>0.09546382996774128</TD>
       <TD>0.7711758727302865</TD>
       <TD>0.01957242093963506</TD>
       <TD>35.58519961442668</TD>
@@ -1232,12 +1439,13 @@
       <TD>1.997277083277243</TD>
       <TD>155.59388514905075</TD>
       <TD>1.324244060969434</TD>
-      <TD>-0.5232450197575176</TD>
+      <TD>-5.1321012243331765</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC  622-1301-1</TD>
-      <TD>WARN</TD>
-      <TD>9</TD>
+      <TD>FAIL</TD>
+      <TD>7</TD>
       <TD>0</TD>
-      <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -1247,7 +1455,7 @@
       <TD>0</TD>
       <TD>0.3595</TD>
       <TD>NaN</TD>
-      <TD>0.2738</TD>
+      <TD>0.0936</TD>
       <TD>1.078</TD>
      </TR>
      <TR>
@@ -1258,10 +1466,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>2804.3590799310086</TD>
       <TD>2665.8895250464093</TD>
       <TD>241.28029213835333</TD>
-      <TD>156.99875343433814</TD>
-      <TD>137.01667706423586</TD>
+      <TD>252.24286560373503</TD>
+      <TD>218.03580722011702</TD>
       <TD>0.859460426042037</TD>
       <TD>0.021920394461608053</TD>
       <TD>932.7281541257403</TD>
@@ -1287,11 +1498,12 @@
       <TD>120.00365120017706</TD>
       <TD>0.5863303300066336</TD>
       <TD>-13.066606409999807</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
-      <TD>WARN</TD>
+      <TD>FAIL</TD>
       <TD>8</TD>
-      <TD>1</TD>
       <TD>0</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -1301,7 +1513,7 @@
       <TD>0</TD>
       <TD>0.0629</TD>
       <TD>0.167</TD>
-      <TD>0.0669</TD>
+      <TD>0.0243</TD>
       <TD>0.303</TD>
      </TR>
      <TR>
@@ -1312,6 +1524,9 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>345.4407408015558</TD>
       <TD>345.43934009382895</TD>
       <TD>0.25320093391629933</TD>
       <TD>0.26434451868334463</TD>
@@ -1320,9 +1535,9 @@
       <TD>0.013309992514801215</TD>
       <TD>137.38253375055382</TD>
       <TD>1.5113853421344499</TD>
-      <TD>0.01091507264656869</TD>
+      <TD>0.010915072646568677</TD>
       <TD>108.14087546617205</TD>
-      <TD>0.47279473138329325</TD>
+      <TD>0.47279473138329314</TD>
       <TD>56.68599312642779</TD>
       <TD>85.06066231118169</TD>
       <TD>2.945911823823663</TD>
@@ -1330,7 +1545,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.15097437691444598</TD>
-      <TD>0.002989562147012695</TD>
+      <TD>0.0029895621470126905</TD>
       <TD>0.0026136876061154083</TD>
       <TD>0.90935075</TD>
       <TD>0.744746428514043</TD>
@@ -1341,6 +1556,7 @@
       <TD>830.3621554187365</TD>
       <TD>0.3559227059394889</TD>
       <TD>-11.052929075899392</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
       <TD>WARN</TD>
       <TD>8</TD>
@@ -1353,7 +1569,7 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.4284</TD>
+      <TD>0.4225</TD>
       <TD>-0.439</TD>
       <TD>0.5379</TD>
       <TD>0.318</TD>
@@ -1366,17 +1582,20 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>211.41273451049665</TD>
       <TD>211.41455263045484</TD>
-      <TD>0.09568860180969346</TD>
+      <TD>0.09568860180969348</TD>
       <TD>0.09867100465098133</TD>
       <TD>0.09363730059482123</TD>
       <TD>0.3920711223525574</TD>
-      <TD>0.012828806098994465</TD>
+      <TD>0.012828806098994467</TD>
       <TD>119.40822645910976</TD>
       <TD>0.8966387303516804</TD>
-      <TD>0.007948867652230575</TD>
+      <TD>0.007948867652230577</TD>
       <TD>104.51603095555399</TD>
-      <TD>0.6159825448763835</TD>
+      <TD>0.6159825448763836</TD>
       <TD>57.82126737981764</TD>
       <TD>56.4092370377993</TD>
       <TD>2.316788612379328</TD>
@@ -1384,7 +1603,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.17302304293119028</TD>
-      <TD>0.005010028487620798</TD>
+      <TD>0.0050100284876207985</TD>
       <TD>0.003808795995603729</TD>
       <TD>0.9530951</TD>
       <TD>0.8146771172479181</TD>
@@ -1393,12 +1612,13 @@
       <TD>13.15114416843644</TD>
       <TD>1.1125254249212693</TD>
       <TD>730.6758124858077</TD>
-      <TD>0.4588162941164735</TD>
+      <TD>0.45881629411647346</TD>
       <TD>-24.63479376726535</TD>
+      <TD>INCOMPLETE</TD>
       <TD>Gaia DR3 1864682733293254016</TD>
-      <TD>PASS</TD>
-      <TD>10</TD>
-      <TD>0</TD>
+      <TD>WARN</TD>
+      <TD>9</TD>
+      <TD>1</TD>
       <TD>0</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>NONE</TD>
@@ -1420,6 +1640,9 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>188.15485852704936</TD>
       <TD>188.15107279383645</TD>
       <TD>0.15557087440281947</TD>
       <TD>0.15543736995900304</TD>
@@ -1430,7 +1653,7 @@
       <TD>0.706560454296926</TD>
       <TD>0.02555179689627198</TD>
       <TD>108.02123603026996</TD>
-      <TD>0.7366296693607443</TD>
+      <TD>0.7366296693607441</TD>
       <TD>118.67965531033026</TD>
       <TD>68.57621132783831</TD>
       <TD>1.5838632873549336</TD>
@@ -1449,10 +1672,11 @@
       <TD>466.49897000667835</TD>
       <TD>0.6270296883990281</TD>
       <TD>-12.566881302638421</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 2560-1313-1</TD>
       <TD>WARN</TD>
-      <TD>7</TD>
-      <TD>3</TD>
+      <TD>8</TD>
+      <TD>2</TD>
       <TD>0</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>LOW</TD>
@@ -1461,7 +1685,7 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.2803</TD>
+      <TD>0.2736</TD>
       <TD>NaN</TD>
       <TD>0.1068</TD>
       <TD>0.395</TD>
@@ -1474,15 +1698,18 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>365.5616165684838</TD>
       <TD>365.61367901844966</TD>
       <TD>0.5730171516110963</TD>
-      <TD>0.6662242204675408</TD>
-      <TD>0.6671332758205608</TD>
+      <TD>0.6636636783921972</TD>
+      <TD>0.6717332626323582</TD>
       <TD>0.3015756260440343</TD>
       <TD>0.030724250557445626</TD>
       <TD>307.22532316500497</TD>
       <TD>0.4230688525585612</TD>
-      <TD>0.013033562452992118</TD>
+      <TD>0.01303356245299212</TD>
       <TD>153.07632251379297</TD>
       <TD>3.7418434789652184</TD>
       <TD>6.94337597021804</TD>
@@ -1501,13 +1728,14 @@
       <TD>9.21355278537044</TD>
       <TD>1.0437442665896446</TD>
       <TD>374.4558289396979</TD>
-      <TD>0.848249786796376</TD>
+      <TD>0.8482497867963759</TD>
       <TD>-12.345852262913269</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 3583-690-1</TD>
       <TD>FAIL</TD>
-      <TD>6</TD>
+      <TD>5</TD>
       <TD>2</TD>
-      <TD>1</TD>
+      <TD>2</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -1517,7 +1745,7 @@
       <TD>0</TD>
       <TD>0.1549</TD>
       <TD>NaN</TD>
-      <TD>0.5948</TD>
+      <TD>0.7417</TD>
       <TD>5.521</TD>
      </TR>
      <TR>
@@ -1528,6 +1756,9 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>93.38321350797827</TD>
       <TD>93.38503854211173</TD>
       <TD>0.0831815292295132</TD>
       <TD>0.08732524766645611</TD>
@@ -1536,7 +1767,7 @@
       <TD>0.05088446312975268</TD>
       <TD>6.51395809935603</TD>
       <TD>0.6100154093245752</TD>
-      <TD>0.02850429252294745</TD>
+      <TD>0.028504292522947446</TD>
       <TD>150.75427943259834</TD>
       <TD>5.149181804690748</TD>
       <TD>45.07194652124899</TD>
@@ -1555,8 +1786,9 @@
       <TD>11.697923590780114</TD>
       <TD>1.1551349466676506</TD>
       <TD>273.1139481866747</TD>
-      <TD>1.0925269517285305</TD>
+      <TD>1.0925269517285308</TD>
       <TD>-11.309293183594288</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 1124-824-1</TD>
       <TD>WARN</TD>
       <TD>8</TD>
@@ -1582,6 +1814,9 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>89.54061624232561</TD>
       <TD>89.5424920852279</TD>
       <TD>0.039142712741634736</TD>
       <TD>0.03956380989286856</TD>
@@ -1592,7 +1827,7 @@
       <TD>0.47879360224410056</TD>
       <TD>0.016085014586026174</TD>
       <TD>115.33148107309862</TD>
-      <TD>1.9160792893026517</TD>
+      <TD>1.916079289302652</TD>
       <TD>23.440667033487102</TD>
       <TD>176.128427328663</TD>
       <TD>3.8673259963228417</TD>
@@ -1610,11 +1845,12 @@
       <TD>1.129310901851277</TD>
       <TD>264.3972223693853</TD>
       <TD>0.47985511087890376</TD>
-      <TD>-10.302305205527976</TD>
+      <TD>-10.811919270956057</TD>
+      <TD>INCOMPLETE</TD>
       <TD>AG+58 1091</TD>
       <TD>WARN</TD>
-      <TD>7</TD>
-      <TD>1</TD>
+      <TD>6</TD>
+      <TD>2</TD>
       <TD>0</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
@@ -1636,12 +1872,15 @@
       <TD>VERIFIED</TD>
       <TD>dark_compact_candidate</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>66.33974537857357</TD>
       <TD>66.34236263413909</TD>
       <TD>0.04217176566837406</TD>
       <TD>0.04367822406501887</TD>
       <TD>0.04247018860347396</TD>
       <TD>0.2642096523692832</TD>
-      <TD>0.07235290884654651</TD>
+      <TD>0.07235290884654652</TD>
       <TD>11.500104847354427</TD>
       <TD>0.43640905685066267</TD>
       <TD>0.014521327954162931</TD>
@@ -1665,6 +1904,7 @@
       <TD>238.85444585721635</TD>
       <TD>2.2121006522930102</TD>
       <TD>38.74407945570442</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
       <TD>FAIL</TD>
       <TD>8</TD>
@@ -1683,60 +1923,6 @@
       <TD>0.48</TD>
      </TR>
      <TR>
-      <TD>5383818303849948544</TD>
-      <TD>BH-045</TD>
-      <TD/>
-      <TD>hunt_unmodeled_rv_astro</TD>
-      <TD>VERIFIED</TD>
-      <TD>hierarchical_triple</TD>
-      <TD>triple</TD>
-      <TD>39.798433432199786</TD>
-      <TD>0.029447886680766144</TD>
-      <TD>0.026910117914944465</TD>
-      <TD>0.0260831254446785</TD>
-      <TD>0.11200403177443412</TD>
-      <TD>0.104999676281587</TD>
-      <TD>39.371330346148966</TD>
-      <TD>0.289993653557904</TD>
-      <TD>0.01579583584158276</TD>
-      <TD>133.36304238744881</TD>
-      <TD>6.329005157388518</TD>
-      <TD>241.8835175910952</TD>
-      <TD>130.4150947022318</TD>
-      <TD>3.3731634485213084</TD>
-      <TD>0.01767143694491521</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>0.053518239401938845</TD>
-      <TD>0.008811169809608421</TD>
-      <TD>0.0008091603775368134</TD>
-      <TD>1.8117846</TD>
-      <TD>0.695511580176336</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>5.559201397510727</TD>
-      <TD>1.5150752786348252</TD>
-      <TD>225.5227455435108</TD>
-      <TD>1.0818737439828168</TD>
-      <TD>-5.701334153985158</TD>
-      <TD>HD  99409</TD>
-      <TD>WARN</TD>
-      <TD>7</TD>
-      <TD>1</TD>
-      <TD>0</TD>
-      <TD>UNMODELED</TD>
-      <TD>NONE</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>xray_active_binary</TD>
-      <TD>1</TD>
-      <TD>0</TD>
-      <TD>0.1513</TD>
-      <TD>NaN</TD>
-      <TD>0.006</TD>
-      <TD>0.918</TD>
-     </TR>
-     <TR>
       <TD>3316078695157768448</TD>
       <TD>BH-007</TD>
       <TD/>
@@ -1744,6 +1930,9 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>1401.5145506213373</TD>
       <TD>1401.373549216156</TD>
       <TD>4.5095437039671475</TD>
       <TD>4.659851361612482</TD>
@@ -1762,7 +1951,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.9160768328038584</TD>
-      <TD>0.038710364387471274</TD>
+      <TD>0.03871036438747127</TD>
       <TD>0.021406467825858897</TD>
       <TD>1.2324175</TD>
       <TD>2.2173762130200876</TD>
@@ -1773,6 +1962,7 @@
       <TD>224.76325458065426</TD>
       <TD>0.7860340969095705</TD>
       <TD>-13.523488256240874</TD>
+      <TD>INCOMPLETE</TD>
       <TD>BD+01  1148</TD>
       <TD>WARN</TD>
       <TD>9</TD>
@@ -1798,10 +1988,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_goodman_weare_mcmc</TD>
+      <TD>364.0524609960021</TD>
       <TD>364.9142888153388</TD>
       <TD>1.254685104945384</TD>
-      <TD>1.3047130868640124</TD>
-      <TD>1.0741619420489883</TD>
+      <TD>1.1073029601162716</TD>
+      <TD>0.9959346202905976</TD>
       <TD>0.6116727600489895</TD>
       <TD>0.060655503426941364</TD>
       <TD>7.835663871314986</TD>
@@ -1827,6 +2020,7 @@
       <TD>220.50793712598357</TD>
       <TD>0.8968575776907259</TD>
       <TD>-6.4834397110633155</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  85747</TD>
       <TD>FAIL</TD>
       <TD>4</TD>
@@ -1839,9 +2033,9 @@
       <TD>incomplete_archive_coverage</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.3348</TD>
+      <TD>0.3422</TD>
       <TD>NaN</TD>
-      <TD>0.4854</TD>
+      <TD>0.4394</TD>
       <TD>4.26</TD>
      </TR>
      <TR>
@@ -1852,6 +2046,9 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>132.9183387265181</TD>
       <TD>132.92335372018522</TD>
       <TD>0.2004009528175458</TD>
       <TD>0.1982614212302849</TD>
@@ -1860,9 +2057,9 @@
       <TD>0.06415684062950519</TD>
       <TD>28.46662946612887</TD>
       <TD>0.29580012889468893</TD>
-      <TD>0.012982833617988547</TD>
+      <TD>0.012982833617988552</TD>
       <TD>95.27382293783253</TD>
-      <TD>2.6934922474874416</TD>
+      <TD>2.693492247487443</TD>
       <TD>156.90708991402064</TD>
       <TD>25.546707447296793</TD>
       <TD>2.053035856748418</TD>
@@ -1870,7 +2067,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.022583088789828665</TD>
-      <TD>0.0029248538436105745</TD>
+      <TD>0.002924853843610576</TD>
       <TD>0.0005609924076559358</TD>
       <TD>1.0615447</TD>
       <TD>0.35682381825956266</TD>
@@ -1879,12 +2076,13 @@
       <TD>4.095831756403766</TD>
       <TD>1.1170954382145017</TD>
       <TD>174.69723892351126</TD>
-      <TD>0.7544717151707394</TD>
+      <TD>0.7544717151707392</TD>
       <TD>-14.829456819215238</TD>
+      <TD>INCOMPLETE</TD>
       <TD>Gaia DR3 180245178822473344</TD>
       <TD>WARN</TD>
-      <TD>9</TD>
-      <TD>1</TD>
+      <TD>8</TD>
+      <TD>2</TD>
       <TD>0</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>LOW</TD>
@@ -1906,6 +2104,9 @@
       <TD>VERIFIED</TD>
       <TD>dark_compact_candidate</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>52.93826680198192</TD>
       <TD>52.93569987058376</TD>
       <TD>0.02755663951437565</TD>
       <TD>0.027512051500913515</TD>
@@ -1914,9 +2115,9 @@
       <TD>0.0680155879101082</TD>
       <TD>51.146617783282196</TD>
       <TD>0.32346719655469613</TD>
-      <TD>0.024796983311442897</TD>
+      <TD>0.0247969833114429</TD>
       <TD>57.34076927464466</TD>
-      <TD>3.904595432214809</TD>
+      <TD>3.9045954322148093</TD>
       <TD>252.79826569389382</TD>
       <TD>46.48932009515137</TD>
       <TD>1.6180343005582243</TD>
@@ -1924,7 +2125,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.3803738851461788</TD>
-      <TD>0.08487522589265913</TD>
+      <TD>0.08487522589265914</TD>
       <TD>0.011989281151680412</TD>
       <TD>1.0722116</TD>
       <TD>1.282367119065257</TD>
@@ -1934,7 +2135,8 @@
       <TD>1.1303855854982496</TD>
       <TD>169.8690842670582</TD>
       <TD>1.039070803155188</TD>
-      <TD>-7.64157845718962</TD>
+      <TD>-8.155296738510867</TD>
+      <TD>COMPLETE</TD>
       <TD/>
       <TD>PASS</TD>
       <TD>10</TD>
@@ -1960,10 +2162,13 @@
       <TD>VERIFIED</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_goodman_weare_mcmc</TD>
+      <TD>4517.2520827838725</TD>
       <TD>2228.4967500968837</TD>
       <TD>232.97844098495113</TD>
-      <TD>346.66014128772986</TD>
-      <TD>535.8899019288069</TD>
+      <TD>346.12808170713197</TD>
+      <TD>638.5091110831836</TD>
       <TD>0.5819984607068613</TD>
       <TD>0.017785416719020366</TD>
       <TD>1251.8374517485597</TD>
@@ -1989,6 +2194,7 @@
       <TD>163.32211771888663</TD>
       <TD>0.6904466617692886</TD>
       <TD>18.74878557691197</TD>
+      <TD>INCOMPLETE</TD>
       <TD>V* KO UMa</TD>
       <TD>FAIL</TD>
       <TD>5</TD>
@@ -2003,7 +2209,7 @@
       <TD>0</TD>
       <TD>0.499</TD>
       <TD>-1.1</TD>
-      <TD>0.0491</TD>
+      <TD>0.0578</TD>
       <TD>0.17</TD>
      </TR>
      <TR>
@@ -2014,8 +2220,11 @@
       <TD>VERIFIED</TD>
       <TD>hierarchical_triple</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>342.4131525934251</TD>
       <TD>342.98058213439583</TD>
-      <TD>2.1819076387003418</TD>
+      <TD>2.181907638700342</TD>
       <TD>2.4460603829558636</TD>
       <TD>2.9045834288353376</TD>
       <TD>0.19385932167985126</TD>
@@ -2024,7 +2233,7 @@
       <TD>0.20640788836710136</TD>
       <TD>0.023403784786070695</TD>
       <TD>72.32427520507568</TD>
-      <TD>4.2689022523814995</TD>
+      <TD>4.268902252381502</TD>
       <TD>90.05785383052314</TD>
       <TD>80.89386067977101</TD>
       <TD>0.780872924935841</TD>
@@ -2043,10 +2252,11 @@
       <TD>93.95069004402158</TD>
       <TD>0.7433940753352208</TD>
       <TD>-18.712694650394013</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 275461</TD>
       <TD>WARN</TD>
-      <TD>8</TD>
-      <TD>2</TD>
+      <TD>7</TD>
+      <TD>3</TD>
       <TD>0</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>MODERATE</TD>
@@ -2068,6 +2278,9 @@
       <TD>VERIFIED</TD>
       <TD>hierarchical_triple</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>38.05506954215894</TD>
       <TD>38.05371899167875</TD>
       <TD>0.02293689966176567</TD>
       <TD>0.025203718895006944</TD>
@@ -2078,7 +2291,7 @@
       <TD>0.11602871879858058</TD>
       <TD>0.009180401797685976</TD>
       <TD>75.75774090068133</TD>
-      <TD>5.300880681695803</TD>
+      <TD>5.300880681695801</TD>
       <TD>343.6370033220944</TD>
       <TD>45.226520863604684</TD>
       <TD>1.4798745051623228</TD>
@@ -2086,7 +2299,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.04440256521438359</TD>
-      <TD>0.010672913509574116</TD>
+      <TD>0.010672913509574118</TD>
       <TD>0.0015302181489268742</TD>
       <TD>2.0182307</TD>
       <TD>0.6876010780088682</TD>
@@ -2097,6 +2310,7 @@
       <TD>86.07033578115222</TD>
       <TD>1.1598899884902265</TD>
       <TD>9.600877344883951</TD>
+      <TD>COMPLETE</TD>
       <TD>TYC 3558-1365-1</TD>
       <TD>PASS</TD>
       <TD>10</TD>
@@ -2122,10 +2336,13 @@
       <TD>VERIFIED</TD>
       <TD>exoplanet_candidate</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>2089.785876054701</TD>
       <TD>2006.5973683843522</TD>
       <TD>189.93968795858908</TD>
-      <TD>202.9701035009316</TD>
-      <TD>163.28418748512195</TD>
+      <TD>260.24503618555946</TD>
+      <TD>170.08410932246238</TD>
       <TD>0.5229172649516771</TD>
       <TD>0.05901589582954035</TD>
       <TD>636.2776963298934</TD>
@@ -2151,11 +2368,12 @@
       <TD>64.21422938767569</TD>
       <TD>1.1531931475904273</TD>
       <TD>-2.7414717604245418</TD>
+      <TD>INCOMPLETE</TD>
       <TD>*  20 Ari</TD>
       <TD>FAIL</TD>
       <TD>6</TD>
-      <TD>2</TD>
       <TD>1</TD>
+      <TD>2</TD>
       <TD>UNMODELED</TD>
       <TD>NONE</TD>
       <TD>NaN</TD>
@@ -2163,64 +2381,10 @@
       <TD>xray_active_binary</TD>
       <TD>1</TD>
       <TD>0</TD>
-      <TD>0.4411</TD>
+      <TD>0.4425</TD>
       <TD>-0.935</TD>
-      <TD>0.0393</TD>
+      <TD>0.1822</TD>
       <TD>0.601</TD>
-     </TR>
-     <TR>
-      <TD>5383315827036173696</TD>
-      <TD>BH-050</TD>
-      <TD/>
-      <TD>hunt_unmodeled_rv_astro</TD>
-      <TD>PROVISIONAL</TD>
-      <TD>stellar_or_wd_binary</TD>
-      <TD>joint</TD>
-      <TD>142.02152143559636</TD>
-      <TD>0.05258980856337023</TD>
-      <TD>0.052331432007378</TD>
-      <TD>0.04358689348609346</TD>
-      <TD>0.9363848988421505</TD>
-      <TD>0.004717732143612001</TD>
-      <TD>3.131408161918645</TD>
-      <TD>1.4853085474047334</TD>
-      <TD>0.021581606173509304</TD>
-      <TD>84.12592745440863</TD>
-      <TD>0.9156251153637838</TD>
-      <TD>36.494881213217646</TD>
-      <TD>239.43178752554655</TD>
-      <TD>7.249150536575079</TD>
-      <TD>0.010803340119448415</TD>
-      <TD>44.484078285503294</TD>
-      <TD>15.360879091822763</TD>
-      <TD>0.0568932591304953</TD>
-      <TD>0.0024848733290588607</TD>
-      <TD>0.0004002615480276844</TD>
-      <TD>1.1211349</TD>
-      <TD>0.5393070047612806</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>9.579536593791708</TD>
-      <TD>1.3416494858382875</TD>
-      <TD>523.5711441901038</TD>
-      <TD>4.784236648321002</TD>
-      <TD>-3.0024806860093918</TD>
-      <TD>CD-41  6462</TD>
-      <TD>FAIL</TD>
-      <TD>8</TD>
-      <TD>0</TD>
-      <TD>1</TD>
-      <TD>UNMODELED</TD>
-      <TD>LOW</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>clean_photosphere</TD>
-      <TD>0</TD>
-      <TD>0</TD>
-      <TD>0.3033</TD>
-      <TD>-0.159</TD>
-      <TD>0.1105</TD>
-      <TD>0.487</TD>
      </TR>
      <TR>
       <TD>4009121799224513280</TD>
@@ -2230,12 +2394,15 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>3274.7732389944586</TD>
       <TD>3246.795471441026</TD>
       <TD>624.4097039698695</TD>
-      <TD>301.3901896735442</TD>
-      <TD>274.7508065760321</TD>
+      <TD>496.57430251025744</TD>
+      <TD>357.99796430590686</TD>
       <TD>0.5810610745045144</TD>
-      <TD>0.0362666291182898</TD>
+      <TD>0.036266629118289796</TD>
       <TD>503.69535436314357</TD>
       <TD>6.264049625801815</TD>
       <TD>1.1353841796119626</TD>
@@ -2257,13 +2424,14 @@
       <TD>30.141752359169633</TD>
       <TD>2.876400101462618</TD>
       <TD>129.65798024284658</TD>
-      <TD>1.3108648255598432</TD>
+      <TD>1.2233754626286686</TD>
       <TD>49.917423882186064</TD>
+      <TD>INCOMPLETE</TD>
       <TD/>
-      <TD>WARN</TD>
+      <TD>FAIL</TD>
       <TD>4</TD>
-      <TD>5</TD>
-      <TD>0</TD>
+      <TD>4</TD>
+      <TD>1</TD>
       <TD>UNMODELED</TD>
       <TD>MODERATE</TD>
       <TD>NaN</TD>
@@ -2271,9 +2439,9 @@
       <TD>optical_ir_blend_excess</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.2307</TD>
+      <TD>0.2392</TD>
       <TD>0.033</TD>
-      <TD>0.3776</TD>
+      <TD>0.3444</TD>
       <TD>0.52</TD>
      </TR>
      <TR>
@@ -2284,10 +2452,13 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>joint</TD>
+      <TD/>
+      <TD>goodman_weare_mcmc</TD>
+      <TD>2070.483736422754</TD>
       <TD>2051.8210410370557</TD>
       <TD>210.2392581832155</TD>
-      <TD>105.33159903521118</TD>
-      <TD>105.57089599047526</TD>
+      <TD>168.00863259116932</TD>
+      <TD>118.16896822350759</TD>
       <TD>0.09040104061129861</TD>
       <TD>0.04630070980739048</TD>
       <TD>289.76440378133196</TD>
@@ -2311,13 +2482,14 @@
       <TD>23.917695411585207</TD>
       <TD>2.373456744540706</TD>
       <TD>123.73736071148741</TD>
-      <TD>0.6451112243457551</TD>
+      <TD>0.33019652129579097</TD>
       <TD>76.56045392491767</TD>
+      <TD>INCOMPLETE</TD>
       <TD>TYC 3507-2088-1</TD>
       <TD>FAIL</TD>
       <TD>5</TD>
-      <TD>2</TD>
-      <TD>2</TD>
+      <TD>1</TD>
+      <TD>3</TD>
       <TD>UNMODELED</TD>
       <TD>LOW</TD>
       <TD>NaN</TD>
@@ -2327,7 +2499,7 @@
       <TD>0</TD>
       <TD>0.0467</TD>
       <TD>-1.215</TD>
-      <TD>0.1583</TD>
+      <TD>0.0216</TD>
       <TD>0.316</TD>
      </TR>
      <TR>
@@ -2338,8 +2510,11 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>888.0647088816894</TD>
       <TD>888.0866561840542</TD>
-      <TD>1.3997749454817328</TD>
+      <TD>1.399774945481733</TD>
       <TD>1.4539620250218377</TD>
       <TD>1.3887024017270733</TD>
       <TD>0.22240004379229922</TD>
@@ -2352,7 +2527,7 @@
       <TD>282.7897270936831</TD>
       <TD>57.570586629214354</TD>
       <TD>2.821122781950388</TD>
-      <TD>0.01015633649157549</TD>
+      <TD>0.010156336491575489</TD>
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.08835571630025511</TD>
@@ -2367,6 +2542,7 @@
       <TD>529.2021136845296</TD>
       <TD>0.4741168185108382</TD>
       <TD>68.91065841937356</TD>
+      <TD>COMPLETE</TD>
       <TD>TYC 8598-126-1</TD>
       <TD>WARN</TD>
       <TD>9</TD>
@@ -2379,7 +2555,7 @@
       <TD>xray_active_binary</TD>
       <TD>1</TD>
       <TD>0</TD>
-      <TD>0.0929</TD>
+      <TD>0.0915</TD>
       <TD>-0.764</TD>
       <TD>0.0995</TD>
       <TD>0.15</TD>
@@ -2392,8 +2568,11 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>1170.8531925632942</TD>
       <TD>1170.896326711372</TD>
-      <TD>1.2380827142729505</TD>
+      <TD>1.2380827142729507</TD>
       <TD>1.2802465224972366</TD>
       <TD>1.2459982936957203</TD>
       <TD>0.6776095285268926</TD>
@@ -2420,11 +2599,12 @@
       <TD>2.8868512126207677</TD>
       <TD>515.272802608903</TD>
       <TD>0.5127399497726076</TD>
-      <TD>-16.265407389430276</TD>
+      <TD>NaN</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD  85655</TD>
-      <TD>PASS</TD>
-      <TD>10</TD>
-      <TD>0</TD>
+      <TD>WARN</TD>
+      <TD>9</TD>
+      <TD>1</TD>
       <TD>0</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>NONE</TD>
@@ -2433,64 +2613,10 @@
       <TD>clean_photosphere</TD>
       <TD>0</TD>
       <TD>0</TD>
-      <TD>0.1193</TD>
+      <TD>0.1197</TD>
       <TD>NaN</TD>
       <TD>0.326</TD>
       <TD>0.126</TD>
-     </TR>
-     <TR>
-      <TD>4883510895115548928</TD>
-      <TD>BH-018</TD>
-      <TD/>
-      <TD>hunt_sb1_compact</TD>
-      <TD>PROVISIONAL</TD>
-      <TD>stellar_or_wd_binary</TD>
-      <TD>astro</TD>
-      <TD>1775.7778507875187</TD>
-      <TD>24.807050042055913</TD>
-      <TD>26.141409932755778</TD>
-      <TD>24.21690510860799</TD>
-      <TD>0.4024334483384754</TD>
-      <TD>0.013207130929157483</TD>
-      <TD>189.34012614774224</TD>
-      <TD>2.0409672946491733</TD>
-      <TD>0.02513064142344255</TD>
-      <TD>104.1786152552782</TD>
-      <TD>0.3160546980801652</TD>
-      <TD>254.68594402050968</TD>
-      <TD>44.85926085450088</TD>
-      <TD>2.181358743005648</TD>
-      <TD>0.0076434997784507065</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>0.03465213769315213</TD>
-      <TD>0.0006997718254981797</TD>
-      <TD>0.0008101643198384187</TD>
-      <TD>0.979206</TD>
-      <TD>0.4049098075883394</TD>
-      <TD>1.780027780490936</TD>
-      <TD>0.365566052973824</TD>
-      <TD>36.93798358317503</TD>
-      <TD>1.29011177263301</TD>
-      <TD>456.09933472196235</TD>
-      <TD>2.8121527378623594</TD>
-      <TD>-16.26625579406312</TD>
-      <TD>Gaia DR3 4883510895115548928</TD>
-      <TD>FAIL</TD>
-      <TD>5</TD>
-      <TD>3</TD>
-      <TD>2</TD>
-      <TD>SB1_UPGRADED</TD>
-      <TD>NONE</TD>
-      <TD>-3.03</TD>
-      <TD>59.45</TD>
-      <TD>eclipsing_binary_detected</TD>
-      <TD>1</TD>
-      <TD>1</TD>
-      <TD>0.2267</TD>
-      <TD>-0.55</TD>
-      <TD>0.0644</TD>
-      <TD>0.108</TD>
      </TR>
      <TR>
       <TD>4478420918484111360</TD>
@@ -2500,6 +2626,9 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>385.6095648908069</TD>
       <TD>385.62561303328124</TD>
       <TD>0.7465702691196123</TD>
       <TD>0.8130274097084111</TD>
@@ -2510,7 +2639,7 @@
       <TD>1.990491856132655</TD>
       <TD>0.04338651633629419</TD>
       <TD>91.12075046617541</TD>
-      <TD>1.976578958193544</TD>
+      <TD>1.9765789581935445</TD>
       <TD>146.55910032554857</TD>
       <TD>139.42083330208376</TD>
       <TD>3.2718021575696103</TD>
@@ -2518,7 +2647,7 @@
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.20200811560987716</TD>
-      <TD>0.012175113923725916</TD>
+      <TD>0.012175113923725918</TD>
       <TD>0.0031488498998229982</TD>
       <TD>2.85168</TD>
       <TD>1.5840378186109247</TD>
@@ -2529,10 +2658,11 @@
       <TD>333.072363018078</TD>
       <TD>0.47045382378119344</TD>
       <TD>-10.628182266803616</TD>
+      <TD>INCOMPLETE</TD>
       <TD>HD 169689</TD>
-      <TD>PASS</TD>
-      <TD>10</TD>
-      <TD>0</TD>
+      <TD>WARN</TD>
+      <TD>9</TD>
+      <TD>1</TD>
       <TD>0</TD>
       <TD>SB1_UPGRADED</TD>
       <TD>NONE</TD>
@@ -2554,6 +2684,9 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>21.23099942496768</TD>
       <TD>21.231143425051805</TD>
       <TD>0.003114889573354647</TD>
       <TD>0.003104722422783368</TD>
@@ -2583,6 +2716,7 @@
       <TD>300.20442790982435</TD>
       <TD>1.0919662171771858</TD>
       <TD>1.2870555670367878</TD>
+      <TD>INCOMPLETE</TD>
       <TD>*  96 Aqr</TD>
       <TD>WARN</TD>
       <TD>7</TD>
@@ -2608,6 +2742,9 @@
       <TD>PROVISIONAL</TD>
       <TD>hierarchical_triple</TD>
       <TD>triple</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>303.18281984031194</TD>
       <TD>303.19008111044997</TD>
       <TD>0.8638436497948866</TD>
       <TD>0.9471712964048038</TD>
@@ -2637,6 +2774,7 @@
       <TD>213.2775820692503</TD>
       <TD>0.9171421385601374</TD>
       <TD>81.36145833438395</TD>
+      <TD>INCOMPLETE</TD>
       <TD>ROTSE1 J185620.49+440136.0</TD>
       <TD>FAIL</TD>
       <TD>7</TD>
@@ -2662,12 +2800,15 @@
       <TD>PROVISIONAL</TD>
       <TD>stellar_or_wd_binary</TD>
       <TD>astro</TD>
+      <TD/>
+      <TD>marginalized_student_t_is</TD>
+      <TD>265.52714864804335</TD>
       <TD>265.46583485287005</TD>
       <TD>0.7374080973207606</TD>
       <TD>0.7464253589553209</TD>
       <TD>0.745108943605203</TD>
       <TD>0.346095867983691</TD>
-      <TD>0.06830652224362967</TD>
+      <TD>0.06830652224362965</TD>
       <TD>42.23689744321448</TD>
       <TD>0.46785629194031847</TD>
       <TD>0.021760882863180155</TD>
@@ -2676,7 +2817,7 @@
       <TD>276.4474156434466</TD>
       <TD>17.994469169940714</TD>
       <TD>1.722100504395134</TD>
-      <TD>0.014586258660971393</TD>
+      <TD>0.014586258660971395</TD>
       <TD>NaN</TD>
       <TD>NaN</TD>
       <TD>0.03795990519236516</TD>
@@ -2691,10 +2832,11 @@
       <TD>207.3766866610731</TD>
       <TD>0.6194852257466069</TD>
       <TD>102.96688850471011</TD>
+      <TD>INCOMPLETE</TD>
       <TD>Gaia DR3 1977099276019785984</TD>
       <TD>FAIL</TD>
-      <TD>8</TD>
-      <TD>1</TD>
+      <TD>7</TD>
+      <TD>2</TD>
       <TD>1</TD>
       <TD>PUBLISHED_ASTRO</TD>
       <TD>MODERATE</TD>
@@ -2707,60 +2849,6 @@
       <TD>-1.018</TD>
       <TD>0.0361</TD>
       <TD>1.037</TD>
-     </TR>
-     <TR>
-      <TD>5518145394599285248</TD>
-      <TD>BH-028</TD>
-      <TD/>
-      <TD>hunt_sb1_compact</TD>
-      <TD>PROVISIONAL</TD>
-      <TD>hierarchical_triple</TD>
-      <TD>triple</TD>
-      <TD>54.15611844962391</TD>
-      <TD>0.026770383146564474</TD>
-      <TD>0.026127354640458123</TD>
-      <TD>0.026099270736146707</TD>
-      <TD>0.11235209260763004</TD>
-      <TD>0.0832788908226013</TD>
-      <TD>13.151493921894328</TD>
-      <TD>0.5235946051987105</TD>
-      <TD>0.033013196661924496</TD>
-      <TD>116.06505743848057</TD>
-      <TD>5.28189646026811</TD>
-      <TD>7.0912089376894105</TD>
-      <TD>146.71630578829217</TD>
-      <TD>1.7088483031541013</TD>
-      <TD>0.032531419223600117</TD>
-      <TD>NaN</TD>
-      <TD>NaN</TD>
-      <TD>1.308459682762665</TD>
-      <TD>0.3103751806380212</TD>
-      <TD>0.039050536959732804</TD>
-      <TD>1.2591931</TD>
-      <TD>2.769047237382863</TD>
-      <TD>1.9103404941305668</TD>
-      <TD>1.292139811196134</TD>
-      <TD>19.032238606671203</TD>
-      <TD>2.2657009320698895</TD>
-      <TD>184.54593995038078</TD>
-      <TD>0.8169639350040815</TD>
-      <TD>56.20603201903951</TD>
-      <TD>CD-48  3202</TD>
-      <TD>FAIL</TD>
-      <TD>7</TD>
-      <TD>2</TD>
-      <TD>1</TD>
-      <TD>SB1_UPGRADED</TD>
-      <TD>NONE</TD>
-      <TD>11.12</TD>
-      <TD>11.85</TD>
-      <TD>xray_active_binary</TD>
-      <TD>1</TD>
-      <TD>0</TD>
-      <TD>0.1131</TD>
-      <TD>NaN</TD>
-      <TD>0.8218</TD>
-      <TD>0.897</TD>
      </TR>
     </TABLEDATA>
    </DATA>
