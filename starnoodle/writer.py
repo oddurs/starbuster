@@ -107,7 +107,7 @@ def _sections(d: dict[str, Any]) -> tuple[list[tuple[str, str]], list[dict[str, 
         f"and a photocentre semimajor axis of {axis:.6g} mas."
     )
     prior_context = {
-        "SB1_UPGRADED": "The source is a known Gaia single-lined spectroscopic binary.",
+        "SB1_UPGRADED": "The selected Gaia table reports an SB1 solution.",
         "ACCEL_UPGRADED": "The selected Gaia tables already report acceleration.",
         "PUBLISHED_ASTRO": "The selected Gaia tables already contain an astrometric solution.",
         "VIM_FLAGGED": "The selected Gaia tables flag variability-induced motion.",

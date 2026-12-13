@@ -17,6 +17,7 @@ from starnoodle.catalog import DiscoveryCatalog
 from starnoodle.export import export_paper_bundle
 from starnoodle.integrity import atomic_write
 from starnoodle.pipeline import dispatch_writer, evaluate_candidates, write_pipeline_report
+from starnoodle.scholarly import run_scholarly_review
 from starnoodle.sources.provenance import utc_now_iso
 
 
@@ -34,6 +35,10 @@ class DaemonConfig:
     fetch_live_metadata: bool = True
     status_path: Path | None = None
     writer_enabled: bool = True
+    search_literature: bool = False
+    literature_cache: Path | None = None
+    assessments_path: Path | None = None
+    catalog_priors_path: Path | None = None
 
     @property
     def resolved_status_path(self) -> Path:
@@ -129,6 +134,17 @@ def run_daemon_cycle(
         paper_dir,
         calibration_path=cal_path if cal_path.exists() else None,
     )
+
+    if cfg.writer_enabled:
+        review = run_scholarly_review(
+            catalog,
+            cfg.results_dir / "scholarly-review.json",
+            cache_dir=cfg.literature_cache,
+            live=cfg.search_literature,
+            assessments_path=cfg.assessments_path,
+            catalog_priors_path=cfg.catalog_priors_path,
+        )
+        cycle_summary["scholarly"] = review["summary"]
 
     cycle_summary["elapsed_s"] = round(time.perf_counter() - t0, 3)
     cycle_summary["finished_at_utc"] = utc_now_iso()

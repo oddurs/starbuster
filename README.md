@@ -86,6 +86,16 @@ and drafts. The portal's `/verification` page displays the daemon snapshot. For 
 standalone run, copy its `pipeline.json` to `results/verification-pipeline.json`
 after checking the run.
 
+## Scholarly Review
+
+The [novelty and release-readiness review](docs/scholarly-review-2026-12-13/README.md)
+searches primary and supplementary Gaia orbit tables, verifies cross-release
+identities, and records bounded Crossref and arXiv searches. It separates an older
+observation, a companion signal, and a prior orbital solution. The writer and daemon
+run this final stage automatically. Use `--search-literature` for fresh queries.
+The portal's `/scholarly` view shows prior work, independent rubric dimensions,
+search limits and release blockers. No score overrides a failed scientific gate.
+
 ## Discovery search records
 
 The [broadening discovery run](results/broadening-2026-12-12/README.md) fixes all four broadened Gaia DR4 TAP queries, harvests 66 fresh targets via ESA's DR4 CDN VOParquet repository, and adds 12 screened orbits (`BH-039`–`BH-050`, six DR3 NSS recoveries/upgrades and six new orbital leads) alongside honest null yields in the bright white-dwarf and nearby M-dwarf niches.

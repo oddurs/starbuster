@@ -124,7 +124,7 @@ const CURATED_POSTS: readonly CuratedPostSpec[] = [
       },
       {
         sourceId: "5383818303849948544",
-        role: "Hierarchical triple lead confirmed by independent pure-RV period recovery (39.795 d)",
+        role: "Historical triple candidate. A separate Gaia RV fit recovered a 39.795 d period. The hierarchy remains unconfirmed.",
       },
       {
         sourceId: "2061024551888440064",

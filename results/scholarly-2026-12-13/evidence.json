@@ -1,0 +1,1251 @@
+{
+  "schema_version": 1,
+  "reviewed_utc": "2026-12-13T01:13:09Z",
+  "source_commit": "97e0c79f113acd53c2d7f1d5c2dbc3a1b6ffb5c1",
+  "scope": "Five purposively selected systems. Proposed claim kinds describe questions for human review. No priority determination, scientific promotion or acceptance estimate.",
+  "inputs": [
+    {
+      "path": "results/academic-2026-12-13/discoveries.json",
+      "sha256": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31"
+    },
+    {
+      "path": "results/academic-2026-12-13/pipeline.json",
+      "sha256": "eafc7bf8713b83ef8cfd5caa3673fa97a5045a66dd8ebbdf92673835b7fc5122"
+    },
+    {
+      "path": "results/broadening-2026-12-12/prior-audit.json",
+      "sha256": "e4b9aa79e123262c273dd0f6d0816649deeeda6d00ae99258c5f3b663bc5ccb6"
+    }
+  ],
+  "references": [
+    {
+      "id": "prisma",
+      "claim_kind": "reporting",
+      "title": "Rethlefsen et al. (2021), PRISMA-S",
+      "url": "https://link.springer.com/article/10.1186/s13643-020-01542-z",
+      "doi": "10.1186/s13643-020-01542-z",
+      "bibcode": null,
+      "excerpt": "Report the time frame during which searches were conducted"
+    },
+    {
+      "id": "cope",
+      "claim_kind": "publication_ethics",
+      "title": "COPE Council, redundant publication in a published article",
+      "url": "https://publicationethics.org/sites/default/files/2025-04/duplicate-publication-published-article-cope-flowchart.pdf",
+      "doi": "10.24318/cope.2019.2.13",
+      "bibcode": null,
+      "excerpt": "Check extent and nature of overlap/redundancy."
+    },
+    {
+      "id": "aas-data",
+      "claim_kind": "citation",
+      "title": "AAS Journal Reference Instructions",
+      "url": "https://journals.aas.org/references/",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "the specific source(s) of a dataset used in a manuscript"
+    },
+    {
+      "id": "aas-code",
+      "claim_kind": "citation",
+      "title": "AAS Policy Statement on Software",
+      "url": "https://journals.aas.org/policy-statement-on-software/",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "archive the published version of their code"
+    },
+    {
+      "id": "rnaas",
+      "claim_kind": "venue",
+      "title": "Research Notes of the AAS",
+      "url": "https://journals.aas.org/research-notes/",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "non-peer reviewed, indexed and secure record of works in progress"
+    },
+    {
+      "id": "limits",
+      "claim_kind": "venue",
+      "title": "AAS Research Note Preparation Guidelines",
+      "url": "https://journals.aas.org/research-note-preparation-guidelines",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "The 1,500 word count limit includes title, headers, captions, and references with 150 words reserved for the required abstract."
+    },
+    {
+      "id": "artifact",
+      "claim_kind": "review_example",
+      "title": "PPoPP 2025 Artifact Evaluation",
+      "url": "https://ppopp25.sigplan.org/track/PPoPP-2025-artifact-evaluation",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "documented, complete, consistent, exercisable"
+    },
+    {
+      "id": "ads",
+      "claim_kind": "search",
+      "title": "ADS Search Syntax",
+      "url": "https://ui.adsabs.harvard.edu/help/search/search-syntax",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "bibliographic records that have been tagged with astronomical objects by SIMBAD and NED"
+    },
+    {
+      "id": "simbad",
+      "claim_kind": "search",
+      "title": "CDS SIMBAD",
+      "url": "https://simbad.astro.unistra.fr/simbad/",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "The SIMBAD astronomical database"
+    },
+    {
+      "id": "nasa",
+      "claim_kind": "catalog_policy",
+      "title": "NASA Exoplanet Archive inclusion criteria",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/docs/exoplanet_criteria.html",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "Sufficient follow-up observations and validation have been undertaken to deem the possibility of the object being a false positive as unlikely."
+    },
+    {
+      "id": "ps",
+      "claim_kind": "catalog_policy",
+      "title": "NASA Exoplanet Archive Planetary Systems column definitions",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "each row containing a self-contained set of parameters"
+    },
+    {
+      "id": "cross",
+      "claim_kind": "identity",
+      "title": "Gaia@AIP DR4 neighbourhood table",
+      "url": "https://gaia.aip.de/metadata/gaiadr4/dr3_neighbourhood/",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "correspond to the same astrophysical object"
+    },
+    {
+      "id": "dr3-nss",
+      "claim_kind": "catalog",
+      "title": "Gaia Collaboration (2023), Gaia DR3 stellar multiplicity",
+      "url": "https://arxiv.org/abs/2206.05595",
+      "doi": "10.1051/0004-6361/202243782",
+      "bibcode": "2023A&A...674A..34G",
+      "excerpt": "Stellar multiplicity, a teaser for the hidden treasure"
+    },
+    {
+      "id": "geometry",
+      "claim_kind": "method",
+      "title": "Halbwachs et al. (2023), Gaia DR3 astrometric binary processing, Appendix A",
+      "url": "https://arxiv.org/abs/2206.05726",
+      "doi": "10.1051/0004-6361/202243969",
+      "bibcode": null,
+      "excerpt": "Campbell orbital elements from orbital solutions expressed in Thiele-Innes elements"
+    },
+    {
+      "id": "dr4-nss",
+      "claim_kind": "catalog",
+      "title": "Gaia@AIP DR4 two-body orbits",
+      "url": "https://gaia.aip.de/metadata/gaiadr4/nss_two_body_orbit/",
+      "doi": null,
+      "bibcode": null,
+      "excerpt": "NSS model adopted"
+    },
+    {
+      "id": "hr78",
+      "claim_kind": "bibliography_only",
+      "title": "HR 6902 spectroscopy (1978), SIMBAD metadata only",
+      "url": "https://doi.org/10.1086/112243",
+      "doi": "10.1086/112243",
+      "bibcode": "1978AJ.....83..615H",
+      "excerpt": "Bright new spectroscopic binaries discovered from composite spectra."
+    },
+    {
+      "id": "hr86",
+      "claim_kind": "published_orbit",
+      "title": "Griffin and Griffin (1986), elements via SB9 sequence 1050",
+      "url": "https://doi.org/10.1007/BF02714210",
+      "doi": "10.1007/BF02714210",
+      "bibcode": "1986JApA....7..195G",
+      "excerpt": "Composite spectra. Paper 1 : HR 6902."
+    },
+    {
+      "id": "mac",
+      "claim_kind": "published_orbit",
+      "title": "Maceroni (2019), Table 1 and discussion, pp. 80–82",
+      "url": "https://popups.uliege.be/0037-9565/index.php?file=1&id=9264#page=6",
+      "doi": "10.25518/0037-9565.9264",
+      "bibcode": null,
+      "excerpt": "The system, HR 6902 (= HD 169689), is a long period binary belonging to the ζ Aur class."
+    },
+    {
+      "id": "des",
+      "claim_kind": "prior_signal",
+      "title": "Desidera et al. (2015), note for TYC 7743-1091-1",
+      "url": "https://openaccess.inaf.it/bitstream/20.500.12386/23971/1/aa23168-13.pdf#page=38",
+      "doi": "10.1051/0004-6361/201323168",
+      "bibcode": "2015A&A...573A.126D",
+      "excerpt": "4.3 km s−1, making it a suspected SB."
+    },
+    {
+      "id": "occ",
+      "claim_kind": "observation_log",
+      "title": "Richichi et al. (2006), Tables 4 and 5",
+      "url": "https://www.aanda.org/articles/aa/pdf/2006/03/aa3901-05.pdf#page=12",
+      "doi": "10.1051/0004-6361:20053901",
+      "bibcode": "2006A&A...445.1081R",
+      "excerpt": "GSC 00622-01301 | 23-11-04 | CB | K"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "parameters": {
+      "REQUEST": "doQuery",
+      "LANG": "ADQL",
+      "FORMAT": "csv",
+      "QUERY": "Exact query string for each TAP receipt."
+    },
+    "exceptions": "SB9 receipts contain full encoded VizieR URLs.",
+    "sha256_scope": "Raw response bytes. No ordering guarantee."
+  },
+  "searches": [
+    {
+      "id": "neighbourhood",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr4.dr3_neighbourhood",
+      "query": "SELECT source_id,dr3_source_id,angular_distance,magnitude_difference,proper_motion_propagation,probable_match FROM gaiadr4.dr3_neighbourhood WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:05:54Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 5,
+      "columns": [
+        "source_id",
+        "dr3_source_id",
+        "angular_distance",
+        "magnitude_difference",
+        "proper_motion_propagation",
+        "probable_match"
+      ],
+      "sha256": "b2d3f9abaf43bd405b26daff59012921e39ad67cea63df351a1560fe99f39a79"
+    },
+    {
+      "id": "units",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "TAP_SCHEMA.columns",
+      "query": "SELECT column_name,unit,description FROM TAP_SCHEMA.columns WHERE table_name='gaiadr4.dr3_neighbourhood'",
+      "utc": "2026-12-13T01:07:02Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 6,
+      "columns": [
+        "column_name",
+        "unit",
+        "description"
+      ],
+      "sha256": "24b0da58c65fa49495ab6f4f263d463583bd6692d769a9fb0ac7baeb629c159e"
+    },
+    {
+      "id": "dr3",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr3.nss_two_body_orbit",
+      "query": "SELECT source_id,nss_solution_type,period,period_error,eccentricity FROM gaiadr3.nss_two_body_orbit WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:05:56Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 2,
+      "columns": [
+        "source_id",
+        "nss_solution_type",
+        "period",
+        "period_error",
+        "eccentricity"
+      ],
+      "sha256": "004b5a0eba43b44bd7f6da0b26e3006653c47ede303460ac35fa07749d848e5c"
+    },
+    {
+      "id": "dr3elements",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr3.nss_two_body_orbit",
+      "query": "SELECT source_id,nss_solution_type,period,period_error,eccentricity,a_thiele_innes,b_thiele_innes,f_thiele_innes,g_thiele_innes FROM gaiadr3.nss_two_body_orbit WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:08:16Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 2,
+      "columns": [
+        "source_id",
+        "nss_solution_type",
+        "period",
+        "period_error",
+        "eccentricity",
+        "a_thiele_innes",
+        "b_thiele_innes",
+        "f_thiele_innes",
+        "g_thiele_innes"
+      ],
+      "sha256": "d3db7587369fa85fb002b5e795801c2a15c5cc8c6f72d469490f5f3dd679b27f"
+    },
+    {
+      "id": "dr4",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr4.nss_two_body_orbit",
+      "query": "SELECT source_id,solution_type,period,period_error,eccentricity FROM gaiadr4.nss_two_body_orbit WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:05:57Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 2,
+      "columns": [
+        "source_id",
+        "solution_type",
+        "period",
+        "period_error",
+        "eccentricity"
+      ],
+      "sha256": "7d4d6ea526f7ce9337f09aa062e2257f92c16b84e0767dc76be7626d18769a95"
+    },
+    {
+      "id": "dr4supp",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr4.nss_two_body_orbit_supp",
+      "query": "SELECT source_id,solution_type,period,period_error,eccentricity FROM gaiadr4.nss_two_body_orbit_supp WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:09:45Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 1,
+      "columns": [
+        "source_id",
+        "solution_type",
+        "period",
+        "period_error",
+        "eccentricity"
+      ],
+      "sha256": "82dc77b9180cc4f505d67378c76574d4379deb50db72778db6886f61354ee686"
+    },
+    {
+      "id": "dr4multi",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr4.nss_multiple_orbits",
+      "query": "SELECT source_id FROM gaiadr4.nss_multiple_orbits WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:09:46Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 0,
+      "columns": [
+        "source_id"
+      ],
+      "sha256": "f6db5247aff1b01ec5aa88f24c7204a524a23efcdf81fb1bd13ca234533c090f"
+    },
+    {
+      "id": "dr4geometry",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr4.nss_two_body_orbit_supp",
+      "query": "SELECT source_id,solution_type,period,a_thiele_innes,b_thiele_innes,f_thiele_innes,g_thiele_innes FROM gaiadr4.nss_two_body_orbit_supp WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:10:00Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 1,
+      "columns": [
+        "source_id",
+        "solution_type",
+        "period",
+        "a_thiele_innes",
+        "b_thiele_innes",
+        "f_thiele_innes",
+        "g_thiele_innes"
+      ],
+      "sha256": "eb9b8e5e50f3d426aa2dd93a659b65d2d272bbdebb0a5964c2a52ab95071c2e0"
+    },
+    {
+      "id": "campbell",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr4.nss_two_body_orbit_supp",
+      "query": "SELECT source_id,solution_type,period,inclination,inclination_error,semi_major_axis,semi_major_axis_error,semi_amplitude_primary FROM gaiadr4.nss_two_body_orbit_supp WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:10:15Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 1,
+      "columns": [
+        "source_id",
+        "solution_type",
+        "period",
+        "inclination",
+        "inclination_error",
+        "semi_major_axis",
+        "semi_major_axis_error",
+        "semi_amplitude_primary"
+      ],
+      "sha256": "947f5fa607c1c47d772c6f21591fded37fc9f08835d73fe00750298aeda316a5"
+    },
+    {
+      "id": "geocols",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "TAP_SCHEMA.columns",
+      "query": "SELECT column_name,unit FROM TAP_SCHEMA.columns WHERE table_name='gaiadr4.nss_two_body_orbit_supp'",
+      "utc": "2026-12-13T01:10:10Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 114,
+      "columns": [
+        "column_name",
+        "unit"
+      ],
+      "sha256": "5143e8ecf22430b91f0011fed105a8086834c25c988c41acf427a8f9a74151ff"
+    },
+    {
+      "id": "twomass",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "gaiadr3.tmass_psc_xsc_best_neighbour",
+      "query": "SELECT source_id,original_ext_source_id,angular_distance,number_of_neighbours,number_of_mates FROM gaiadr3.tmass_psc_xsc_best_neighbour WHERE source_id IN (1864682733293254016,4478420918484111360,2019208922116329856,5383818303849948544,2572477297664367360)",
+      "utc": "2026-12-13T01:09:43Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 5,
+      "columns": [
+        "source_id",
+        "original_ext_source_id",
+        "angular_distance",
+        "number_of_neighbours",
+        "number_of_mates"
+      ],
+      "sha256": "78fd56f7656cc732593e3c945d8bdb96c4ada92130e95fd9d435361695c079ab"
+    },
+    {
+      "id": "twounit",
+      "endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
+      "table": "TAP_SCHEMA.columns",
+      "query": "SELECT column_name,unit FROM TAP_SCHEMA.columns WHERE table_name='gaiadr3.tmass_psc_xsc_best_neighbour' AND column_name='angular_distance'",
+      "utc": "2026-12-13T01:10:02Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 1,
+      "columns": [
+        "column_name",
+        "unit"
+      ],
+      "sha256": "4a786d74491f8ec14499a1e199c0455d4aa01eb7854a30aabe64aa88f3ab3899"
+    },
+    {
+      "id": "sim",
+      "endpoint": "https://simbad.harvard.edu/simbad/sim-tap/sync",
+      "table": "ident",
+      "query": "SELECT i.id,b.main_id,b.otype,b.nbref,b.ra,b.dec,b.oid FROM ident AS i JOIN basic AS b ON b.oid=i.oidref WHERE i.id IN ('Gaia DR3 1864682733293254016','Gaia DR3 4478420918484111360','Gaia DR3 2019208922116329856','Gaia DR3 5383818303849948544','Gaia DR3 2572477297664367360')",
+      "utc": "2026-12-13T01:05:54Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 5,
+      "columns": [
+        "id",
+        "main_id",
+        "otype",
+        "nbref",
+        "ra",
+        "dec",
+        "oid"
+      ],
+      "sha256": "271de38c0274528908de119d771593af62a956f8515da342c147da3f67dd83f2"
+    },
+    {
+      "id": "ids",
+      "endpoint": "https://simbad.harvard.edu/simbad/sim-tap/sync",
+      "table": "ident",
+      "query": "SELECT i.id,ii.id AS alias FROM ident AS i JOIN ident AS ii ON i.oidref=ii.oidref WHERE i.id IN ('Gaia DR3 1864682733293254016','Gaia DR3 4478420918484111360','Gaia DR3 2019208922116329856','Gaia DR3 5383818303849948544','Gaia DR3 2572477297664367360')",
+      "utc": "2026-12-13T01:05:54Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 68,
+      "columns": [
+        "id",
+        "alias"
+      ],
+      "sha256": "a2a2ec066d5b6566d3a6d499e965988a408b06e32b6592ace1713dc9b9908944"
+    },
+    {
+      "id": "bib",
+      "endpoint": "https://simbad.harvard.edu/simbad/sim-tap/sync",
+      "table": "ident",
+      "query": "SELECT i.id,r.bibcode,r.title,r.doi FROM ident AS i JOIN has_ref AS h ON i.oidref=h.oidref JOIN ref AS r ON h.oidbibref=r.oidbib WHERE i.id IN ('Gaia DR3 1864682733293254016','Gaia DR3 4478420918484111360','Gaia DR3 2019208922116329856','Gaia DR3 5383818303849948544','Gaia DR3 2572477297664367360')",
+      "utc": "2026-12-13T01:06:16Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 140,
+      "columns": [
+        "id",
+        "bibcode",
+        "title",
+        "doi"
+      ],
+      "sha256": "f1ac2a31c67630ff88ab317b66e7ca35e7329e40e41f74590601369255611cce"
+    },
+    {
+      "id": "sb9",
+      "endpoint": "https://vizier.idia.ac.za/viz-bin/asu-tsv",
+      "table": "B/sb9/main",
+      "query": "-source=B%2Fsb9&-c=276.411644+%2B8.031975&-c.rs=10.0&-out.max=20&-out.add=_r&-out.all=1",
+      "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=276.411644+%2B8.031975&-c.rs=10.0&-out.max=20&-out.add=_r&-out.all=1",
+      "utc": "2026-12-13T01:09:14Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 1,
+      "sha256": "19fa1cb4574a3942181440d92942740b6bf481ad868659ec9c8dc9205f638d58"
+    },
+    {
+      "id": "sb9orbits",
+      "endpoint": "https://vizier.idia.ac.za/viz-bin/asu-tsv",
+      "table": "B/sb9/orbits",
+      "query": "-source=B%2Fsb9%2Forbits&Seq=1050&-out.max=20&-out.all=1",
+      "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9%2Forbits&Seq=1050&-out.max=20&-out.all=1",
+      "utc": "2026-12-13T01:09:24Z",
+      "http_status": 200,
+      "status": "COMPLETE",
+      "row_count": 1,
+      "sha256": "ea3d05e7a064205e1a9d9a08b86a22c4027f30132b1bf4741c1db61c97d8c30a"
+    }
+  ],
+  "web_screen": {
+    "date_utc": "2026-12-13",
+    "platform": "Public web index",
+    "coverage": "Targeted discovery search only. Ranked snippets were screened for identifiers. No exhaustive ADS full-text or citation search. Paywalls, OCR and object tags limit recall.",
+    "queries": [
+      {
+        "query": "\"1864682733293254016\" binary Gaia orbit",
+        "disposition": "No results returned."
+      },
+      {
+        "query": "\"21044224+3127111\" orbit binary Gaia",
+        "disposition": "No results returned."
+      },
+      {
+        "query": "\"HD 169689\" spectroscopic orbit 385 binary 385 days",
+        "disposition": "HR 6902 alias."
+      },
+      {
+        "query": "\"HR 6902\" 2019 binary 385 orbital elements inclination Liège doi",
+        "disposition": "Maceroni Table 1."
+      },
+      {
+        "query": "\"HD 344394\" orbit 132 spectroscopic Gaia",
+        "disposition": "Unrelated identifier collisions."
+      },
+      {
+        "query": "\"HD 344394\" OR \"HIP 95602\" 132 orbit",
+        "disposition": "Hipparcos listing. No additional orbit adopted."
+      },
+      {
+        "query": "\"HD 99409\" Desidera period 39 spectroscopic 99409 radial",
+        "disposition": "Desidera target note."
+      },
+      {
+        "query": "\"TYC 622-1301-1\" binary orbit Gaia",
+        "disposition": "Unrelated results."
+      },
+      {
+        "query": "\"2572477297664367360\" OR \"TIC 346939316\" orbit",
+        "disposition": "No results returned."
+      },
+      {
+        "query": "\"Calar Alto lunar occultation\" \"01301\" 622 observations 2006",
+        "disposition": "Richichi Tables 4 and 5."
+      }
+    ],
+    "retrieval_failures": [
+      {
+        "utc": "2026-12-13T01:07:25Z",
+        "url": "https://articles.adsabs.harvard.edu/pdf/1978AJ.....83..615H",
+        "outcome": "timeout",
+        "action": "Bibliographic metadata only."
+      },
+      {
+        "utc": "2026-12-13T01:07:03Z",
+        "url": "https://articles.adsabs.harvard.edu/pdf/1986JApA....7..195G",
+        "outcome": "timeout",
+        "action": "Used SB9 transcription and SIMBAD metadata."
+      },
+      {
+        "utc": "2026-12-13T01:07:02Z",
+        "url": "https://www.aanda.org/articles/aa/pdf/2006/03/aa3901-05.pdf",
+        "outcome": "HTTP 403",
+        "action": "Read indexed publisher PDF."
+      },
+      {
+        "utc": "2026-12-13T01:07:02Z",
+        "url": "https://www.aanda.org/articles/aa/pdf/2015/01/aa23168-13.pdf",
+        "outcome": "HTTP 403",
+        "action": "Read indexed institutional PDF."
+      },
+      {
+        "utc": "2026-12-13T01:07:02Z",
+        "url": "https://www.acm.org/publications/policies/artifact-review-and-badging-current",
+        "outcome": "HTTP 403",
+        "action": "Used PPoPP 2025 implementation."
+      }
+    ]
+  },
+  "assessments": [
+    {
+      "source_id": "1864682733293254016",
+      "designation": "BH-023",
+      "aliases": [
+        "Gaia DR3 1864682733293254016"
+      ],
+      "identity": {
+        "dr3_source_id": "1864682733293254016",
+        "angular_distance_mas": 0.25016284,
+        "magnitude_difference_mag": 0.01704979,
+        "proper_motion_propagation": true,
+        "probable_match": true,
+        "status": "UNIQUE_PROBABLE",
+        "simbad_main_id": "Gaia DR3 1864682733293254016",
+        "simbad_nbref": 0,
+        "twomass_best_neighbor": "2MASS J21044224+3127111",
+        "twomass_distance_arcsec": 0.04189639,
+        "twomass_n_neighbors": 1,
+        "twomass_n_mates": 0
+      },
+      "prior_status": "KNOWN_ORBIT",
+      "prior_orbits": [
+        {
+          "table": "gaiadr3.nss_two_body_orbit",
+          "source_id": "1864682733293254016",
+          "solution_type": "Orbital",
+          "period_days": 210.96280109912206,
+          "period_error_days": 0.5422385,
+          "eccentricity": 0.41801344018555625,
+          "receipt_id": "dr3",
+          "geometry": {
+            "receipt_id": "dr3elements",
+            "thiele_innes_mas": {
+              "A": 0.4203265022857887,
+              "B": 0.21697176236941323,
+              "F": -0.35223103765084746,
+              "G": -0.7406841412499146
+            },
+            "derived_axis_mas": 0.91101261,
+            "derived_inclination_deg": 106.44155583
+          }
+        },
+        {
+          "table": "gaiadr4.nss_two_body_orbit",
+          "source_id": "1864682733293254016",
+          "solution_type": "SB1",
+          "period_days": 211.88529707324724,
+          "period_error_days": 1.1765648,
+          "eccentricity": 0.3609268570674103,
+          "receipt_id": "dr4"
+        }
+      ],
+      "prior_signals": [],
+      "prior_observations": [],
+      "prior_evidence_ids": [
+        "dr3-nss",
+        "geometry",
+        "dr4-nss"
+      ],
+      "primary_urls": [
+        "https://arxiv.org/abs/2206.05595",
+        "https://arxiv.org/abs/2206.05726",
+        "https://gaia.aip.de/metadata/gaiadr4/nss_two_body_orbit/"
+      ],
+      "claim_kind": "reanalysis",
+      "search_coverage": "INCOMPLETE",
+      "scientific_gate": "BLOCKED",
+      "verification": {
+        "overall_status": "WARN",
+        "coverage_status": "INCOMPLETE",
+        "check_status": {
+          "scan_law_alias": "PASS",
+          "scan_angle_psf": "PASS",
+          "oos_cv": "PASS",
+          "residual_diagnostics": "PASS",
+          "dark_companion_exclusion": "PASS",
+          "neighbor_and_nss": "PASS",
+          "loto_and_posterior": "WARN",
+          "multiwavelength_sed_var": "PASS",
+          "rv_astro_consistency": "PASS",
+          "cmd_and_degeneracy": "PASS"
+        },
+        "qualification_reasons": [
+          "verification.loto_and_posterior",
+          "verification.summary"
+        ]
+      },
+      "local_result": {
+        "mode": "astro",
+        "passed": true,
+        "reasons": [],
+        "period": 211.41455263045484,
+        "period_error": 0.09568860180969348,
+        "eccentricity": 0.3920711223525574,
+        "inclination": 104.51603095555399,
+        "inclination_error": 0.6159825448763836,
+        "semi_major_axis": 0.8966387303516804,
+        "alias_search_complete": false,
+        "n_starts": 6,
+        "n_failed_starts": 1,
+        "posterior_ess": 3591.877646541175,
+        "fit_result_sha256": "dabd641f4cb78ae68e8714bc354571df97b0a5b096f98c73d44c7521723123de"
+      },
+      "assessment": "A DR3 astrometric solution and a DR4 spectroscopic solution already describe the same approximate period. Compare the fitted photocenter with the DR3 solution.",
+      "blockers": [
+        "One of six starts failed. Alias clearance remains incomplete.",
+        "The DR3 orbit already encodes inclination and angular scale. Zero SIMBAD references cannot establish a first orbit.",
+        "The Gaia time baselines overlap. Account for shared information and propagate the full covariance before claiming improved precision."
+      ],
+      "same_orbit": true,
+      "same_orbit_basis": "The 211.415-day solution recovers the period and approximate sky geometry of the 210.963-day DR3 orbit. The DR4 SB1 period is 211.885 days."
+    },
+    {
+      "source_id": "4478420918484111360",
+      "designation": "BH-015",
+      "aliases": [
+        "TIC 25752462",
+        "HIP 90313",
+        "Gaia DR3 4478420918484111360",
+        "SBC9 1050",
+        "FK5 1478",
+        "AG+08 2288",
+        "BD+07 3682",
+        "GC 25153",
+        "GCRV 10901",
+        "GEN# +1.00169689",
+        "GSC 01023-02454",
+        "HD 169690",
+        "HD 169689",
+        "HIC 90313",
+        "HR 6902",
+        "IRAS 18232+0800",
+        "IRAS Z18232+0800",
+        "N30 4090",
+        "PPM 165790",
+        "SAO 123462",
+        "SKY# 33651",
+        "TD1 22385",
+        "TYC 1023-2454-1",
+        "UBV 15659",
+        "UBV M 22932",
+        "V* V2291 Oph",
+        "YZ 8 8483",
+        "[B10] 4660",
+        "uvby98 100169689",
+        "2MASS J18253880+0801551",
+        "CoRoT 9540",
+        "WEB 15456",
+        "Gaia DR2 4478420918484111360"
+      ],
+      "identity": {
+        "dr3_source_id": "4478420918484111360",
+        "angular_distance_mas": 0.30541614,
+        "magnitude_difference_mag": 0.025229454,
+        "proper_motion_propagation": true,
+        "probable_match": true,
+        "sb9": {
+          "receipt_id": "sb9",
+          "sequence": 1050,
+          "alias": "HIP 90313",
+          "cone_arcsec": 10,
+          "offset_arcsec": 0.12
+        },
+        "status": "UNIQUE_PROBABLE",
+        "simbad_main_id": "HD 169689",
+        "simbad_nbref": 112,
+        "twomass_best_neighbor": "2MASS J18253880+0801551",
+        "twomass_distance_arcsec": 0.11864975,
+        "twomass_n_neighbors": 1,
+        "twomass_n_mates": 0
+      },
+      "prior_status": "KNOWN_ORBIT",
+      "prior_orbits": [
+        {
+          "table": "gaiadr4.nss_two_body_orbit",
+          "source_id": "4478420918484111360",
+          "solution_type": "SB1",
+          "period_days": 385.06975467064075,
+          "period_error_days": 0.06348942,
+          "eccentricity": 0.3096635733072096,
+          "receipt_id": "dr4"
+        },
+        {
+          "table": "gaiadr4.nss_two_body_orbit_supp",
+          "source_id": "4478420918484111360",
+          "solution_type": "AstroSpectroSB1",
+          "period_days": 385.08554858937106,
+          "period_error_days": 0.072929434,
+          "eccentricity": 0.3097742190929562,
+          "receipt_id": "dr4supp",
+          "geometry": {
+            "receipt_id": "campbell",
+            "inclination_deg": 92.24306035003843,
+            "inclination_error_deg": 0.704003,
+            "axis_mas": 2.041683366142377,
+            "axis_error_mas": 0.020705704,
+            "k1_kms": 24.7098300043544
+          }
+        },
+        {
+          "receipt_id": "sb9orbits",
+          "reference_id": "hr86",
+          "solution_type": "double-lined velocities",
+          "sequence": 1050,
+          "period_days": 385.0,
+          "eccentricity": 0.31,
+          "k1_kms": 25.3,
+          "k2_kms": 33.1,
+          "periastron_jd": 2445381.0
+        },
+        {
+          "reference_id": "mac",
+          "solution_type": "light and velocity curves",
+          "approx_period_days": 385,
+          "eccentricity": 0.315,
+          "eccentricity_error": 0.002,
+          "inclination_deg": 86.223,
+          "inclination_error_deg": 0.007,
+          "mass_ratio": 0.75,
+          "mass_ratio_error": 0.007
+        }
+      ],
+      "prior_signals": [],
+      "prior_observations": [],
+      "prior_evidence_ids": [
+        "hr78",
+        "hr86",
+        "mac",
+        "dr4-nss"
+      ],
+      "primary_urls": [
+        "https://gaia.aip.de/metadata/gaiadr4/nss_two_body_orbit/",
+        "https://doi.org/10.1086/112243",
+        "https://doi.org/10.1007/BF02714210",
+        "https://popups.uliege.be/0037-9565/index.php?file=1&id=9264#page=6"
+      ],
+      "claim_kind": "reanalysis",
+      "search_coverage": "INCOMPLETE",
+      "scientific_gate": "BLOCKED",
+      "verification": {
+        "overall_status": "WARN",
+        "coverage_status": "INCOMPLETE",
+        "check_status": {
+          "scan_law_alias": "PASS",
+          "scan_angle_psf": "PASS",
+          "oos_cv": "PASS",
+          "residual_diagnostics": "PASS",
+          "dark_companion_exclusion": "PASS",
+          "neighbor_and_nss": "PASS",
+          "loto_and_posterior": "WARN",
+          "multiwavelength_sed_var": "PASS",
+          "rv_astro_consistency": "PASS",
+          "cmd_and_degeneracy": "PASS"
+        },
+        "qualification_reasons": [
+          "verification.loto_and_posterior",
+          "verification.summary"
+        ]
+      },
+      "local_result": {
+        "mode": "astro",
+        "passed": true,
+        "reasons": [],
+        "period": 385.62561303328124,
+        "period_error": 0.7465702691196123,
+        "eccentricity": 0.3917300521606898,
+        "inclination": 91.12075046617541,
+        "inclination_error": 1.9765789581935445,
+        "semi_major_axis": 1.990491856132655,
+        "alias_search_complete": false,
+        "n_starts": 6,
+        "n_failed_starts": 2,
+        "posterior_ess": 3552.895858342162,
+        "fit_result_sha256": "a1704f7fe0b6dd86888827e2ddc4a093fb6681011223569b783bce208cb1edcc"
+      },
+      "assessment": "The HR 6902 orbit predates Gaia. The DR4 supplement already gives inclination and angular scale. An investigation of differences between measurement methods could have value.",
+      "blockers": [
+        "Two of six starts failed. Alias clearance remains incomplete.",
+        "SB9 reports two velocity amplitudes. A single-lined Gaia classification does not establish a dark secondary. Model the flux ratio and spectral blending.",
+        "Compare node and inclination conventions, band-dependent photocenter and relative-orbit definitions. Do not infer significance without covariance and data-overlap checks."
+      ],
+      "same_orbit": true,
+      "same_orbit_basis": "The 385.626-day fit recovers the approximately 385-day HR 6902 orbital signal in SB9 and Gaia DR4. Differences in eccentricity and inclination remain unresolved."
+    },
+    {
+      "source_id": "2019208922116329856",
+      "designation": "BH-039",
+      "aliases": [
+        "TIC 359878822",
+        "HIP 95602",
+        "Gaia DR3 2019208922116329856",
+        "BD+22 3699",
+        "GSC 02125-01125",
+        "HD 344394",
+        "HIC 95602",
+        "TYC 2125-1125-1",
+        "uvby98 100344394",
+        "2MASS J19264135+2242280",
+        "Gaia DR1 2019208917787923200",
+        "GEN# +1.00344394",
+        "Gaia DR2 2019208922116329856"
+      ],
+      "identity": {
+        "dr3_source_id": "2019208922116329856",
+        "angular_distance_mas": 0.3600849,
+        "magnitude_difference_mag": 0.012407303,
+        "proper_motion_propagation": true,
+        "probable_match": true,
+        "status": "UNIQUE_PROBABLE",
+        "simbad_main_id": "HD 344394",
+        "simbad_nbref": 12,
+        "twomass_best_neighbor": "2MASS J19264135+2242280",
+        "twomass_distance_arcsec": 0.045215398,
+        "twomass_n_neighbors": 1,
+        "twomass_n_mates": 0
+      },
+      "prior_status": "KNOWN_ORBIT",
+      "prior_orbits": [
+        {
+          "table": "gaiadr3.nss_two_body_orbit",
+          "source_id": "2019208922116329856",
+          "solution_type": "AstroSpectroSB1",
+          "period_days": 132.32747436704526,
+          "period_error_days": 0.11855013,
+          "eccentricity": 0.25335281198820103,
+          "receipt_id": "dr3",
+          "geometry": {
+            "receipt_id": "dr3elements",
+            "thiele_innes_mas": {
+              "A": 0.2734663812673539,
+              "B": 0.6248524575007693,
+              "F": -0.5709309684115281,
+              "G": 0.6184304782529344
+            },
+            "derived_axis_mas": 0.9204615,
+            "derived_inclination_deg": 51.63446552
+          }
+        }
+      ],
+      "prior_signals": [],
+      "prior_observations": [],
+      "prior_evidence_ids": [
+        "dr3-nss",
+        "geometry"
+      ],
+      "primary_urls": [
+        "https://arxiv.org/abs/2206.05595",
+        "https://arxiv.org/abs/2206.05726"
+      ],
+      "claim_kind": "recovery",
+      "search_coverage": "INCOMPLETE",
+      "scientific_gate": "BLOCKED",
+      "verification": {
+        "overall_status": "FAIL",
+        "coverage_status": "INCOMPLETE",
+        "check_status": {
+          "scan_law_alias": "PASS",
+          "scan_angle_psf": "PASS",
+          "oos_cv": "PASS",
+          "residual_diagnostics": "PASS",
+          "dark_companion_exclusion": "UNAVAILABLE",
+          "neighbor_and_nss": "PASS",
+          "loto_and_posterior": "FAIL",
+          "multiwavelength_sed_var": "PASS",
+          "rv_astro_consistency": "PASS",
+          "cmd_and_degeneracy": "PASS"
+        },
+        "qualification_reasons": [
+          "verification.dark_companion_exclusion",
+          "verification.loto_and_posterior",
+          "verification.summary",
+          "posterior"
+        ]
+      },
+      "local_result": {
+        "mode": "joint",
+        "passed": true,
+        "reasons": [],
+        "period": 132.24777540216584,
+        "period_error": 0.04253980319853,
+        "eccentricity": 0.24304453485836305,
+        "inclination": 48.70042234584821,
+        "inclination_error": 0.47083833180799267,
+        "semi_major_axis": 0.8883052389500936,
+        "alias_search_complete": false,
+        "n_starts": 10,
+        "n_failed_starts": 1,
+        "posterior_ess": 0.0,
+        "fit_result_sha256": "651d27c39326b3c2fe0b7f8ec9395b30fd051aa17b64f066ded03671bfce5729"
+      },
+      "assessment": "The DR3 joint solution already contains the approximately 132-day orbit. Use this source to measure recovery on a known orbit.",
+      "blockers": [
+        "One of ten starts failed. Alias clearance remains incomplete.",
+        "Posterior ESS is unresolved. The dark-companion check is unavailable.",
+        "Gaia observations overlap between releases. Recovery cannot serve as independent confirmation."
+      ],
+      "historical_sb9_check": {
+        "catalog": "B/sb9",
+        "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=291.672144+%2B22.707689&-c.rs=10.0&-out.max=20&-out.add=_r",
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:35:20Z",
+        "row_count": 0
+      },
+      "same_orbit": true,
+      "same_orbit_basis": "The 132.248-day joint solution recovers the 132.327-day DR3 joint signal with similar eccentricity and sky geometry."
+    },
+    {
+      "source_id": "5383818303849948544",
+      "designation": "BH-045",
+      "aliases": [
+        "TIC 152398833",
+        "Gaia DR3 5383818303849948544",
+        "1RXS J112557.8-401547",
+        "CD-39 7104",
+        "CPC 18 5352",
+        "CPD-39 5077",
+        "GSC 07743-01091",
+        "HD 99409",
+        "PPM 758180",
+        "SKY# 21712",
+        "TYC 7743-1091-1",
+        "2MASS J11255828-4015498",
+        "ASAS J112558-4015.8",
+        "Gaia DR1 5383818299551389696",
+        "Gaia DR2 5383818303849948544"
+      ],
+      "identity": {
+        "dr3_source_id": "5383818303849948544",
+        "angular_distance_mas": 0.3274081,
+        "magnitude_difference_mag": 0.016187668,
+        "proper_motion_propagation": true,
+        "probable_match": true,
+        "status": "UNIQUE_PROBABLE",
+        "simbad_main_id": "HD 99409",
+        "simbad_nbref": 15,
+        "twomass_best_neighbor": "2MASS J11255828-4015498",
+        "twomass_distance_arcsec": 0.123543814,
+        "twomass_n_neighbors": 1,
+        "twomass_n_mates": 0
+      },
+      "prior_status": "PRIOR_SIGNAL",
+      "prior_orbits": [],
+      "prior_signals": [
+        {
+          "reference_id": "des",
+          "quantity": "photometric modulation",
+          "period_days": 39,
+          "period_error_days": 7
+        },
+        {
+          "reference_id": "des",
+          "quantity": "difference between reported velocities",
+          "delta_rv_kms": 4.3,
+          "interpretation": "suspected spectroscopic binary"
+        }
+      ],
+      "prior_observations": [],
+      "prior_evidence_ids": [
+        "des"
+      ],
+      "primary_urls": [
+        "https://openaccess.inaf.it/bitstream/20.500.12386/23971/1/aa23168-13.pdf#page=38"
+      ],
+      "claim_kind": "measurement_extension",
+      "search_coverage": "INCOMPLETE",
+      "scientific_gate": "BLOCKED",
+      "verification": {
+        "overall_status": null,
+        "coverage_status": null,
+        "check_status": {},
+        "qualification_reasons": [
+          "primary",
+          "verification.inventory",
+          "verification.scan_law_alias",
+          "verification.scan_angle_psf",
+          "verification.oos_cv",
+          "verification.residual_diagnostics",
+          "verification.dark_companion_exclusion",
+          "verification.neighbor_and_nss",
+          "verification.loto_and_posterior",
+          "verification.multiwavelength_sed_var",
+          "verification.rv_astro_consistency",
+          "verification.cmd_and_degeneracy",
+          "provenance.input_files",
+          "provenance.astrometry_mask",
+          "provenance.verification_snapshot",
+          "provenance.posterior_snapshot",
+          "verification.summary",
+          "nss",
+          "provenance.current",
+          "posterior",
+          "blocked_cv"
+        ]
+      },
+      "local_result": {
+        "mode": "error",
+        "passed": false,
+        "reasons": [
+          "fit_failed"
+        ],
+        "period": null,
+        "period_error": null,
+        "eccentricity": null,
+        "inclination": null,
+        "inclination_error": null,
+        "semi_major_axis": null,
+        "alias_search_complete": null,
+        "n_starts": null,
+        "n_failed_starts": null,
+        "posterior_ess": null,
+        "fit_result_sha256": "94a81039c7605063490b35edca82742459a75ac0714a013d34969f753a9e7fc5"
+      },
+      "assessment": "The historical 39.798-day orbit lead overlaps published photometric variability and suspected binarity. A complete orbit would need new evidence.",
+      "blockers": [
+        "The current primary fit failed. The historical period does not replace a current fit.",
+        "Separate rotation and activity from orbital motion. A photometric period and a velocity difference do not determine an orbit.",
+        "An acceleration term alone cannot establish a third body."
+      ],
+      "historical_sb9_check": {
+        "catalog": "B/sb9",
+        "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=171.492854+-40.263936&-c.rs=10.0&-out.max=20&-out.add=_r",
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:20Z",
+        "row_count": 0
+      },
+      "same_orbit": null,
+      "same_orbit_basis": null
+    },
+    {
+      "source_id": "2572477297664367360",
+      "designation": "BH-048",
+      "aliases": [
+        "TIC 346939316",
+        "Gaia DR3 2572477297664367360",
+        "2MASS J01423931+0930524",
+        "GSC 00622-01301",
+        "TYC 622-1301-1",
+        "Gaia DR2 2572477297664367360"
+      ],
+      "identity": {
+        "dr3_source_id": "2572477297664367360",
+        "angular_distance_mas": 0.12013747,
+        "magnitude_difference_mag": 0.014419556,
+        "proper_motion_propagation": true,
+        "probable_match": true,
+        "status": "UNIQUE_PROBABLE",
+        "simbad_main_id": "TYC 622-1301-1",
+        "simbad_nbref": 1,
+        "twomass_best_neighbor": "2MASS J01423931+0930524",
+        "twomass_distance_arcsec": 0.22049621,
+        "twomass_n_neighbors": 1,
+        "twomass_n_mates": 0
+      },
+      "prior_status": "NO_MATCH_IN_SCOPE",
+      "prior_orbits": [],
+      "prior_signals": [],
+      "prior_observations": [
+        {
+          "reference_id": "occ",
+          "identifier": "GSC 00622-01301",
+          "epoch": "2004-11-23",
+          "quantity": "K-band lunar occultation log entry",
+          "interpretation": "Listed in Table 5. This identifier is absent from the positive results in Table 4."
+        }
+      ],
+      "prior_evidence_ids": [
+        "occ"
+      ],
+      "primary_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2006/03/aa3901-05.pdf#page=12"
+      ],
+      "claim_kind": "new_orbit",
+      "search_coverage": "INCOMPLETE",
+      "scientific_gate": "BLOCKED",
+      "verification": {
+        "overall_status": "FAIL",
+        "coverage_status": "INCOMPLETE",
+        "check_status": {
+          "scan_law_alias": "PASS",
+          "scan_angle_psf": "PASS",
+          "oos_cv": "ERROR",
+          "residual_diagnostics": "PASS",
+          "dark_companion_exclusion": "UNAVAILABLE",
+          "neighbor_and_nss": "PASS",
+          "loto_and_posterior": "FAIL",
+          "multiwavelength_sed_var": "PASS",
+          "rv_astro_consistency": "PASS",
+          "cmd_and_degeneracy": "PASS"
+        },
+        "qualification_reasons": [
+          "verification.oos_cv",
+          "verification.dark_companion_exclusion",
+          "verification.loto_and_posterior",
+          "verification.summary",
+          "posterior"
+        ]
+      },
+      "local_result": {
+        "mode": "joint",
+        "passed": true,
+        "reasons": [],
+        "period": 110.03043579664858,
+        "period_error": 0.09119424686578012,
+        "eccentricity": 0.7711758727302865,
+        "inclination": 62.378038030620054,
+        "inclination_error": 2.9488945100398003,
+        "semi_major_axis": 0.7932060683155422,
+        "alias_search_complete": true,
+        "n_starts": 10,
+        "n_failed_starts": 0,
+        "posterior_ess": 0.0,
+        "fit_result_sha256": "1487958361b2a25e341c42a78de4b8d6354ee868c2942a6398586034818259c1"
+      },
+      "assessment": "The 110-day fit is an orbital lead. The identified earlier paper logs an observation without an orbital solution under this identifier. Priority is unresolved.",
+      "blockers": [
+        "The out-of-sample check returned ERROR. The dark-companion check is unavailable and posterior ESS is unresolved.",
+        "The occultation log does not establish or exclude this companion. Compare predicted separation, observing direction and detection limits.",
+        "Extend the literature and catalog search and obtain independent orbital constraints before a discovery claim."
+      ],
+      "historical_sb9_check": {
+        "catalog": "B/sb9",
+        "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=25.663979+%2B9.514312&-c.rs=10.0&-out.max=20&-out.add=_r",
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:50Z",
+        "row_count": 0
+      },
+      "same_orbit": null,
+      "same_orbit_basis": null
+    }
+  ],
+  "same_orbit_scope": "Manual review of the claim to a first orbital signal at this source and approximate period. True means the signal has a prior orbital solution. Null means unresolved. This does not identify a physical component or confirm the fitted parameters.",
+  "current_fit_review": {
+    "utc": "2026-12-13T01:43:56.547965+00:00",
+    "software_sha256": "8a5152be86f9a2a3938577efac2ffb948d679f8761874760f1de6c92b23752ce",
+    "scope": "Rechecked the five case comparisons after the full engine replay. The recorded periods, geometry, alias failures and ESS are unchanged. Existing caveats and blocked scientific decisions remain. No completeness or priority claim is added.",
+    "cases": [
+      {
+        "source_id": "1864682733293254016",
+        "previous_fit_result_sha256": "2509e1aac831acb042a73d1dc20dabef5cebe40e21bd203707058a92650ab511",
+        "current_fit_result_sha256": "dabd641f4cb78ae68e8714bc354571df97b0a5b096f98c73d44c7521723123de",
+        "parameter_comparison": "All recorded fit fields and ESS agree within 1e-12 relative and absolute tolerance."
+      },
+      {
+        "source_id": "4478420918484111360",
+        "previous_fit_result_sha256": "9238b8ca60ce35b38b87459b1081d2e1503176b6c629686df8ff012cb6b9b209",
+        "current_fit_result_sha256": "a1704f7fe0b6dd86888827e2ddc4a093fb6681011223569b783bce208cb1edcc",
+        "parameter_comparison": "All recorded fit fields and ESS agree within 1e-12 relative and absolute tolerance."
+      },
+      {
+        "source_id": "2019208922116329856",
+        "previous_fit_result_sha256": "436cd6292ccf2cae751781a53f59cfc39520fe03f5d45eedb15d2ab2cf218827",
+        "current_fit_result_sha256": "651d27c39326b3c2fe0b7f8ec9395b30fd051aa17b64f066ded03671bfce5729",
+        "parameter_comparison": "All recorded fit fields and ESS agree within 1e-12 relative and absolute tolerance."
+      },
+      {
+        "source_id": "5383818303849948544",
+        "status": "Historical failed-fit case; no current successful fit to bind. Still excluded from the review cohort."
+      },
+      {
+        "source_id": "2572477297664367360",
+        "previous_fit_result_sha256": "668acde4665200ab2acfaff1658bdc7775cd47578ea0e36f35fc8ae2e6d4a9bc",
+        "current_fit_result_sha256": "1487958361b2a25e341c42a78de4b8d6354ee868c2942a6398586034818259c1",
+        "parameter_comparison": "All recorded fit fields and ESS agree within 1e-12 relative and absolute tolerance."
+      }
+    ]
+  }
+}

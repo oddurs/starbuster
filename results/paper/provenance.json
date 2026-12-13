@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-13T00:57:40Z",
+  "generated_utc": "2026-12-13T01:43:02Z",
   "software": {
     "name": "starnoodle",
     "version": "0.1.0",
@@ -117,242 +117,242 @@
     "scope": "Primary screening passes only. No submission or discovery claim.",
     "input_hashes": {
       "2019208922116329856": {
-        "fit_signature": "2bfaf1df9e792b99e5c11eccaa3fbb70eb4299cd4a9a959f40be269439181b2c",
+        "fit_signature": "40d43a08b972945a028144157956c379c15107d77863344d4be6271842c06ebd",
         "astrometry": "519dff88d7ed30d170adf378288e3c1c88c08d68a3cfb444bc05a562ddb17b77",
         "rv": "a7831eac76cd93fe9af7a6b21385e66cd695486d514365dc2ed2ddaa8b5b569e"
       },
       "3044593881103275392": {
-        "fit_signature": "115bc1d30916a3d3b61a3e01313519bb86342f156ebdd3838dbfff1ff0bb67c2",
+        "fit_signature": "6fb7c3b8d41d3ba015669ad85da7228d027bd3076677cba4a3e3455e5e93f09e",
         "astrometry": "b553b2eb87da55314080bbb430297b4611616b16ffd4095b4018d1d9afd35ff5",
         "rv": "819ca0e65c62685f0e35707e473eeb7e346009181c90b2c71f4108787a6c18ec"
       },
       "2919620228391326464": {
-        "fit_signature": "2f568cdf01a02767bdac893403817e7c3894860b937a2187576bdca4a211d041",
+        "fit_signature": "11c54888650c2708bdefb19120620d46daa83db5e4a401baa87454c430849cc1",
         "astrometry": "2f6dbde9bcbd760d22586e135d15cd230422547639d29fe199c00c65b3540e80",
         "rv": "31ad8f47ffeec866ec2fe32d93cacec838cb543fd873cbb0a2db3e2b2d1954c3"
       },
       "5409048316153889792": {
-        "fit_signature": "17ae0127255989923337caccdddf5f47d128cd263ea0f4cbe0d5282f176ee128",
+        "fit_signature": "43734d8008a69dc1cd582cb6d8a0664d58146489b2141c633b4267647619b7c6",
         "astrometry": "cd84970fd1cffb33edd55e68ab87041c81f30885c446c23c09610b1bf72c1fca",
         "rv": "37b4ebbd1ef51734ca67d2ce5659042f8ca11efd2f93b566db3049841d35349d"
       },
       "2072349281162946176": {
-        "fit_signature": "971373fda19acbe4da1a230c99de3f5ed95b53dee542e6bf3a8bacbd96e12fcc",
+        "fit_signature": "9867bfb4c83e9cb286d9d3b23d148d6b1bdadc682a3a385fb08009f7746d6870",
         "astrometry": "fed8301e18cee849050b66553a256b1c6121be3e553708f7ac4a8f69fd71efc1",
         "rv": "41f59fa0cecda4b8df96e2cac34d7f4d1b842e7b59ed887c1c0df3cbe2521456"
       },
       "4003416983143535104": {
-        "fit_signature": "0a8cad458e5fee9bf4e58c8d32ea28937e191279191791d0e4a08cd2697cbdfb",
+        "fit_signature": "dbfc2d258eb9036d682016429ae4023db4fe03d19355a79b9e1161ed7cf513a4",
         "astrometry": "0a5b6e9247e0f209d547e720853ae30b9e8fed0cabe086602b4d1fc27086e31a",
         "rv": "2e6ab94d4d721f8c724163abda1389fac520790991e343d15a2b79a7cc78c744"
       },
       "2923950964174723584": {
-        "fit_signature": "245953c7378a0f082d3b23a504afa41ec840b5834ec0d3205ae32fb8df4d2734",
+        "fit_signature": "6e4ff316f4b06ef07d72becb2c7ad9835081c2df547ce29f78b6b86c59358c0d",
         "astrometry": "67a0e2bef9f9e1a031b83c000859eede2183180fd7df28df8887c1456b6a1d65",
         "rv": null
       },
       "3552871134222794880": {
-        "fit_signature": "0e2e26eb18c396408705cb20ad6455ef0ef46ba315ea97a28e59f9825bf4abcf",
+        "fit_signature": "639a77a378fe751c9c2bf56cdeecfd1b7827e5eb42ed5d70eaec8f5f2b3de80c",
         "astrometry": "e603b32089bc6575d2ca5a761356d7f248868f1f27198133637825fdf4c92733",
         "rv": null
       },
       "4883510895115548928": {
-        "fit_signature": "540babfdc182ea1d1eb1ba8d49d56af54feca3a9392adaa644136b9fbb79c8f2",
+        "fit_signature": "fae0d764601b5aca61099f2cb73f7e461e4e4065c0ce12f03b100c3981a9ebaf",
         "astrometry": "4a89b12a38b441057dba48036d55bd0c6dae56e97b2366a4df8a44738ee7e454",
         "rv": null
       },
       "2282249624284239232": {
-        "fit_signature": "9226fa4a09185975660474d1835e4d5c5ff79b7e6aaa757e6c3474ce0566195b",
+        "fit_signature": "26e02c7547d30b64400353f79a8489dd16efe5d587ec8c0adb6900305c33e8cb",
         "astrometry": "2585a03deddade47e5d775e1e47652b208011a589dc6a263905df8b4efe38ad6",
         "rv": null
       },
       "1906892022602372480": {
-        "fit_signature": "8c9604cec17a3fc665962f674f980033cb277cd2f8959c0b45266ac3a3612538",
+        "fit_signature": "97315f0b92fdbc96b24729a6ff5bbb41e7770a9a67e7dfce60542174d049469a",
         "astrometry": "61ea59d2274a79b91bed2a13ed5efbaa84d5b109c20f6cb860b8dae85247bf2c",
         "rv": null
       },
       "5033362304072191872": {
-        "fit_signature": "c80c9ca6c82a5244077983fb6e347e5287159bae6a2e10da7a95833df37a747e",
+        "fit_signature": "391cc48a82bfe13153209dc336224da3ed6a3f09816c52ee2e01ec9c1ee702e1",
         "astrometry": "35d9cdc5b99000f26932740926b8c6df830b99cd16c9ecc3ae613bc92dadda2b",
         "rv": null
       },
       "2106240558825758336": {
-        "fit_signature": "d1fefbe6c4f27f9742273668ee05d36441d2efc5defb2f746b1f1de2061b3244",
+        "fit_signature": "110ff7d2eb6f545a2e7d26e29e802fceda62cc91152b17ee749b9365bad92453",
         "astrometry": "f6c889ef538602b5cdef12275ae8e5d8994f573d5152e28144c15985240daba9",
         "rv": null
       },
       "3044496711763420288": {
-        "fit_signature": "c38954854edb604f36b8f7eff76d87033360a04b60a14c724d6fd3a7e7c4f150",
+        "fit_signature": "27354a39cbea2fb9cdd37770663aaaa4857f3175d236743592f2b54ba8663951",
         "astrometry": "e2e05b65f5fe75f10461a8236d5492b14c83789e78000945beb6ae5e2939c6c3",
         "rv": "9c4a524bfa268ad62542af8afa1580a6f2006ea10b65272e3cc6ce99bb0021fe"
       },
       "4520630207806279168": {
-        "fit_signature": "24a27aa8aab15a678c77366b02ddaa70a5f1962e47868ca2e05a7acdba6893eb",
+        "fit_signature": "82b3f1a2fae3642ccb3d0f811552af5de4303521f6ee2f9f4f76060eec80d116",
         "astrometry": "8e9bae0ba10e95eea10778fda401aa6b76227901f89b325ded3f09f2d9fb0068",
         "rv": "00b40a926f363ebf6e6db07da71fd959fc7218980911f5d0ad221d0fef40d756"
       },
       "5383315827036173696": {
-        "fit_signature": "78bba239376a538b29427b57ffa2272011be956b67621953485aed96a3a76a21",
+        "fit_signature": "bb317d3094424924c6d5789d273190978c5c59f25673e07d5aacfbf0352333c8",
         "astrometry": "6939780305774dd7005da4f40e068bb33e360561c28df92b46aaae7e9f5c28d3",
         "rv": "f7b6b9fec69de444589b847614f9bcd9ff57f7694fdf7d2e3175bdd6290fb4b0"
       },
       "843829411442724864": {
-        "fit_signature": "feca44a1e4f6edb8c627f40871c6906f7126228080f2c93b48fda498128b930e",
+        "fit_signature": "b5c345189650286d071230035c0419d22289a3d302b45c805f0d1d157f677807",
         "astrometry": "7f36f63ded2adbd29921403b3d510e8776e46843201f6d70a5fca2d041cc5b1c",
         "rv": "112380b9ac7ad3f877291c2972ecc3c130ae5395453a9772bf7b072bf9962936"
       },
       "3559055818409932800": {
-        "fit_signature": "72a1ee69d072ecab50a537a70d2ab6e8f79603f36c0df54bd120622b540c1d2f",
+        "fit_signature": "942b1fd6890c8a03557ec3e8382c0d90a0c38e183b0e94b4cd0fe34b28786619",
         "astrometry": "aab5f8872c43cdd1d7c5ba7c7d4a87a266b124faf36201a56f201e30f725ac22",
         "rv": "e72063b733a38588fdc70535d7c8b44f9fc9ae661a5cc40310a49c515bacd665"
       },
       "5406865785567348480": {
-        "fit_signature": "39a881031cb69e313335afa171d843990052a7ac864bd066ce466d3e99af2fe1",
+        "fit_signature": "3450856b6a704d5c80c4a64b419eb2a10eda13e3ee634b5218a0a44a6b491b28",
         "astrometry": "4a15817c450fc30951e56410f2670278a008b14740d0949d9ee8dd52b9675217",
         "rv": "bf5f1f9029f6b17b96d3a2eeed38d0a26b4b566e820618b8789f324b10770184"
       },
       "3019496566120733568": {
-        "fit_signature": "19998032903f609dbbc87f7af6a40f871db425dd27080d12118cd057ab8db2b6",
+        "fit_signature": "292ce7744ca99319cfc6ed5ab2b8af47584f833ba98622c54ffde7c852965ab4",
         "astrometry": "60cff4cb0be4f4a91a9b53f39e9519328da8d588b3cfac5e8f317aba371d2c73",
         "rv": "12d1dbe9c1178538f4822dc28a4d691eab6b50ad8bc6d08ab699de5048c7e517"
       },
       "3090447639143533952": {
-        "fit_signature": "96fef2fd64f5dc4579e5e4d8b8b7831d80ce81c17de3236b9ac95234c536b5ee",
+        "fit_signature": "15b99cc2b921da0663e06d3215567aa0d068dcfe35ccfe41005881b8d68574a5",
         "astrometry": "b573d985334ef4544951c06ca6736edeaac2e17ad3bb02020112173598fdcdf1",
         "rv": "2f5f61350c56085e52c84154a219cd2cc51d60c44b07bcb2f647d94567c1bd59"
       },
       "2061024551888440064": {
-        "fit_signature": "40e345e8ee22658306872cb74d36e219917f8789d9506ca22fb163c14647cffa",
+        "fit_signature": "8a498cf6cb24e403c32bce40cb628cbb3b4170cd7cd9073336c4ace62f16894f",
         "astrometry": "ed8e7994bc810a09ff76c40211bbe91ec7deda1ee3f731645cb1a8904d5e47c2",
         "rv": "fcb9aecfe7b5a1087b66e3605d12df8fd458f6794ab0ad1d13177358830f6885"
       },
       "4911326821311168768": {
-        "fit_signature": "a370a5f02464e5c16fb2a5d5785090ae84f73ab69fcdb2d61737120e2bed9635",
+        "fit_signature": "51b993a04316d1d9c76d11ebd5546e278c37d30c8134681c3cac2671705a3271",
         "astrometry": "5a322ada1cb2c007f35a7030e5d8b808ddc28de8ea530ecb836c86b9c65a10e3",
         "rv": "2b69108eae88b344bdeb879f2c76af0e6c6cea9c9a4055a871d5378c9d6a04e8"
       },
       "2572477297664367360": {
-        "fit_signature": "413a64044cc4f60eb0e568aa29e58761a4375114d24c3db7ed52d491580b08dd",
+        "fit_signature": "199a72e23089fb80826d33ca803a265287c6101d700fd613d5a120774a4c5e88",
         "astrometry": "c7e68e54eba24af7fbd46d7313017bbd48f6d669a9079bb853a5592f5766b26a",
         "rv": "8eba90d120a97a9709a89b14c49145ff26f1262a923c035a6b9b806fdc8b366b"
       },
       "4806196806567227008": {
-        "fit_signature": "37010ed339138329276c3f6ea7f55e7dd0bfc246b0d145efe4880d18e337709f",
+        "fit_signature": "efddd8c90f13e5a24c68d11d8ef4c8724cde1182cf9abdbb62656f18d802632e",
         "astrometry": "389ae166fce8acc543643641354a02ca4af93c7fb9e0fcd09da134cd8200791d",
         "rv": "855c864b24e3bab7c3d62c39b7dff2364ebc1dacc1eb6173bdbc533152e65a4a"
       },
       "1949386600828819968": {
-        "fit_signature": "94b83e65ec299a9456ef6674eec81d1bb4724c914ae975788bf46362a2a3aee2",
+        "fit_signature": "24e4c2cc07d41cc635293b23bc6b81e4a83dcb0bb6d66f6cf47fef0bb2cbea73",
         "astrometry": "074586e6d72f336f1adf5c30ea0eb84be284e7be72ccadf280f65c5c4984ca91",
         "rv": null
       },
       "1864682733293254016": {
-        "fit_signature": "1c7d05e8702ea8ccc0faa752bd54472f0af8e1e53d4b76079fee405760f2e990",
+        "fit_signature": "4da5ae6243ce19ffcfad686240964458475f283760a5ed7de9447f6e38e7e277",
         "astrometry": "f1335b71eca79c2c6f23745e5450cc6c1b43fa9c8f2732394a9f6ca222e34f67",
         "rv": null
       },
       "1293857493467063168": {
-        "fit_signature": "6e99229e7ef14920a468c2b0bb6ce3ce1399b102f64799e37a8b9bdb1671559c",
+        "fit_signature": "bb60d8df92c465de2d054dcfbaed02cc28218308407960b31a62fd019b5392fc",
         "astrometry": "41b9a28822251244d4217ef85b98d81d8e866c78b65eb0dc7c80b5b6c3acf23b",
         "rv": null
       },
       "2167341760020320128": {
-        "fit_signature": "72e849d134094fe9af542e87b619d3628922a26b60fa199930fd2aadb6217475",
+        "fit_signature": "29d5a2856a21c652e628d9b615924afc85d34ba76d9a416a332e1fb4d3d9417a",
         "astrometry": "09853b920a44514403e0804e29404ba2c52c15cfbf4fbddad591b7d581e53990",
         "rv": "30d743144f3575b3e0644dee94fe5e14dd6022b89a55a7a0316dedd1b21409ad"
       },
       "1741667001544338176": {
-        "fit_signature": "4acf1b6997d2bdc3847815225495fa9d48776548e89b77a3882eb74f51b23778",
+        "fit_signature": "57d33101ee2852af1bfc32f6d23cac1be6aecf02710be9a2a7b12b084318b91e",
         "astrometry": "c8986f34dd6b860e6c66da03aeeb9d5ea416fce8599723895efddd1e939e804c",
         "rv": null
       },
       "1422607311486149760": {
-        "fit_signature": "17b6c82543c274a5831b84563df701e3b2511e3ad0080bc755fae8d7bf421114",
+        "fit_signature": "b43fc6ef65c2d6d26425b0557039079ce96f38fceaa69402c2c9f3a09ed1404a",
         "astrometry": "c453de3b9431a50e0bcb6485a5952e1ba529f216294a058ac0a2413c43a97336",
         "rv": null
       },
       "6569742852554137088": {
-        "fit_signature": "db273b4051209bf12eda4307a28f475a46e643f025df12330e4c0a10faea70ce",
+        "fit_signature": "54421d7de5021c3dad019d330c1fe45c246a67f618e2f8d4b0df2b089e08dd89",
         "astrometry": "13d37fcc0ce74d8faa3cd21408687862627f21d2f5b5088a359ea5b0de187abc",
         "rv": null
       },
       "3316078695157768448": {
-        "fit_signature": "018424064a6742bfc7eab9bd12164ab1e59de91c06125f36a0f16a1ca1dfb554",
+        "fit_signature": "2fed96ef96b0cf0be2b661350b55fdfac8fd442fc76597b13dfc830fe1d44553",
         "astrometry": "37b22ec4514f04221780016e6e975b164100ab9b0aa5643a79e91aa72d0056b2",
         "rv": null
       },
       "620063608185118464": {
-        "fit_signature": "e103aa524ddaa0e161ba85c0d1c6d51de385bd1695d0588e4bc157b1cc5cdd55",
+        "fit_signature": "494a20b24b0f78a6a057c4684f9e8cbcdb3334743262ac46f4a600851fbf3a4c",
         "astrometry": "eb458fc758ae7aa3f490a0fb5b86200d573e2bfa2b1f18657550fe167f6a31b7",
         "rv": null
       },
       "180245178822473344": {
-        "fit_signature": "e9dcc31569ba393b89a4936e1916c108bfef1cb05aa7f85feb8880ab5fc3970f",
+        "fit_signature": "0942f3b7e91f6806a33c9c8109f3ac67e7da5ead94ef406da782a073895337f5",
         "astrometry": "c044c98da97600e1e25334e025c44253d2812f01bca90d148b88abd221ae727f",
         "rv": null
       },
       "2259369440143024128": {
-        "fit_signature": "2a97351ad3690be6df9fcd3ecbd1f08ab5455607b34ece727a1eb5a063a53473",
+        "fit_signature": "98ad5403a05fb238e6b24a3a8008a271dd4c8fe0d541ab5bd13558d2002d637a",
         "astrometry": "bda99a3ef50d2c1280bbc73ea6d84a904d3ac05ed706e22891fd57e2963b6209",
         "rv": null
       },
       "1092115045554263296": {
-        "fit_signature": "262482cde0de1e7df9874e7c44a6ff114ac7c3f6db5dd928aa8839d6f8338868",
+        "fit_signature": "972ac65b776e9dc31796dddc912af6223d132c9a23fcbca8754e10536f955b09",
         "astrometry": "ee2b3263076c0d14f64a7c8c671f8733a76c9cfc1246a5a78d9bc0dde144483e",
         "rv": null
       },
       "236674348946904192": {
-        "fit_signature": "e2d4bf72c9f7933f764d62e25ae373a74d9769bf2c710a007111ac6a26e2b205",
+        "fit_signature": "7e37a98ef9a048a1b204a6f484f9de60ffa077989f89be2c7952def290832320",
         "astrometry": "830a3c5521a01ff70cef09ffb17d1b14f9f2abdd8ff48b0bec8327fe90b59f99",
         "rv": null
       },
       "2085303692775557120": {
-        "fit_signature": "a383c7d55c7ca1f715b5b2691414fbac28ff295537d83df60f158365fe8be4cb",
+        "fit_signature": "ead792ec49514ecf7ffe40dca45d3488501513f7b87d707e47d0c2e194fb69d0",
         "astrometry": "0d2145299c200343f2da7cab1354d67465611c1f7eb53d6bc9717a936330ee79",
         "rv": null
       },
       "106051542927008128": {
-        "fit_signature": "fba45a1ded6a28bc2a6bd7b9c659bfdb0e04387c2359e7e996cb41e9bd406f3c",
+        "fit_signature": "7b894746a783768fcd63c3f400d320cbd8ffefe5af35ab8d5b5bc4f9fedfd1b0",
         "astrometry": "e62350487ac5f6a7d3e954f5ea7a21811e160ffd40af8b8eb01b59ef73c42e36",
         "rv": "a9db76d620a6801130c91be2eef5dc887377e0640b886116e41a6b150e3ab64f"
       },
       "4009121799224513280": {
-        "fit_signature": "4a4839bbc3892cef88107a04e3bc30e27bfcfb05116f69e48064f721977ebf64",
+        "fit_signature": "a2189b583aa06a5576f1820d7ed85bafa3d629fd1f7d83e898a372c799a53103",
         "astrometry": "8fdc9afc16f12cc8f01ce160332eb104aa3488447c09388675c38995fd5e8379",
         "rv": "f231c2f1b57513116d789ee8fae248f0137ac03d96600231383d23b63f49c01e"
       },
       "1409536042377187072": {
-        "fit_signature": "45f0a851e4fe0ab3be2ac4c136677cd34bf19a701a2cc9de7edcb5f578bd4825",
+        "fit_signature": "7e2f64ba9a922b1ce7174619e28e52ed8390a8bde2a64bcf34a326b50a9e4b8a",
         "astrometry": "e38efdb7e2c314d8572de4a49ce9a81d53c9dd4711a1889520d74de6979bf463",
         "rv": "0e55bb441f769c8db43b53b8c5060fb2810a74c25ca0e59070340695fc9cfcb5"
       },
       "5308601194447335296": {
-        "fit_signature": "711426f1a0cdd5c0119c775d3c4c2393194fa23cbdcea7e18d7bc5c9d512d346",
+        "fit_signature": "c3dcec237f4102d287848d19214f49a161c5cb62712583e0a05a86df964eeeeb",
         "astrometry": "0a8d81544ad8d629162daaccb331cd4695a3f81f0c769362746ac35488449c42",
         "rv": null
       },
       "5257513176953227648": {
-        "fit_signature": "dfa143fd65f510f1412dfeb6b0d66f46186c209bedd16a8a12bbc2b0e44d39c7",
+        "fit_signature": "6cc6fe5951bfaafd58351ece986db9a2212f2b290c0617afc1a190e1c71f8107",
         "astrometry": "175889e63171f4d5179c0ef571ebf5aacfb41d8d2f20f44e6f691645fee424ee",
         "rv": null
       },
       "4478420918484111360": {
-        "fit_signature": "1a2501e833d8b91af264721eb879502f548c3b7cf3b86bc86c7fdf65cd65dc83",
+        "fit_signature": "e69d1374d349a90452b541b589e14be1727dfcf9ba0c894cab1b36e1d0b4314b",
         "astrometry": "c906589d34b661bd43669f811b2d6c353091899f1c400bbfb023e87856d7c296",
         "rv": null
       },
       "2633584305645296768": {
-        "fit_signature": "48d4ef4745c351a44bef2ebcb3edc1bed547ccb6df02d79f59e298716e826d26",
+        "fit_signature": "6409380644fe1c0424aa0578de7458b1ff6cd206cc6ab201c1c3d07d5fa3ec06",
         "astrometry": "49cdd66014324eccc7c7b0c4b8f22bc020341f57582f0187738f171269c9cbb2",
         "rv": null
       },
       "2106590508461039232": {
-        "fit_signature": "56bf878769405b358d807d7941772d359c0c64e30df5a4ad60aafb9810f94d4b",
+        "fit_signature": "5621753b5d2d8f5b3fb75cb5128aa00f6d532de642ac1e4aef955e19f41d4667",
         "astrometry": "eb9489d4f55f86e6eff5235b3f457ba5b6eb1e24197bf520f293748a2e742a34",
         "rv": null
       },
       "1977099276019785984": {
-        "fit_signature": "d9dba908ef88f31b99f231a2b4c8227c6bf8a36d56907042dab6fa01525c4f7c",
+        "fit_signature": "5382595e94f0f833794f73b32d443d2878692aaa86f6e9081cdf97b341184f67",
         "astrometry": "32bb3f386ea76474f770447e259cbfb4c72582e6b493d9a4a53b7347a3988df5",
         "rv": null
       }
@@ -360,7 +360,7 @@
     "artifact_sha256": {
       "discoveries_table.tex": "6a9595e44d545386663cb3a2797af8398a98c26dec778d91ba57f68fbf49c686",
       "references.bib": "3c0a923747ade6e2785d0af77553ff0a70ed930ea393ab4e6b482c3f51bdf065",
-      "discoveries.ecsv": "cc90a6bcf3e6fcf9b2e626438fd2ef9b06474471a052e7ec5dc5a13e84009ad4",
+      "discoveries.ecsv": "d003516569a390b89f7e9df658ba1170e760d92fb0c6d4a872015520b0bfa851",
       "discoveries.vot": "bca8cddcb0a5ef23daf8d42818b76fab8fb9ed35d0fe57f992ca3fddba7dc551",
       "methods_summary.md": "7123d2876050b5ab98c19599234af462872db6f29a3ff38afd95ffa82739a953"
     },

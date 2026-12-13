@@ -91,9 +91,9 @@ export default function PublicationsPage() {
               </span>
               {counts.totalVettedSystems > 0 ? (
                 <span>
-                  {counts.publishableCatalogSystems} publishable /{" "}
+                  {counts.publishableCatalogSystems} included in draft /{" "}
                   {counts.excludedCatalogSystems} excluded of{" "}
-                  {counts.totalVettedSystems} vetted
+                  {counts.totalVettedSystems} screening passes
                 </span>
               ) : null}
             </>
@@ -163,7 +163,7 @@ export default function PublicationsPage() {
                   bordered="top-bottom"
                   items={[
                     {
-                      label: "publishable systems",
+                      label: "included in draft",
                       value: catalogPreprint.counts.publishable,
                       tone: "pass",
                     },
@@ -172,7 +172,7 @@ export default function PublicationsPage() {
                       value: catalogPreprint.counts.excluded,
                     },
                     {
-                      label: "vetted candidates",
+                      label: "screening passes",
                       value: catalogPreprint.counts.totalVetted,
                     },
                     {

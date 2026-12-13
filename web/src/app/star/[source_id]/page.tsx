@@ -380,6 +380,9 @@ export default async function StarDetailPage(context: {
               <span>Raw dossier</span>
             </ButtonLink>
           ) : null}
+          <ButtonLink href={`/scholarly?source_id=${d.source_id}`} variant="secondary" size="sm">
+            Scholarly review
+          </ButtonLink>
           <StarCitationTools sourceId={d.source_id} latexRow={latexRow} />
           <ButtonLink
             href={simbadLink.url}
@@ -415,7 +418,7 @@ export default async function StarDetailPage(context: {
               {d.designation ? (
                 <Badge tone="accent">{d.designation}</Badge>
               ) : null}
-              <Badge tone="neutral">{formatTierLabel(d.tier)}</Badge>
+              <Badge tone="neutral">Screening tier · {formatTierLabel(d.tier)}</Badge>
               {d.verification ? (
                 <Badge tone={verificationTone(d.verification.overall_status)}>
                   Verification:{" "}
@@ -427,7 +430,7 @@ export default async function StarDetailPage(context: {
               <span>{formatClassification(d.classification)}</span>
               <span>{formatMode(d.mode)}</span>
               <code className="font-code text-zinc-600">{d.niche}</code>
-              <span>DR4 NSS: {nss.label}</span>
+              <span>Selected NSS tables · {nss.label}</span>
               <span>SIMBAD: {simbad.detail ?? simbad.label}</span>
               {postEss !== null ? (
                 <span>Posterior ESS {Math.round(postEss)}</span>
