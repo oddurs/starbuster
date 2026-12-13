@@ -42,40 +42,29 @@ export function fmtAliasDbic(val: NumericOrSpecial): string {
 
 export function formatClassification(cls: string): string {
   const map: Record<string, string> = {
-    stellar_or_wd_binary: "Stellar / WD Binary",
-    hierarchical_triple: "Hierarchical Triple",
-    dark_companion: "Dark Companion",
-    dark_compact_candidate: "Dark Compact Candidate",
-    double_degenerate_wd_candidate: "Double-Degenerate WD",
-    wd_substellar_candidate: "WD Substellar",
-    exoplanet_candidate: "Exoplanet Candidate",
-    brown_dwarf_candidate: "Brown Dwarf Candidate",
+    stellar_or_wd_binary: "Stellar or WD binary",
+    hierarchical_triple: "Hierarchical triple",
+    dark_companion: "Dark companion",
+    dark_compact_candidate: "Dark compact candidate",
+    double_degenerate_wd_candidate: "Double-degenerate WD",
+    wd_substellar_candidate: "WD substellar",
+    exoplanet_candidate: "Exoplanet candidate",
+    brown_dwarf_candidate: "Brown dwarf candidate",
   };
   return map[cls] ?? cls.replace(/_/g, " ");
 }
 
 export function getClassificationBadgeClass(cls: string): string {
-  const map: Record<string, string> = {
-    dark_compact_candidate:
-      "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
-    double_degenerate_wd_candidate:
-      "border-indigo-400/45 bg-indigo-500/15 text-indigo-200",
-    wd_substellar_candidate:
-      "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-200",
-    exoplanet_candidate:
-      "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
-    brown_dwarf_candidate:
-      "border-orange-400/45 bg-orange-500/15 text-orange-200",
-    hierarchical_triple:
-      "border-violet-400/40 bg-violet-500/15 text-violet-200",
-  };
-  return map[cls] ?? "border-slate-800 bg-[#080d17] text-slate-300";
+  if (cls === "dark_compact_candidate") {
+    return "border-blue-200 bg-blue-50 text-blue-800";
+  }
+  return "border-zinc-200 bg-zinc-100 text-zinc-700";
 }
 
 export function formatMode(mode: string): string {
   const map: Record<string, string> = {
-    joint: "Joint Astro+RV",
-    triple: "Orbit + Accel (Triple)",
+    joint: "Joint astro+RV",
+    triple: "Orbit + accel (triple)",
     astro: "Astrometry",
   };
   return map[mode] ?? mode;
