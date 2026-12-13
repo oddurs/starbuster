@@ -1,0 +1,118 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{microtype,amsmath,booktabs,graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{../figures/}}
+\title{A failure-aware audit of 167 Gaia orbital screens}
+\author{Oddur Sigurdsson\\Serre AI}
+\date{13 December 2026\\\small Technical report: unsubmitted draft for author review}
+\begin{document}
+\maketitle
+\begin{abstract}
+An orbital screening pass is a useful lead, but does not establish a reliable new system. We audit a selected cohort of 167 Gaia sources with the Stjarna analysis pipeline. The final run retains 48 primary screening passes, records 12 explicit fit errors, and rejects 107 other screens. Three of the 48 passes satisfy the complete verification summary, but none satisfies the additional research-draft policy. Twenty-one passing searches have incomplete alias exploration, and all 22 retained joint astrometric--velocity chains have an unresolved autocorrelation tail. A bounded cross-release catalog search finds previously reported orbits for 33 systems. That count does not identify which current signals are already known. We describe the numerical checks, exact observation bookkeeping, evidence signatures, prediction tests and publication controls that produce these decisions. The output is a reproducible decision record for a selected cohort, rather than a catalog of confirmed new companions. Independent observations, calibrated uncertainties and claim-specific prior-work comparisons remain necessary.
+\end{abstract}
+
+\section{Introduction}
+Astrometric departures from a single-star model can reveal multiplicity, but several distinct questions intervene between fitting a curve and reporting a discovery. A numerical optimizer must finish. Competing periods must be explored. The observations used by the fit must be the observations used by subsequent checks. An apparently orbital displacement must survive plausible alternatives. Finally, the proposed claim must be compared with earlier measurements of the same source and component.
+
+Gaia's data releases provide a rich setting for these questions \citep{gaia_dr4,gaia_nss}. A catalog solution is evidence about a particular model and data reduction. It is not an independent observation of every physical interpretation attached to that solution. The presence of an SB1 solution, for example, does not by itself prove that the unseen companion is dark. Equally, failure to retrieve a catalog record is not evidence that the system lacks a previous orbit.
+
+This report describes a failure-aware audit of the Stjarna orbital screen. The aim is to determine which claims the recorded evidence can support, including the possibility that none can yet enter the automated research-draft stage. The accompanying validation report examines controlled and historical experiments. The accompanying prior-work report examines the novelty review. These reports share data and software; they are not independent replications of one another.
+
+\section{Cohort and frozen evidence}
+The audited cohort comprises 167 screened sources from a broader collection of selected targets. The source selection combines several targeted search categories and available cached epochs. It is neither a random sample of Gaia nor a completeness-defined parent population. Consequently, ratios within this cohort are operational outcomes, not estimates of binary incidence, companion purity or survey completeness.
+
+The academic snapshot records the input identities, fitted results, verification decisions, chronological prediction checks and draft policy. The subsequent Scholarly Review replay uses the same cohort and preserves the recorded periods, eccentricities, inclinations and screening outcomes. Its software revision is \texttt{ed4219a}, and its machine-readable review is sealed separately. Full revisions and file hashes are retained in the repository \citep{stjarna}. The numerical comparison between these runs checks recorded fields within a relative and absolute tolerance of $10^{-12}$; it is not a test of the scientific accuracy of those fields.
+
+Each source ID is kept as an exact decimal string in public data. Cross-release identity is checked with the Gaia neighbourhood table and its proper-motion and probable-match fields. Numeric equality between a DR3 and DR4 identifier is not used as a substitute for that association. Raw observation files remain in the local run archive. The derived snapshots, selection records, query receipts and source code are versioned in the repository.
+
+\section{Analysis and evidence controls}
+\subsection{A completed fit is a prerequisite}
+The orbit search separates nonlinear parameters from linear coefficients, using the variable-projection approach to separable least squares \citep{golub_pereyra1973}. The audit rejects rank-deficient designs or Jacobians that would otherwise produce misleading covariance estimates. A nonconverged required refit cannot inherit the status of an earlier fit. Failed starting points remain recorded, and a finite set of successful starts does not demonstrate that every relevant period mode has been found.
+
+The primary model labels describe calculations. In particular, the internal label \texttt{triple} denotes an orbit plus an acceleration term; it is not a confirmed hierarchical-triple classification. Interpretation requires component identification and comparisons against competing explanations. The retained screening passes consist of 22 joint fits, 17 astrometric fits and nine fits with the internal \texttt{triple} label.
+
+\subsection{Observation identity and dependent evidence}
+The pipeline stores the exact CCD identities and transit grouping retained by the primary fit. Joint fits also retain velocity identities. Posterior calculations, leave-one-transit-out checks and relevant diagnostic plots use those recorded observations. Reconstructing a nominally equivalent mask after the fit can change the likelihood and is therefore not accepted as exact reproduction.
+
+Scientific cache entries bind inputs to source and runtime identities. Changed raw bytes, stellar metadata, masks, model configuration or software invalidate dependent evidence. Work commits by source so an interruption can retain completed results. A comparison before writing prevents a late worker from replacing evidence computed for newer inputs. Atomic file replacement prevents a partially written report from appearing complete. These controls establish traceability and consistency; they do not establish that a model is physically adequate.
+
+\subsection{Verification and prediction are separate questions}
+Ten named verification checks assess scan-law aliases, scan-angle behavior, a conditional odd/even split with full-fit initialization and noise, residuals, dark-companion alternatives, neighbours and catalog solutions, leave-one-out and posterior diagnostics, multiwavelength evidence, velocity--astrometry consistency, and color--magnitude or degeneracy concerns. Every check retains a state. An unavailable measurement remains unavailable. An error remains an error. A weighted aggregate cannot compensate for a failed prerequisite.
+
+The research-draft policy adds a separate chronological prediction assessment, current provenance and posterior requirements. This separation matters empirically: the three complete verification passes in the current cohort receive two FAIL states and one WARN state in the separate chronological prediction assessment; none satisfies its PASS requirement. A verification badge alone would therefore misstate their readiness for automated manuscript generation.
+
+\subsection{Posterior diagnostics remain conditional}
+All 22 retained joint chains exhibit a positive autocorrelation tail that is not resolved within the estimator's supported window. Their effective sample size is stored as zero as a failure sentinel. This does not mean that zero samples were drawn, or that the systems lack companions. It means that the reported chain cannot support the required precision claim. Other posterior summaries remain conditional on their masks, noise models and model families. Neither a finite covariance matrix nor an acceptable local diagnostic establishes calibrated interval coverage or global mixing across aliases.
+
+\section{Results}
+\subsection{The complete accounting}
+Figure~\ref{fig:screening} records every screening outcome. Forty-eight sources pass the primary screen. Twelve fits end in explicit errors, and 107 other screens do not pass. Thus the audit does not discard numerical failures from the denominator. Two earlier screening passes no longer qualify: source 5383818303849948544 fails a required clipped astrometric refit, and source 5518145394599285248 has a rank-deficient design or Jacobian. These changes withdraw support from the calculation; they do not establish the absence of companions.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{screening}
+\caption{Current outcome accounting for the selected 167-source cohort. The 48 primary passes remain candidates. All are blocked by the research-draft policy. Errors remain visible and count in the screened denominator.}
+\label{fig:screening}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Distinct decision layers for the 48 primary passes. A pass at one layer does not imply a pass at the next.}
+\begin{tabular}{lrrrrr}
+\toprule
+Layer & Pass & Warning & Fail & Error & Ready\\
+\midrule
+Verification summary & 3 & 16 & 29 & 0 & ---\\
+Chronological prediction & 25 & 9 & 13 & 1 & ---\\
+Research-draft policy & --- & --- & --- & --- & 0\\
+Author release review & --- & --- & --- & --- & 0\\
+\bottomrule
+\end{tabular}
+\label{tab:decisions}
+\end{table}
+
+The 48 candidates supply 480 named verification-check records: 349 pass, 60 warn, 33 fail, 37 are unavailable and one reports an error. Figure~\ref{fig:checks} displays the states by source. These are dependent checks on the same systems, not 480 independent experiments. Twenty-one passing searches retain incomplete alias exploration. That limitation overlaps other blockers and must not be added to them as if each count described a disjoint group.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{checks}
+\caption{The ten verification states for each of the 48 screening passes. The two panels contain disjoint sets of sources. Missing evidence and errors have separate visual states. The figure describes which checks were performed and their outcomes; it does not estimate a probability that any candidate is real.}
+\label{fig:checks}
+\end{figure}
+
+\subsection{A failed release gate is an informative result}
+All 167 sources are blocked by the current draft policy. The writer emits no new candidate manuscript. Two historical drafts, for sources 1864682733293254016 and 4478420918484111360, remain archived but are no longer current because their alias searches are incomplete. Historical files are retained for audit rather than silently treated as qualified output.
+
+The result distinguishes infrastructure success from scientific success. The full run completed, evidence checks remained consistent, and the subsequent cache replay reused all 48 posterior summaries and all 200 velocity-branch records in the broader target collection. Failed fits and one prediction error were retried. None of those operational successes changes the zero qualified-draft count. The software test suite exercises numerical and persistence failures, but passing software tests is not a measurement of astrophysical validity.
+
+\subsection{Calibration prevents a false claim of zero false alerts}
+The frozen calibration includes 100 null trials. Seventy-eight complete without an alert and 22 fail. Reporting zero alerts without the failed trials would imply stronger evidence than the run supplies. Under the recorded conservative convention, failures count as possible alerts, giving a one-sided 95\% binomial upper bound of 0.2990 for this simulation setup. This is not a survey false-alert bound.
+
+The same calibration recovers 46 of 90 injected signals. Eighty-eight injection fits complete and two fail; failures count as missed recoveries. The experiment covers limited signal and cadence choices. It does not measure population completeness, candidate purity or interval coverage. The separate validation report describes the historical residual, eclipse and competing-velocity tests, including their different cohorts and software versions. Combining their denominators into a single performance score would be unjustified.
+
+\section{Prior work and release readiness}
+The final Scholarly Review stage searches verified aliases and records exact queries, dates, response digests, counts and truncation. It examines three Gaia orbit tables across the release association. Thirty-three of the 48 screened systems have at least one reported orbit in those tables. The other 15 have no matching orbital row within that bounded search; one also has a documented historical observation. Neither result establishes novelty.
+
+A prior orbit on a system need not describe the same component or periodic signal as the local fit. Conversely, a zero reference count in one bibliographic index does not establish that an orbit is new. Three curated cases identify previously reported periodic signals. The remaining novelty assessments are unresolved. The prior-work report gives the source-level comparisons, including the known HR~6902 system and a lunar-occultation observation that does not by itself establish a companion detection.
+
+The review retains independent ratings for identity, search coverage, prior comparison, novelty and reproducibility. A zero novelty rating can describe a known orbit suitable for a recovery study. An unresolved rating is not evidence of originality. Readiness requires current scientific evidence, a matching written dossier, complete required searches, a claim-specific comparison and applicable format checks. The present run reaches none of those author-review recommendations. Format compatibility is separate from editorial suitability, and journal acceptance is not estimated.
+
+\section{Limitations and next decisive tests}
+The selected cohort and cached-data availability prevent survey-level inference. Some required evidence is absent. Finite start budgets leave alias searches incomplete, and local posterior summaries do not establish global probabilities. Shared Gaia observations also limit the independence of catalog-to-catalog agreement. Fixed photometric models and simplified motion alternatives do not replace physical stellar modeling with propagated uncertainties.
+
+The next useful tests should be chosen to distinguish competing explanations. Independent velocity epochs can separate retained period modes, provided observing times account for visibility and predictive uncertainty. Repeat astrometry or photometry can test whether displacement tracks an eclipse or a blend. A claimed measurement improvement requires comparison of covariance and shared observations, rather than only smaller marginal error bars. Representative null and injection trials must include the complete search and selection procedure, retain failures, and evaluate unseen sources. An exact forward-model match alone cannot answer these calibration questions.
+
+\section{Conclusions}
+The audit retains 48 screening candidates from 167 sources but produces no qualified candidate draft and no confirmed new discovery. It removes unsupported numerical passes, exposes unresolved posterior and alias behavior, and preserves the distinction between verification, prediction, novelty and release review. The principal result is a traceable set of limits on what the present calculation supports. Those limits identify the measurements and validation work needed before a stronger claim can be made.
+
+\section*{Data and code availability}
+Versioned artifacts are available in the Stjarna repository \citep{stjarna}. The dated academic and scholarly result directories contain sealed decisions and standalone validators. The paper bundle includes figure inputs, source hashes and a machine-readable claim ledger. Raw epoch caches are held in the local run archive; independent reproduction requires retrieval of the documented archive inputs. A snapshot validator checks internal consistency and does not rerun the fits. No manuscript in this bundle has been submitted or peer reviewed.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

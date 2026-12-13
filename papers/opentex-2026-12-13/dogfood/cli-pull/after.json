@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "rows": [
+    {
+      "file": "figures/calibration.png",
+      "expected": 145223,
+      "actual": 145223,
+      "sourceSha256": "299637518d80bf656a701b34116b6a158716de02f92fc892902548c8dc32859d",
+      "pulledSha256": "299637518d80bf656a701b34116b6a158716de02f92fc892902548c8dc32859d",
+      "match": true
+    },
+    {
+      "file": "figures/checks.png",
+      "expected": 241922,
+      "actual": 241922,
+      "sourceSha256": "23e980af1caa1629006bd0f54c31e11111ae20392d6072e2b77fddba15750ef9",
+      "pulledSha256": "23e980af1caa1629006bd0f54c31e11111ae20392d6072e2b77fddba15750ef9",
+      "match": true
+    },
+    {
+      "file": "figures/eclipse.png",
+      "expected": 217654,
+      "actual": 217654,
+      "sourceSha256": "7e919f0a590f2bb036b45bba74601ac9d6e2f5c149a94cf4e1fe22dfd4982d94",
+      "pulledSha256": "7e919f0a590f2bb036b45bba74601ac9d6e2f5c149a94cf4e1fe22dfd4982d94",
+      "match": true
+    },
+    {
+      "file": "figures/prior-overlap.png",
+      "expected": 77068,
+      "actual": 77068,
+      "sourceSha256": "303bcd0cc42da477ab8c3f06f7f6776bc5bfda4918cf83cdb4d12695c756b33b",
+      "pulledSha256": "303bcd0cc42da477ab8c3f06f7f6776bc5bfda4918cf83cdb4d12695c756b33b",
+      "match": true
+    },
+    {
+      "file": "figures/residuals.png",
+      "expected": 175288,
+      "actual": 175288,
+      "sourceSha256": "648579df28098c24d3c8f9ded4214fa221adbb9b910adb8cec426d85a605ae65",
+      "pulledSha256": "648579df28098c24d3c8f9ded4214fa221adbb9b910adb8cec426d85a605ae65",
+      "match": true
+    },
+    {
+      "file": "figures/rv-modes.png",
+      "expected": 130937,
+      "actual": 130937,
+      "sourceSha256": "428fc0a3ee8b105f474994b3514b205796977daad5e7b015f05d09d49e8c4ee5",
+      "pulledSha256": "428fc0a3ee8b105f474994b3514b205796977daad5e7b015f05d09d49e8c4ee5",
+      "match": true
+    },
+    {
+      "file": "figures/screening.png",
+      "expected": 76634,
+      "actual": 76634,
+      "sourceSha256": "a7a23cf9f77f4ff22ec9a39a60e1ccfcc06003eca110df5013120be3a828a8d7",
+      "pulledSha256": "a7a23cf9f77f4ff22ec9a39a60e1ccfcc06003eca110df5013120be3a828a8d7",
+      "match": true
+    }
+  ]
+}

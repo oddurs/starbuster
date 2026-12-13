@@ -1,0 +1,431 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,amsmath}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{../figures/}}
+\setlength{\emergencystretch}{2em}
+\widowpenalty=10000
+\clubpenalty=10000
+\newcommand{\mas}{\ensuremath{\mathrm{mas}}}
+\newcommand{\source}[1]{\texttt{#1}}
+\title{Which orbital signals survive a change in the analysis?\\[5pt]\large Tests of observation selection, residual searches and variable light in Gaia DR4}
+\author{Oddur Sigurdsson\\{\normalsize Serre AI}}
+\date{13 December 2026 \quad\ensuremath{\cdot}\quad Unsubmitted methods report}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An apparent orbit can depend on which observations enter the fit, which
+signal is removed first, and whether the centre of light moves during an
+eclipse. We tested these dependencies in Stjarna, a search for orbital
+motion in Gaia Data Release 4. Reconstructing the observation selection
+changed the input for two of 38 historical posterior calculations.
+In a separate experiment on 91 observing schedules, simulated scan-angle
+bias produced 22 alerts. Seven appeared only in the residuals. A scan-angle
+diagnostic failed on all seven before subtraction but on only one
+afterwards. In sparse radial velocities, deleting one additional flagged
+visit reversed the ranking of periods near 8 and 94 days. Allowing a
+flux-dependent photocentre reduced the held-out astrometric error from
+0.362 to 0.070 milliarcseconds for one development source. The latest
+screen retained 48 of 167 selected sources. None met all requirements for
+a candidate manuscript. These tests identify which comparisons a reader
+needs to assess an orbital claim. They do not measure survey completeness
+or establish new companions.
+\end{abstract}
+
+\section{What changes when the analysis changes?}
+
+A target can show a clear departure from uniform motion while its orbital
+period remains uncertain. A second periodic signal can emerge after fitting
+the first even when the simulated sky contains no companion. An eclipse
+can move an unresolved image without changing the trajectory of the system's
+centre of mass. We ask how much the interpretation changes when we alter
+one part of the analysis and leave the observations or observing schedule
+fixed.
+
+Gaia measures position along a direction that changes from visit to visit.
+The same geometry that makes a two-dimensional orbit measurable can convert
+a dependence on scan direction into apparent time variability
+\citep{gaia}. Simulating the sequence of fits on actual observing schedules
+helps expose this dependence \citep{elbadry}. The choice of denominator is
+critical. A solver that fails where a signal is hard to distinguish can
+make a search look more reliable if the analyst counts only completed fits.
+
+We use three terms throughout. An \emph{alert} means a fit passed the
+specified search cuts. A \emph{recovery} requires agreement with an
+injection under a stated matching rule. A \emph{prediction} uses a fit
+that omitted the observations being scored. These outcomes answer different
+questions. In particular, recovering a period in a list of alternatives
+does not tell us which period to select for an observed system.
+
+\subsection{Scope of the comparisons}
+
+The dates below identify archived implementations and selections. On
+12 December, the retained catalog comprised 134 targets. The primary
+search attempted 101 fits, of which three failed and 38 passed the screen.
+The radial-velocity (RV) search scored 22 targets and excluded 112.
+Its simulations used a separate set of 18 schedules. A further astrometric
+experiment reused 91 schedules under several signal models.
+A schedule consists of observation times and the associated measurement
+information. Repeated uses of one schedule do not add independent targets.
+
+On 13 December, a stricter replay of an expanded sample covered 167
+screened sources. We use this dated sample for the current eclipse
+comparison, primary calibration and review decisions. The historical
+experiments help interpret those decisions, but their rates cannot be
+transferred to the later implementation. Source identifiers below refer
+to Gaia DR4. We retain their decimal digits, including those of individual
+transits, throughout the matching process.
+
+\section{Testing observation identity}
+
+\subsection{A change in the fitted sample}
+
+Several charge-coupled device (CCD) measurements can belong to one Gaia
+transit. The retained CCDs determine both the transit position and its
+weight. A list of observing dates alone therefore cannot specify the
+likelihood. We preserve the input digest, the retained measurement
+identities and their grouping into transits. Joint fits also retain
+the selected velocities. The posterior calculation can then check the
+observations against the fit before evaluating another orbit.
+
+We compared this procedure with an earlier reconstruction that used
+residuals to infer which measurements survived clipping. Two of the 38
+historical posterior targets had different selections. For source
+\source{4883510895115548928}, called BH-018 in the archive, reconstruction
+selected 575 CCD measurements in 65 transits. The fit used 789 measurements
+in 89 transits. One transit appeared only in the reconstruction. Thus
+restoring the fit required more than adding the difference in sample size.
+
+With the sampler settings held fixed, the median period changed from
+1725.53 to 1778.26 days. This comparison conditions on an astrometric
+model and its noise assumptions. The difference measures sensitivity to
+the sample definition. It cannot establish that the larger sample gives
+an unbiased orbit. An uncertainty interval obtained after clipping also
+needs a separate test of how often the interval contains the injected
+parameter when the entire selection is repeated.
+
+\subsection{A check of the forward calculation}
+
+For the Gaia BH3 control we compared the projected motion with
+\texttt{orbitize!} 4.0.1 \citep{orbitize}. Both calculations used the
+same 62 transit averages derived from 527 of 558 CCD measurements.
+The six fixed parameter sets included a circular orbit and two eccentric
+orbits, each evaluated on both branches of the half-turn ambiguity in
+node and argument of periastron. The largest absolute difference in
+along-scan predictions was below \(7.24\times10^{-12}\) \mas.
+
+A second comparison changed the reduction while holding the retained CCDs
+fixed. The median-based reduction and inverse-variance average differed
+by 0.0127 \mas\ in median absolute position and by up to 0.0535 \mas.
+Agreement at fixed transit averages localizes a much larger discrepancy
+to the reduction. It leaves open which error model better predicts a
+new transit.
+
+\section{Searching the residuals of a rejected orbit}
+
+\subsection{Paired schedules and explicit failures}
+
+We retained observation times, scan directions, parallax factors, formal
+CCD errors and transit grouping. We replaced the observed displacements.
+Each of 91 schedules contributed five null cases and three signal cases,
+giving 728 trials. The signal cases shared the noise realization within a
+schedule. They comprised a 620-day orbit alone and the same orbit with
+an added 115-day or 94.5-day signal. Their angular semimajor axes were
+1.2 and 0.22 \mas, respectively. The geometry was fixed within each case.
+
+We fitted a primary orbit and tested an acceleration extension after
+rejection where enough transits remained. A passing extension could
+replace the primary. We then removed the orbital terms of the selected
+fit and searched for an orbit in the residuals. A usable rejected primary
+still allowed a residual search. The secondary result never changed the
+primary verdict. Sequential fitting can transfer structure between
+components. Its likelihood improvement does not supply the significance
+of a joint search over two frequencies \citep{baluev}.
+
+We counted at most one alert per trial across the two searches. A trial
+was incomplete if any eligible stage failed. An unavailable primary fit
+prevented subtraction. A failed acceleration fit left the original orbit
+available, so an incomplete trial could still yield an alert. If \(A\)
+is the set of alerts and \(U\) the set of incomplete trials, the
+conservative count is \(\lvert A\cup U\rvert\). This rule avoids counting
+an alert twice. We keep all attempted schedules in the denominator.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{residuals}
+\caption{Historical astrometric trials. Each row reuses the same 91
+schedules. An unresolved trial can conceal a false alert. For paired
+signals, a recovery of both orbits requires two distinct fits. The
+component counts need not add to the number of successful trials.}
+\label{fig:residual}
+\end{figure}
+
+\subsection{A scan artifact that subtraction can conceal}
+
+Neither jitter level nor the acceleration or jerk null produced a
+recorded alert. These four classes had 87, 85, 85 and 86 completed
+trials respectively. The fifth null added a displacement that depended
+on the scan angle \(\psi\),
+\begin{equation}
+  \delta w(\psi) =
+  [0.45\cos(2\psi)+0.25\sin(2\psi)]\,\mathrm{mas}.
+\end{equation}
+It produced 15 primary alerts, including three acceleration extensions,
+and seven residual-only alerts (Figure~\ref{fig:residual}). Five further
+trials were incomplete. The observed and conservative counts were
+therefore 22 and 27 out of 91.
+
+We replayed the 22 alerts with the existing period-alias and scan-angle
+diagnostics. The alias check passed 19, including all seven residual
+alerts. The angle check compares the orbital pattern with harmonics of
+the scan direction. On the original positions it failed all 22. For
+the seven residual alerts, the original-position check used the rejected
+primary fit. After subtraction we checked the secondary fit on the
+residual positions. Four passed, two gave warnings and one failed.
+
+Both the tested fit and the data presented to the diagnostic changed.
+This comparison cannot separate those effects. It does show why a
+reviewer needs to see the diagnostic on the original positions beside
+the residual result. A rule that rejected every such case might also
+remove real signals. Its cost must be measured on paired injections
+before use.
+
+\subsection{Recovering one component of a pair}
+
+A match required a passing fit within 15 per cent of the injected period
+and 30 per cent of the angular semimajor axis. The single-orbit control
+recovered 85 of 91 primaries, with five incomplete trials and no residual
+alerts. With the 115-day signal present, the search recovered 41 inner
+orbits in the residuals. Of these, 36 followed primary rejection.
+Only five trials recovered both orbits, allowing either order. Six
+trials were incomplete. At 94.5 days the corresponding counts were 23
+inner recoveries, 14 after rejection, nine pairs and five incomplete
+trials. A requirement that the first orbit pass would discard many
+recoverable short periods. Accepting the first orbit solely because
+the second is plausible would make the opposite error.
+
+\section{What the leading velocity period misses}
+
+\subsection{A sensitivity test on TYC 3143-2169-1}
+
+Sparse spectroscopic orbits can have widely separated solutions with
+similar likelihoods \citep{joker}. For source \source{2077494755035436416}
+we searched a grid of trial periods, eccentricities and phases, followed
+by local fits from 12 starting points. The search used the velocities
+alone. We repeated the search for each selection in Table~\ref{tab:rv}
+without supplying the competing periods as starting values.
+
+For velocity \(v_i\), model \(m_i\), formal uncertainty \(\sigma_i\)
+and fitted velocity jitter \(s\), the objective was
+\begin{equation}
+ -2\log L=\sum_i\left[
+ \frac{(v_i-m_i)^2}{\sigma_i^2+s^2}
+ +\log\!\left(2\pi(\sigma_i^2+s^2)\right)\right].
+\end{equation}
+Each solution has its own jitter. We rank solutions on a common sample
+by the Bayesian information criterion,
+\(\mathrm{BIC}=-2\log L+k\log n\), with nominal parameter counts \(k=7\)
+for an orbit and \(k=2\) for a constant velocity. Two orbital fits
+on the same observations incur identical penalties. Their BIC gap
+describes the separation between fitted likelihood peaks. It does not
+measure the integrated probability around either peak.
+
+\begin{table}[tbp]
+\centering
+\caption{Separate searches on nested selections of TYC 3143-2169-1.
+The periods are in days. The gap is the second BIC minus the first
+within each row. The last column counts failed starts out of 12.}
+\label{tab:rv}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Selection & Visits & First & Second & Gap & Failed \\
+\midrule
+Valid velocities          & 27 & 94.1133 & 17.1251 & 21.621 & 1 \\
+Exclude bit 56            & 21 & 93.9240 &  4.5458 & 12.331 & 2 \\
+Exclude bits 55 and 56    & 20 & 93.6399 &  8.0443 &  0.175 & 0 \\
+Also exclude RV outliers  & 19 &  8.0445 & 93.5938 &  1.117 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Six visits carry the deblending flag and one carries the reblending
+flag \citep{gaia}. After excluding these seven, the two leading periods
+differ by more than a factor of ten and their BIC gap is only 0.175.
+Transit \source{88650318457356382} has neither blend flag but carries
+outlier status 3. Removing this visit reverses the ranking.
+One of the starts failed in that search. The experiment shows
+sensitivity to the selection and finite search. It does not justify
+choosing the deletion that yields a preferred period. Spectra obtained
+when the two predicted velocities differ most would test the alternatives.
+
+\subsection{How much is gained by retaining alternatives?}
+
+We replaced measured velocities on 18 schedules and retained the times
+and formal errors. Each schedule contributed a constant control and a
+Keplerian signal with semi-amplitude six times the median formal error.
+Three variants added Gaussian jitter at twice that median, displaced one
+visit by 12 of its formal errors, or kept only nine visits. The cases
+shared the underlying measurement noise within each schedule.
+The design assigns orbits to schedules in a fixed order, so it cannot
+isolate the effect of eccentricity from that of sampling.
+
+A period match required relative error below 15 per cent and an accumulated
+phase difference below half a cycle over the actual baseline \(T\),
+\[
+  T\left|1/P_{\rm fit}-1/P_{\rm injected}\right|<0.5.
+\]
+The stricter match also required a semi-amplitude within 30 per cent on
+the same solution. We counted a match anywhere in the converged list
+even when the constant model competed closely.
+
+All 90 searches yielded scores, although 105 of 1080 starts failed.
+Of 18 constants, eight favoured an orbit by BIC and none favoured one
+by 20 units or more. The jitter case recovered period and amplitude in
+four leading solutions and ten lists. With nine visits the corresponding
+counts were one and three (Figure~\ref{fig:rv}). Retaining alternatives
+helped preserve plausible solutions, but the exercise supplied no
+probability for selecting the right one.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{rv-modes}
+\caption{Recovery in 18 paired velocity schedules per case. A match anywhere
+includes a match at the first rank. The amplitude check uses the same mode
+as the period check. A missed period may reflect either poor sampling or
+an incomplete numerical search.}
+\label{fig:rv}
+\end{figure}
+
+\section{When an eclipse moves the image}
+
+The position of an unresolved system is a flux-weighted average of
+component positions. Suppose only one component varies. Let \(F(t)>0\)
+denote the total model flux and \(C\) the constant flux scale for
+cancellation of the orbital photocentre term. Following the Gaia model
+for orbital variability-induced motion \citep[section 11.2.4]{gaia},
+we use
+\begin{equation}
+ w(t)=w_{\rm base}(t)+\left[1-\frac{C}{F(t)}\right]w_{\rm orb}(t).
+\end{equation}
+Here \(w_{\rm base}\) includes position, proper motion and parallax.
+The factor multiplying the projected orbital displacement can change
+sign. Keeping it unnormalized avoids division by a vanishing photocentre
+amplitude at a chosen reference flux. The modulation depends both on
+the phase of the eclipse and on the projected position in the wider
+orbit. A background source at a fixed separation predicts a different
+pattern.
+
+We compared an ordinary orbit and the variable-light orbit with three
+further alternatives incorporating a static blend, a drifting blend
+or scan-angle terms. We held out five successive time blocks in turn,
+keeping simultaneous measurements together. Each fit used the other
+blocks to estimate the orbit, linear terms and astrometric jitter.
+The pooled root mean square (RMS) gives each held-out transit equal
+weight. The catalog light curve stayed fixed, and catalog spectroscopic
+elements could supply starting values. This tests prediction within
+a source with prior information. A block can have training measurements
+on both sides, so the score does not measure prospective forecasting.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{eclipse}
+\caption{Current eclipse comparison. Lower pooled RMS indicates smaller
+held-out position errors. A missing comparison means that at least one
+required fit did not complete. The sample contains development targets
+with available light models and astrometry.}
+\label{fig:eclipse}
+\end{figure}
+
+Of the 167 sources in the current screen, 161 were excluded from the
+eclipse comparison. Five completed all models. One had failed alternatives
+and no complete comparison (Figure~\ref{fig:eclipse}). The historical
+134-target run had the same five complete cases and one incomplete case.
+Their recurrence supplies no additional independent test.
+
+For BH-018 the orbit-only RMS was 0.3617 \mas. The variable-light fit
+gave 0.0700 \mas, compared with 0.4599, 0.5176 and 0.4899 \mas\ for
+the static, drifting and scan alternatives. This experiment used 102
+transits. Its selection differs from the 89 transits in the historical
+posterior comparison. Source \source{4632931233072288896} also showed a
+large reduction, from 0.1811 to 0.0407 \mas. In contrast, the RMS for
+\source{1977099276019785984} changed only from 0.1560 to 0.1508 \mas.
+
+A geometric eclipse curve supplies a phase-dependent flux estimate.
+It cannot identify the eclipsing component or measure stellar radii
+from the motion alone. The experiment evaluated flux at the transit
+midpoint and omitted photometric uncertainty. A physical interpretation
+would require testing contamination, exposure integration and the
+dependence of eclipse depth on wavelength. Spectra resolving
+the lines could identify the eclipsing pair.
+
+\section{Which conclusions survive the current screen?}
+
+The 13 December primary calibration used two schedules for 100 null
+trials. It included the eligible acceleration fallback and excluded
+the residual search. Of 78 completed trials, none produced an alert.
+Another 22 failed. Counting every failure as a possible alert gives
+22 of 100. Under an assumed common binomial probability, the one-sided
+95 per cent upper limit is 0.2990. This calculation conditions on a
+simplified model. Repeated schedules and differences between null
+classes prevent a survey interpretation. The experiment also omitted
+the scan-bias case that produced the historical residual alerts.
+
+A separate grid on one schedule recovered 46 of 90 injections, including
+two failed fits as misses. The grid varied the angular signal relative
+to the median formal transit error (Figure~\ref{fig:cal}).
+Recovery at the highest tested ratio was still incomplete. More precise
+measurements alone need not resolve poor phase coverage.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{calibration}
+\caption{Primary calibration in the 13 December replay. Null trials
+include the acceleration fallback. The injection grid tests orbital
+vetting alone. All attempted trials enter the corresponding denominator.}
+\label{fig:cal}
+\end{figure}
+
+The current screen produced 48 passes and 119 other outcomes, including
+12 fit errors. Of the 48, verification returned three passes, 16 warnings
+and 29 failures. A separate three-block prediction check required a lower
+pooled RMS and a higher predictive log score in every block. It returned
+25 passes, nine warnings, 13 failures and one error. These are different
+checks on overlapping data. Their marginal counts should neither be
+added nor multiplied to infer a joint success rate.
+
+None of the 167 sources met all requirements for a candidate manuscript.
+The review also found reported orbital solutions for 33 of the 48 screened
+candidates in the selected Gaia DR4 main and supplementary orbit tables
+and the DR3 orbit table. A published solution can refer to another
+component. The other 15 had no match within this scope. Neither result
+settles discovery priority.
+
+\section{Implications for follow-up}
+
+The strongest practical test in these experiments is to repeat a claim
+under a specific alternative explanation. Preserve the original
+scan-angle comparison when subtracting an orbit. Carry several velocity
+solutions into the design of follow-up observations. Compare the eclipse
+model with a displaced contaminant on identical held-out transits.
+For each test, report which observations entered the calculation and
+where the alternative fit failed. These steps make it possible to
+challenge a proposed orbit without treating a numerical failure as
+evidence against a physical companion.
+
+\section*{Data and reproducibility}
+The accompanying \texttt{claims.json} identifies the archived release,
+RV, academic and scholarly snapshots in the
+\href{https://github.com/oddurs/stjarna/tree/ed4219a1d3955b828c531fa561000b44a1d38fdc/results}{Stjarna results archive}.
+It records file digests and pointers to the measurements and trial counts.
+The dated manifests distinguish software revisions. Reproducing the
+numerical fits also requires the original epoch files and the environments
+specified in the archives. The tabulations alone support an audit of the
+reported counts. This methods report makes no candidate release decision.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

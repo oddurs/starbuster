@@ -1,0 +1,24 @@
+{
+  "cohort": "Academic snapshot, 13 December 2026",
+  "caption": "Primary outcomes for 167 screened sources. The lower two rows use the same 48 screening passes. Three passed verification, but none met all draft requirements.",
+  "width_inches": 7,
+  "height_inches": 2.5972222222222223,
+  "inputs": {
+    "results/academic-2026-12-13/discoveries.json": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31",
+    "results/academic-2026-12-13/pipeline.json": "eafc7bf8713b83ef8cfd5caa3673fa97a5045a66dd8ebbdf92673835b7fc5122"
+  },
+  "data": {
+    "screened": 167,
+    "primary_passed": 48,
+    "rejected_after_fit": 107,
+    "fit_errors": 12,
+    "verification": {
+      "FAIL": 29,
+      "WARN": 16,
+      "PASS": 3
+    },
+    "qualification": {
+      "BLOCKED": 48
+    }
+  }
+}

@@ -1,0 +1,143 @@
+diff --git i/bin/opentex.mjs w/bin/opentex.mjs
+index 281c292..d87d9f4 100755
+--- i/bin/opentex.mjs
++++ w/bin/opentex.mjs
+@@ -550,6 +550,37 @@ export function preparePullOutDir(outDir) {
+ 	return fs.realpathSync(resolved);
+ }
+ 
++// The files endpoint sends an empty text field alongside a binary payload.
++// Validate before opening the target, since the safe writer truncates it.
++function pullContent(summary, file) {
++	if (file?.path !== undefined && file.path !== summary.path) {
++		throw new Error(`Unexpected response path while pulling ${summary.path}`);
++	}
++	if (!summary.binary && !file?.binary && file?.binaryDataUrl == null) {
++		if (typeof file?.content !== "string")
++			throw new Error(`Missing text content for ${summary.path}`);
++		return file.content;
++	}
++	const invalid = () => new Error(`Invalid binary file response for ${summary.path}`);
++	if (file?.binary !== true || summary.binary === false || typeof file.binaryDataUrl !== "string")
++		throw invalid();
++	const match = /^data:(image\/(?:png|jpe?g|gif|webp|avif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(
++		file.binaryDataUrl,
++	);
++	if (!match || (file.mimeType !== undefined && file.mimeType !== match[1])) throw invalid();
++	const payload = match[2];
++	const bytes = Buffer.from(payload, "base64");
++	// Buffer.from also accepts malformed input. Require a canonical round trip,
++	// allowing unpadded base64 as supported by the server.
++	const encoded = bytes.toString("base64");
++	if (!bytes.length || (payload !== encoded && payload !== encoded.replace(/=+$/, "")))
++		throw invalid();
++	for (const size of [summary.size, summary.bytes, file.bytes]) {
++		if (size !== undefined && size !== bytes.length) throw invalid();
++	}
++	return bytes;
++}
++
+ export function writePullFileSafe(outDir, rawFilePath, content) {
+ 	const segments = validatePullFilePath(rawFilePath);
+ 	const outDirReal = preparePullOutDir(outDir);
+@@ -3632,7 +3663,7 @@ export async function runCli(argv, options = {}) {
+ 					`/api/v1/projects/${encodeURIComponent(projectId)}/files?${fileQs.toString()}`,
+ 					{ fetchImpl, timeoutMs },
+ 				);
+-				writePullFileSafe(outDirReal, rawFilePath, fileData?.content ?? "");
++				writePullFileSafe(outDirReal, rawFilePath, pullContent(f, fileData));
+ 				pulledPaths.push(rawFilePath);
+ 				if (!wantJson) {
+ 					stdout.write(`pulled  ${rawFilePath}\n`);
+diff --git i/bin/opentex.test.ts w/bin/opentex.test.ts
+index e99de81..90f82f9 100644
+--- i/bin/opentex.test.ts
++++ w/bin/opentex.test.ts
+@@ -1913,6 +1913,87 @@ describe("opentex local .opentex.json link, security guards, smart push, diff, a
+ 		fs.rmSync(tmpRoot, { recursive: true, force: true });
+ 	});
+ 
++	const png = Buffer.from(
++		"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
++		"base64",
++	);
++	const asset = {
++		path: "figures/plot.png",
++		kind: "asset",
++		binary: true,
++		bytes: png.length,
++		size: png.length,
++	};
++	const binary = {
++		...asset,
++		content: "",
++		mimeType: "image/png",
++		binaryDataUrl: `data:image/png;base64,${png.toString("base64")}`,
++	};
++
++	async function pullAsset(response: Record<string, unknown>, summary = asset) {
++		const stdout = makeBufferStream();
++		const result = await runCli(
++			["projects", "pull", "paper", "--url", "https://opentex.example", "--json"],
++			{
++				cwd: tmpRoot,
++				stdout,
++				stderr: makeBufferStream(),
++				env: { OPENTEX_TOKEN: "test" },
++				config: {},
++				fetchImpl: async (url: string | URL) => {
++					const file = new URL(url).searchParams.get("path");
++					const data =
++						file === null
++							? {
++									project: {
++										id: "paper",
++										revision: 5,
++										files: [summary, { path: "empty.tex", binary: false, size: 0 }],
++									},
++								}
++							: file === asset.path
++								? response
++								: { path: "empty.tex", binary: false, content: "" };
++					return new Response(JSON.stringify(data), { status: 200 });
++				},
++			},
++		);
++		return { exitCode: result.exitCode, response: JSON.parse(stdout.getText()) };
++	}
++
++	it("pulls the raster payload byte for byte alongside empty text files", async () => {
++		const { response, exitCode } = await pullAsset(binary);
++		expect(exitCode).toBe(0);
++		expect(response.ok).toBe(true);
++		expect(response.files).toEqual([asset.path, "empty.tex"]);
++		const dest = path.join(tmpRoot, "paper");
++		expect(fs.readFileSync(path.join(dest, asset.path))).toEqual(png);
++		expect(fs.statSync(path.join(dest, "empty.tex")).size).toBe(0);
++		expect(readProjectLink(dest)?.lastRevision).toBe(5);
++	});
++
++	it("refuses bad binary replies before truncating an existing file or linking a revision", async () => {
++		const dest = path.join(tmpRoot, "paper");
++		fs.mkdirSync(path.join(dest, "figures"), { recursive: true });
++		const output = path.join(dest, asset.path);
++		fs.writeFileSync(output, "original");
++		for (const patch of [
++			{ binaryDataUrl: undefined },
++			{ binaryDataUrl: `${binary.binaryDataUrl}!` },
++			{ binaryDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" },
++			{ mimeType: "image/jpeg" },
++			{ bytes: 0 },
++			{ path: "another.png" },
++			{ binary: false, binaryDataUrl: undefined },
++		]) {
++			await expect(pullAsset({ ...binary, ...patch })).rejects.toThrow(/binary|path/i);
++		}
++		await expect(pullAsset(binary, { ...asset, bytes: png.length + 1 })).rejects.toThrow(/binary/i);
++		expect(fs.readFileSync(output, "utf8")).toBe("original");
++		expect(readProjectLink(dest)).toBeNull();
++	});
++
+ 	it("writes .opentex.json without tokens via link/pull, respects --no-link, and blocks cross-origin OPENTEX_TOKEN exfiltration", async () => {
+ 		const projDir = path.join(tmpRoot, "linked-paper");
+ 		fs.mkdirSync(projDir, { recursive: true });

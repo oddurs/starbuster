@@ -1,0 +1,259 @@
+diff --git i/bin/opentex-config.mjs w/bin/opentex-config.mjs
+index a725388..3dd003d 100644
+--- i/bin/opentex-config.mjs
++++ w/bin/opentex-config.mjs
+@@ -264,9 +264,7 @@ export function buildLocalTexArgs({
+ 			args.push(flag);
+ 		}
+ 	}
+-	if (shellEscape === true) {
+-		args.push("-shell-escape");
+-	}
++	args.push(shellEscape === true ? "-shell-escape" : "-no-shell-escape");
+ 	if (outDir) {
+ 		if (typeof outDir !== "string" || hasControlChars(outDir)) {
+ 			throw new Error("Invalid output directory path for TeX engine.");
+@@ -1357,36 +1355,102 @@ export async function runBuildCommand(ctx) {
+ 		shellEscape: shellEscapeCliFlag,
+ 	});
+ 
+-	let texStdout = "";
+-	try {
+-		const rawOut = execFileSyncImpl(effectiveEngine, args, {
+-			cwd: outDirReal,
+-			shell: false,
+-			encoding: "utf8",
+-			timeout: 120_000,
+-			maxBuffer: 16 * 1024 * 1024,
+-		});
+-		texStdout = typeof rawOut === "string" ? rawOut : String(rawOut ?? "");
+-	} catch (err) {
+-		if (err && typeof err === "object" && err.code === "ENOENT") {
+-			throw new Error(
+-				`Local TeX engine '${effectiveEngine}' was not found on PATH. Install TeX Live, use '--format tex' or '--format arxiv' for portable output without TeX Live, or use '--engine remote'.`,
+-			);
++	const stem = path.posix.basename(safeRoot, path.posix.extname(safeRoot)) || "main";
++	const artifact = (extension) => path.join(outDirReal, `${stem}.${extension}`);
++	const pdfPath = artifact("pdf");
++	// A reused output directory can contain a previous PDF or a different backend's control file.
++	function stamp(extension) {
++		const info = fs.lstatSync(artifact(extension), { bigint: true, throwIfNoEntry: false });
++		if (info && !info.isFile()) throw new Error(`Unsafe build artifact: ${artifact(extension)}`);
++		return info ? [info.ino, info.mtimeNs, info.ctimeNs, info.size].join(":") : null;
++	}
++	function run(program, argv) {
++		try {
++			const output = execFileSyncImpl(program, argv, {
++				cwd: outDirReal,
++				shell: false,
++				encoding: "utf8",
++				timeout: 120_000,
++				maxBuffer: 16 * 1024 * 1024,
++			});
++			return String(output ?? "");
++		} catch (err) {
++			if (err?.code === "ENOENT") {
++				if (program !== effectiveEngine)
++					throw new Error(
++						`Required bibliography tool '${program}' was not found on PATH. Install it and rebuild.`,
++					);
++				throw new Error(
++					`Local TeX engine '${program}' was not found on PATH. Install TeX Live, use '--format tex' or '--format arxiv' for portable output without TeX Live, or use '--engine remote'.`,
++				);
++			}
++			const message = err?.stderr?.trim() || err?.stdout?.trim() || String(err);
++			throw new Error(`${program} build failed: ${message.slice(-1200)}`);
+ 		}
+-		const stderrMsg =
+-			err && typeof err === "object" && typeof err.stderr === "string" && err.stderr.trim()
+-				? err.stderr.trim().slice(0, 600)
+-				: err instanceof Error
+-					? err.message
+-					: String(err);
+-		throw new Error(`${effectiveEngine} build failed: ${stderrMsg}`);
+ 	}
+ 
+-	const stem = path.posix.basename(safeRoot, path.posix.extname(safeRoot)) || "main";
+-	const pdfPath = path.join(outDirReal, `${stem}.pdf`);
++	const maxPasses = 4;
++	let texPasses = 0;
++	let bibliography = null;
++	let texStdout = "";
++	let ready = false;
++	while (texPasses < maxPasses) {
++		const previous = new Map(["pdf", "aux", "bcf", "log", "bbl"].map((ext) => [ext, stamp(ext)]));
++		const fresh = (ext) => {
++			const current = stamp(ext);
++			return current !== null && current !== previous.get(ext);
++		};
++		texStdout = run(effectiveEngine, args);
++		texPasses++;
++		const log = fresh("log") ? fs.readFileSync(artifact("log"), "utf8") : texStdout;
++		const diagnostics = log
++			.split(/\r?\n/)
++			.filter((line) =>
++				/^(?:LaTeX(?: Font)?|Package \S+|Class \S+) Warning:|^No file .+\.bbl\./i.test(line),
++			);
++		if (!fresh("pdf") || !fs.statSync(pdfPath).size) {
++			warnings.push(...diagnostics, "TeX did not produce a fresh, nonempty PDF.");
++			break;
++		}
++		if (texPasses === 1) {
++			const aux = fresh("aux") ? fs.readFileSync(artifact("aux"), "utf8") : "";
++			bibliography = fresh("bcf") ? "biber" : /^\\bibdata\{/m.test(aux) ? "bibtex" : null;
++			if (bibliography) {
++				if (stem.startsWith("-")) throw new Error("Unsafe bibliography job name.");
++				previous.set("bbl", stamp("bbl"));
++				const backendOut = run(bibliography, [stem]);
++				warnings.push(
++					...backendOut.split(/\r?\n/).filter((line) => /^Warning--|^WARN - /i.test(line)),
++				);
++				if (!fresh("bbl") || !fs.statSync(artifact("bbl")).size) {
++					warnings.push(`${bibliography} did not produce a fresh, nonempty .bbl file.`);
++					break;
++				}
++				continue;
++			}
++		}
++		const pending =
++			/undefined (?:references|citations)|(?:Reference|Citation) [^\n]*undefined|[Rr]erun (?:to get|LaTeX|BibTeX|Biber)|\(re\)run (?:LaTeX|BibTeX|Biber)|^No file .+\.bbl\.|^Package rerunfilecheck Warning:/im.test(
++				log,
++			);
++		// The first pass after bibliography generation writes labels into the .aux file.
++		if (pending || (bibliography && texPasses === 2)) {
++			if (texPasses === maxPasses)
++				warnings.push(
++					...diagnostics,
++					`Unresolved references or rerun requests after ${maxPasses} TeX passes.`,
++				);
++			continue;
++		}
++		warnings.push(...diagnostics);
++		ready = true;
++		break;
++	}
+ 
+ 	const result = {
+-		ok: true,
++		ok: ready,
++		texPasses,
++		bibliography,
+ 		format: "pdf",
+ 		engine: effectiveEngine,
+ 		profile: resolved.activeProfile,
+@@ -1404,11 +1468,12 @@ export async function runBuildCommand(ctx) {
+ 		stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+ 	} else {
+ 		for (const w of warnings) stderr.write(`Warning: ${w}\n`);
+-		stdout.write(
+-			`Built PDF with ${effectiveEngine} (profile: ${resolved.activeProfile}) -> ${pdfPath}\n`,
+-		);
++		if (ready)
++			stdout.write(
++				`Built PDF with ${effectiveEngine} (profile: ${resolved.activeProfile}) -> ${pdfPath}\n`,
++			);
+ 	}
+-	return { exitCode: 0, result };
++	return { exitCode: ready ? 0 : 1, result };
+ }
+ 
+ function inferLocalVenueId(localProject) {
+diff --git i/bin/opentex-config.test.ts w/bin/opentex-config.test.ts
+index caf3ea5..d1b50e5 100644
+--- i/bin/opentex-config.test.ts
++++ w/bin/opentex-config.test.ts
+@@ -310,6 +310,94 @@ describe("opentex CLI build & security guards (flag allowlist, shell-escape, she
+ 		fs.rmSync(tmpDir, { recursive: true, force: true });
+ 	});
+ 
++	function localBuild(run: (program: string, dir: string, args: string[]) => string) {
++		const stdout = makeBufferStream();
++		return runCli(["build", "--engine", "pdflatex", "--out", "dist", "--json"], {
++			cwd: tmpDir,
++			stdout,
++			stderr: makeBufferStream(),
++			env: {},
++			execFileSyncImpl: (file: string, args: string[], opts: Record<string, unknown>) => {
++				expect(opts.shell).toBe(false);
++				return run(file, String(opts.cwd), args);
++			},
++		}).then(({ exitCode }) => ({ exitCode, report: JSON.parse(stdout.getText()) }));
++	}
++
++	for (const backend of ["bibtex", "biber"]) {
++		it(`runs ${backend} between TeX passes and reports final warnings`, async () => {
++			const calls: string[] = [];
++			const { exitCode, report } = await localBuild((program, dir, args) => {
++				calls.push(program);
++				if (program === backend) {
++					expect(args).toEqual(["main"]);
++					fs.writeFileSync(path.join(dir, "main.bbl"), "bib");
++					return "";
++				}
++				expect(args).toContain("-no-shell-escape");
++				fs.writeFileSync(path.join(dir, "main.pdf"), "%PDF-1.7\n".repeat(calls.length));
++				if (calls.length === 1) {
++					if (backend === "bibtex")
++						fs.writeFileSync(
++							path.join(dir, "main.aux"),
++							"\\bibstyle{plain}\n\\bibdata{references}",
++						);
++					else fs.writeFileSync(path.join(dir, "main.bcf"), "<bcf/>");
++				}
++				fs.writeFileSync(
++					path.join(dir, "main.log"),
++					calls.length < 4
++						? "LaTeX Warning: There were undefined references."
++						: "LaTeX Warning: Unused global option(s):",
++				);
++				return "Output written on main.pdf";
++			});
++			expect(calls).toEqual(["pdflatex", backend, "pdflatex", "pdflatex"]);
++			expect(exitCode).toBe(0);
++			expect(report.texPasses).toBe(3);
++			expect(report.bibliography).toBe(backend);
++			expect(report.warnings).toEqual(["LaTeX Warning: Unused global option(s):"]);
++		});
++	}
++
++	it("does not certify unresolved citations after the pass budget", async () => {
++		let passes = 0;
++		const { exitCode, report } = await localBuild((_, dir) => {
++			passes++;
++			fs.writeFileSync(path.join(dir, "main.pdf"), "%PDF-1.7\n".repeat(passes));
++			return "Package natbib Warning: There were undefined citations.";
++		});
++		expect(passes).toBe(4);
++		expect(exitCode).toBe(1);
++		expect(report.ok).toBe(false);
++		expect(report.warnings.join(" ")).toMatch(/undefined citations/);
++	});
++
++	it("rejects stale PDF output and ignores stale backend requests", async () => {
++		const dir = path.join(tmpDir, "dist");
++		fs.mkdirSync(dir);
++		fs.writeFileSync(path.join(dir, "main.pdf"), "%PDF-1.7\n");
++		fs.writeFileSync(path.join(dir, "main.bcf"), "old");
++		const { exitCode, report } = await localBuild((program) => {
++			expect(program).toBe("pdflatex");
++			return "No pages of output.";
++		});
++		expect(exitCode).toBe(1);
++		expect(report.ok).toBe(false);
++		expect(report.bibliography).toBeNull();
++	});
++
++	it("reports a missing bibliography executable without fallback", async () => {
++		await expect(
++			localBuild((program, dir) => {
++				if (program === "bibtex") throw Object.assign(new Error("not found"), { code: "ENOENT" });
++				fs.writeFileSync(path.join(dir, "main.aux"), "\\bibstyle{plain}\n\\bibdata{references}");
++				fs.writeFileSync(path.join(dir, "main.pdf"), "%PDF-1.7\n");
++				return "";
++			}),
++		).rejects.toThrow(/bibtex.*PATH/);
++	});
++
+ 	it("strictly validates TeX flag allowlist and root filenames against command/option injection", () => {
+ 		expect(validateTexFlags(["-synctex=1", "-file-line-error", "-shell-escape", "-ini"])).toEqual({
+ 			validFlags: ["-synctex=1", "-file-line-error"],

@@ -1,0 +1,243 @@
+diff --git i/src/compiler/preamble-core.mjs w/src/compiler/preamble-core.mjs
+index bad9f8e..5d6f403 100644
+--- i/src/compiler/preamble-core.mjs
++++ w/src/compiler/preamble-core.mjs
+@@ -100,6 +100,55 @@ function readBalancedBraces(text, startIdx) {
+ 	return null;
+ }
+ 
++// The parser and both exporters must consume the same span. Keep the start
++// location for diagnostics and leave any trailing command on its own line.
++function* groupHyperSetup(lines) {
++	for (let i = 0; i < lines.length; i++) {
++		const first = lines[i];
++		const clean = stripLatexLineComment(first.text);
++		if (/\\begin\s*\{\s*document\s*\}/.test(clean)) {
++			yield* lines.slice(i);
++			return;
++		}
++		const prefix = clean.match(/^\s*\\hypersetup\s*(?=\{)/);
++		if (!prefix) {
++			yield first;
++			continue;
++		}
++		const parts = [];
++		let depth = 0;
++		let end = null;
++		let j = i;
++		for (; j < lines.length && lines[j].file === first.file; j++) {
++			const part = stripLatexLineComment(lines[j].text);
++			if (/\\begin\s*\{\s*document\s*\}/.test(part)) break;
++			for (let k = j === i ? prefix[0].length : 0; k < part.length; k++) {
++				if (part[k] === "\\") k++;
++				else if (part[k] === "{") depth++;
++				else if (part[k] === "}") {
++					depth--;
++					if (depth === 0) {
++						end = k + 1;
++						break;
++					}
++				}
++			}
++			if (end !== null) {
++				parts.push(part.slice(0, end));
++				yield { ...first, text: parts.join(" ") };
++				const rest = lines[j].text.slice(end);
++				if (rest.trim()) yield { ...lines[j], text: rest };
++				break;
++			}
++			parts.push(part);
++		}
++		if (end === null) {
++			yield* lines.slice(i, j);
++			i = j - 1;
++		} else i = j;
++	}
++}
++
+ function normalizeInputLines(input, fallbackFile = "main.tex") {
+ 	if (typeof input === "string") {
+ 		return input
+@@ -316,7 +365,7 @@ export function parseInlinePreambleConfig(input, fallbackFile = "main.tex") {
+ 	let inSentinel = false;
+ 	let inDocumentBody = false;
+ 
+-	for (const lineInfo of lines) {
++	for (const lineInfo of groupHyperSetup(lines)) {
+ 		const rawTrimmed = lineInfo.text.trim();
+ 		if (rawTrimmed.startsWith(PREAMBLE_SENTINEL_BEGIN_PREFIX)) {
+ 			inSentinel = true;
+@@ -1120,9 +1169,10 @@ export function parseInlinePreambleConfig(input, fallbackFile = "main.tex") {
+ 		}
+ 
+ 		// \hypersetup{...}
+-		const hyperMatch = clean.match(/\\hypersetup\s*\{([^}]+)\}/);
+-		if (hyperMatch) {
+-			for (const { key, value } of parseKeyValList(hyperMatch[1])) {
++		const hyperPrefix = clean.match(/^\\hypersetup\s*/);
++		const hyperArg = hyperPrefix && readBalancedBraces(clean, hyperPrefix[0].length);
++		if (hyperArg) {
++			for (const { key, value } of parseKeyValList(hyperArg.value)) {
+ 				const k = key.toLowerCase();
+ 				if (k === "linkcolor" && isValidColorValue(value)) {
+ 					setInlineField(
+@@ -1132,7 +1182,7 @@ export function parseInlinePreambleConfig(input, fallbackFile = "main.tex") {
+ 						"linkColor",
+ 						value,
+ 						lineInfo,
+-						hyperMatch[0],
++						clean,
+ 						value,
+ 					);
+ 				} else if (k === "citecolor" && isValidColorValue(value)) {
+@@ -1143,7 +1193,7 @@ export function parseInlinePreambleConfig(input, fallbackFile = "main.tex") {
+ 						"citeColor",
+ 						value,
+ 						lineInfo,
+-						hyperMatch[0],
++						clean,
+ 						value,
+ 					);
+ 				} else if (k === "urlcolor" && isValidColorValue(value)) {
+@@ -1154,57 +1204,21 @@ export function parseInlinePreambleConfig(input, fallbackFile = "main.tex") {
+ 						"urlColor",
+ 						value,
+ 						lineInfo,
+-						hyperMatch[0],
++						clean,
+ 						value,
+ 					);
+ 				} else if (k === "pdftitle" && value) {
+-					setInlineField(
+-						partial,
+-						sources,
+-						"metadata",
+-						"title",
+-						value,
+-						lineInfo,
+-						hyperMatch[0],
+-						value,
+-					);
++					setInlineField(partial, sources, "metadata", "title", value, lineInfo, clean, value);
+ 				} else if (k === "pdfauthor" && value) {
+-					setInlineField(
+-						partial,
+-						sources,
+-						"metadata",
+-						"author",
+-						value,
+-						lineInfo,
+-						hyperMatch[0],
+-						value,
+-					);
++					setInlineField(partial, sources, "metadata", "author", value, lineInfo, clean, value);
+ 				} else if (k === "pdfsubject" && value) {
+-					setInlineField(
+-						partial,
+-						sources,
+-						"metadata",
+-						"subject",
+-						value,
+-						lineInfo,
+-						hyperMatch[0],
+-						value,
+-					);
++					setInlineField(partial, sources, "metadata", "subject", value, lineInfo, clean, value);
+ 				} else if (k === "pdfkeywords" && value) {
+ 					const kws = value
+ 						.split(",")
+ 						.map((s) => s.trim())
+ 						.filter(Boolean);
+-					setInlineField(
+-						partial,
+-						sources,
+-						"metadata",
+-						"keywords",
+-						kws,
+-						lineInfo,
+-						hyperMatch[0],
+-						value,
+-					);
++					setInlineField(partial, sources, "metadata", "keywords", kws, lineInfo, clean, value);
+ 				}
+ 			}
+ 		}
+@@ -1721,8 +1735,10 @@ export function ejectConfigToInlineLatex(mainTex, resolvedOrConfig, options = {}
+ 	const rawPreamble = cleaned.slice(0, beginIdx);
+ 	let rawBody = cleaned.slice(beginIdx);
+ 
+-	const preambleLines = rawPreamble.split("\n");
+ 	const overrideInline = config.document.preambleMode !== "respect-inline";
++	const preambleLines = overrideInline
++		? Array.from(groupHyperSetup(normalizeInputLines(rawPreamble)), (line) => line.text)
++		: rawPreamble.split("\n");
+ 	const keptLines = [];
+ 	let hadDocClass = false;
+ 
+@@ -1855,7 +1871,10 @@ export function extractInlinePreambleToConfig(mainTex, existingToml = "") {
+ 
+ 	const preamblePart = source.slice(0, beginMatch.index);
+ 	const bodyPart = source.slice(beginMatch.index);
+-	const preambleLines = preamblePart.split("\n");
++	const preambleLines = Array.from(
++		groupHyperSetup(normalizeInputLines(preamblePart)),
++		(line) => line.text,
++	);
+ 
+ 	const KNOWN_MANAGED_PKGS = new Set([
+ 		"geometry",
+diff --git i/src/compiler/preamble-emitter.test.ts w/src/compiler/preamble-emitter.test.ts
+index 61bd09e..2a6de45 100644
+--- i/src/compiler/preamble-emitter.test.ts
++++ w/src/compiler/preamble-emitter.test.ts
+@@ -122,6 +122,50 @@ mono_font = "JetBrains Mono"
+ 		expect(isSafeLatexMacroDef("123", "x")).toBe(false);
+ 	});
+ 
++	it("uses complete title and author values from a multiline hypersetup", () => {
++		const source = [
++			"\\documentclass{article}",
++			"\\hypersetup{pdftitle={Orbit, light and motion}, % ignore }",
++			"  pdfauthor={Oddur Sigurdsson}}\\newcommand{\\orbit}{Orbit}",
++			"\\begin{document}",
++			"Body.",
++			"\\end{document}",
++		].join("\n");
++		const inlineMeta = parseInlinePreambleConfig(source);
++		expect(inlineMeta.partial.metadata?.title).toBe("Orbit, light and motion");
++		expect(inlineMeta.partial.metadata?.author).toBe("Oddur Sigurdsson");
++		expect(inlineMeta.sources["metadata.author"]?.line).toBe(2);
++		const output = ejectConfigToInlineLatex(source, resolveOutputConfig({ inlineMeta }));
++		expect(output).toContain("pdftitle={Orbit, light and motion}, pdfauthor={Oddur Sigurdsson}");
++		expect(output).toContain("\\newcommand{\\orbit}{Orbit}");
++		expect(output).not.toMatch(/^\s*pdfauthor=/m);
++		const extracted = extractInlinePreambleToConfig(source);
++		expect(extracted.preservedRawLines).toEqual([]);
++		expect(extracted.config.math?.macros?.orbit).toBe("Orbit");
++		const review = ejectConfigToInlineLatex(
++			source,
++			resolveOutputConfig({ inlineMeta, activeProfile: "review" }),
++		);
++		expect(review).toContain("pdfauthor={Anonymous}");
++		expect(review).not.toContain("Oddur Sigurdsson");
++	});
++
++	it("keeps all metadata on one line and leaves the body untouched", () => {
++		const setup =
++			"\\hypersetup{pdftitle={Orbits},pdfauthor={Oddur Sigurdsson},pdfkeywords={light, motion}}";
++		const source = [
++			"\\documentclass{article}",
++			setup,
++			"\\begin{document}",
++			setup,
++			"\\end{document}",
++		].join("\n");
++		const inlineMeta = parseInlinePreambleConfig(source);
++		expect(inlineMeta.partial.metadata?.keywords).toEqual(["light", "motion"]);
++		const output = ejectConfigToInlineLatex(source, resolveOutputConfig({ inlineMeta }));
++		expect(output).toContain(`\\begin{document}\n${setup}`);
++	});
++
+ 	it("losslessly extracts inline LaTeX preamble into opentex.toml while preserving title/author and unknown packages", () => {
+ 		const inlineTex = `\\documentclass[10pt,twocolumn,letterpaper]{IEEEtran}
+ \\usepackage[top=0.75in,left=0.625in,right=0.625in,bottom=1in]{geometry}

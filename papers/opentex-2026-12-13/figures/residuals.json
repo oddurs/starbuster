@@ -1,0 +1,118 @@
+{
+  "cohort": "Historical experiment, 12 December 2026",
+  "caption": "Historical primary and residual screens on 91 repeated cadences. Scan-angle bias produced 15 primary and seven residual-only alerts. The lower panel counts recoveries across all attempts, including incomplete trials.",
+  "width_inches": 7,
+  "height_inches": 3.9305555555555554,
+  "inputs": {
+    "results/release-2026-12-12/residual-calibration/summary.json": "ccebcb6a366310c476c7136f217187bdca77972741596ef4d926ce290de2f16d"
+  },
+  "data": {
+    "single_low_jitter": {
+      "n_trials": 91,
+      "n_completed": 87,
+      "n_incomplete": 4,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 4,
+      "n_possible_alerts": 4,
+      "binomial_upper_95": 0.09776597134591061
+    },
+    "single_high_jitter": {
+      "n_trials": 91,
+      "n_completed": 85,
+      "n_incomplete": 6,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 6,
+      "n_possible_alerts": 6,
+      "binomial_upper_95": 0.12598607417759544
+    },
+    "pure_accel": {
+      "n_trials": 91,
+      "n_completed": 85,
+      "n_incomplete": 6,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 6,
+      "n_possible_alerts": 6,
+      "binomial_upper_95": 0.12598607417759544
+    },
+    "pure_jerk": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 0,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 0,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 5,
+      "n_possible_alerts": 5,
+      "binomial_upper_95": 0.11205611699674374
+    },
+    "scan_bias": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 15,
+      "n_residual_alert": 7,
+      "n_both_alert": 0,
+      "n_any_alert": 22,
+      "n_residual_only_complete": 7,
+      "n_incomplete_no_alert": 5,
+      "n_possible_alerts": 27,
+      "binomial_upper_95": 0.3852452633458021
+    },
+    "primary_only": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 85,
+      "n_residual_alert": 0,
+      "n_both_alert": 0,
+      "n_any_alert": 85,
+      "n_residual_only_complete": 0,
+      "n_incomplete_no_alert": 5,
+      "n_primary_620_recovered": 85
+    },
+    "pair_115": {
+      "n_trials": 91,
+      "n_completed": 85,
+      "n_incomplete": 6,
+      "n_primary_alert": 32,
+      "n_residual_alert": 48,
+      "n_both_alert": 9,
+      "n_any_alert": 71,
+      "n_residual_only_complete": 39,
+      "n_incomplete_no_alert": 6,
+      "n_primary_620_recovered": 32,
+      "n_residual_inner_recovered": 41,
+      "n_both_recovered": 5,
+      "n_inner_after_rejection": 36
+    },
+    "pair_94_5": {
+      "n_trials": 91,
+      "n_completed": 86,
+      "n_incomplete": 5,
+      "n_primary_alert": 51,
+      "n_residual_alert": 25,
+      "n_both_alert": 11,
+      "n_any_alert": 65,
+      "n_residual_only_complete": 14,
+      "n_incomplete_no_alert": 5,
+      "n_primary_620_recovered": 50,
+      "n_residual_inner_recovered": 23,
+      "n_both_recovered": 9,
+      "n_inner_after_rejection": 14
+    }
+  }
+}
