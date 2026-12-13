@@ -1,6 +1,15 @@
 "use client";
 
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export type TabsVariant = "segmented" | "underline";
 
@@ -21,6 +30,98 @@ export interface TabsProps<T extends string = string> {
   className?: string;
 }
 
+function UnderlineScrollContainer({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollCue = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(maxScroll > 2 && el.scrollLeft < maxScroll - 2);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollCue();
+    el.addEventListener("scroll", updateScrollCue, { passive: true });
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(updateScrollCue)
+        : null;
+    observer?.observe(el);
+    window.addEventListener("resize", updateScrollCue);
+    return () => {
+      el.removeEventListener("scroll", updateScrollCue);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateScrollCue);
+    };
+  }, [updateScrollCue]);
+
+  const scrollByDelta = (delta: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: delta, behavior: "smooth" });
+  };
+
+  return (
+    <div
+      className={[
+        "relative flex items-end border-b border-[var(--border-default)]",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {canScrollLeft ? (
+        <button
+          type="button"
+          onClick={() => scrollByDelta(-160)}
+          aria-label="Scroll tabs left"
+          className="mb-1.5 mr-1.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+        >
+          <ChevronLeft
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="h-3.5 w-3.5"
+          />
+        </button>
+      ) : null}
+
+      <div
+        ref={scrollRef}
+        className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+
+      {canScrollRight ? (
+        <button
+          type="button"
+          onClick={() => scrollByDelta(160)}
+          aria-label="Scroll tabs right"
+          className="mb-1.5 ml-1.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+        >
+          <ChevronRight
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="h-3.5 w-3.5"
+          />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function Tabs<T extends string = string>({
   items,
   value,
@@ -29,45 +130,82 @@ export function Tabs<T extends string = string>({
   ariaLabel = "Tabs",
   className = "",
 }: TabsProps<T>) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const enabledIndices = items
+      .map((item, idx) => (!item.disabled ? idx : -1))
+      .filter((idx) => idx !== -1);
+    if (enabledIndices.length === 0) return;
+
+    const currentIdx = items.findIndex((item) => item.value === value);
+    const pos = Math.max(0, enabledIndices.indexOf(currentIdx));
+
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIdx = enabledIndices[(pos + 1) % enabledIndices.length];
+    } else if (event.key === "ArrowLeft") {
+      nextIdx =
+        enabledIndices[(pos - 1 + enabledIndices.length) % enabledIndices.length];
+    } else if (event.key === "Home") {
+      nextIdx = enabledIndices[0];
+    } else if (event.key === "End") {
+      nextIdx = enabledIndices[enabledIndices.length - 1];
+    }
+
+    if (nextIdx !== null) {
+      event.preventDefault();
+      const target = items[nextIdx];
+      if (target) {
+        onChange(target.value);
+        buttonRefs.current[nextIdx]?.focus();
+      }
+    }
+  };
+
   if (variant === "underline") {
     return (
-      <div
-        role="tablist"
-        aria-label={ariaLabel}
-        className={[
-          "flex items-center gap-5 overflow-x-auto border-b border-zinc-200",
-          className,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        {items.map((item) => {
-          const active = item.value === value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={item.controlsId}
-              disabled={item.disabled}
-              onClick={() => onChange(item.value)}
-              className={[
-                "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
-                "disabled:pointer-events-none disabled:opacity-50",
-                active
-                  ? "border-blue-700 font-medium text-zinc-950"
-                  : "border-transparent text-zinc-600 hover:border-zinc-300 hover:text-zinc-950",
-              ].join(" ")}
-            >
-              <span>{item.label}</span>
-              {typeof item.count === "number" ? (
-                <span className="text-xs text-zinc-500 tnum">{item.count}</span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+      <UnderlineScrollContainer className={className}>
+        <div
+          role="tablist"
+          aria-label={ariaLabel}
+          onKeyDown={handleKeyDown}
+          className="inline-flex min-w-full items-center gap-5"
+        >
+          {items.map((item, idx) => {
+            const active = item.value === value;
+            return (
+              <button
+                key={item.value}
+                ref={(el) => {
+                  buttonRefs.current[idx] = el;
+                }}
+                type="button"
+                role="tab"
+                tabIndex={active ? 0 : -1}
+                aria-selected={active}
+                aria-controls={item.controlsId}
+                disabled={item.disabled}
+                onClick={() => onChange(item.value)}
+                className={[
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
+                  "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+                  active
+                    ? "border-[var(--accent)] font-medium text-[var(--ink-primary)]"
+                    : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
+                ].join(" ")}
+              >
+                <span>{item.label}</span>
+                {typeof item.count === "number" ? (
+                  <span className="text-xs text-[var(--ink-muted)] tnum">
+                    {item.count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </UnderlineScrollContainer>
     );
   }
 
@@ -75,35 +213,40 @@ export function Tabs<T extends string = string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
+      onKeyDown={handleKeyDown}
       className={[
-        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-md bg-zinc-100 p-1",
+        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-muted)] p-0.5",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const active = item.value === value;
         return (
           <button
             key={item.value}
+            ref={(el) => {
+              buttonRefs.current[idx] = el;
+            }}
             type="button"
             role="tab"
+            tabIndex={active ? 0 : -1}
             aria-selected={active}
             aria-controls={item.controlsId}
             disabled={item.disabled}
             onClick={() => onChange(item.value)}
             className={[
-              "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors",
-              "disabled:pointer-events-none disabled:opacity-50",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors",
+              "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
               active
-                ? "bg-white text-zinc-950"
-                : "text-zinc-600 hover:text-zinc-950",
+                ? "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
             ].join(" ")}
           >
             <span>{item.label}</span>
             {typeof item.count === "number" ? (
-              <span className="text-zinc-500 tnum">{item.count}</span>
+              <span className="text-[var(--ink-muted)] tnum">{item.count}</span>
             ) : null}
           </button>
         );
@@ -137,7 +280,7 @@ export function NavTabs({
       <nav
         aria-label={ariaLabel}
         className={[
-          "inline-flex max-w-full flex-wrap items-center gap-1 rounded-md bg-zinc-100 p-1",
+          "inline-flex max-w-full flex-wrap items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-muted)] p-0.5",
           className,
         ]
           .filter(Boolean)
@@ -149,15 +292,15 @@ export function NavTabs({
             href={item.href}
             aria-current={item.active ? "page" : undefined}
             className={[
-              "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors",
+              "inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors",
               item.active
-                ? "bg-white text-zinc-950"
-                : "text-zinc-600 hover:text-zinc-950",
+                ? "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
             ].join(" ")}
           >
             <span>{item.label}</span>
             {typeof item.count === "number" ? (
-              <span className="text-zinc-500 tnum">{item.count}</span>
+              <span className="text-[var(--ink-muted)] tnum">{item.count}</span>
             ) : null}
           </Link>
         ))}
@@ -166,33 +309,32 @@ export function NavTabs({
   }
 
   return (
-    <nav
-      aria-label={ariaLabel}
-      className={[
-        "flex items-center gap-5 overflow-x-auto border-b border-zinc-200",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={item.active ? "page" : undefined}
-          className={[
-            "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
-            item.active
-              ? "border-blue-700 font-medium text-zinc-950"
-              : "border-transparent text-zinc-600 hover:border-zinc-300 hover:text-zinc-950",
-          ].join(" ")}
-        >
-          <span>{item.label}</span>
-          {typeof item.count === "number" ? (
-            <span className="text-xs text-zinc-500 tnum">{item.count}</span>
-          ) : null}
-        </Link>
-      ))}
-    </nav>
+    <UnderlineScrollContainer className={className}>
+      <nav
+        aria-label={ariaLabel}
+        className="inline-flex min-w-full items-center gap-5"
+      >
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={item.active ? "page" : undefined}
+            className={[
+              "inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
+              item.active
+                ? "border-[var(--accent)] font-medium text-[var(--ink-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
+            ].join(" ")}
+          >
+            <span>{item.label}</span>
+            {typeof item.count === "number" ? (
+              <span className="text-xs text-[var(--ink-muted)] tnum">
+                {item.count}
+              </span>
+            ) : null}
+          </Link>
+        ))}
+      </nav>
+    </UnderlineScrollContainer>
   );
 }

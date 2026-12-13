@@ -15,12 +15,18 @@ import {
   Menu,
   Newspaper,
   Orbit,
+  Palette,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import { SiteHeader } from "./SiteHeader";
+import {
+  CommandPalette,
+  CommandPaletteTrigger,
+  type SearchIndexItem,
+} from "./ui/CommandPalette";
 
 export interface NavTelemetry {
   passed: number | null;
@@ -64,17 +70,17 @@ interface NavGroup {
 
 function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
   return (
-    <footer className="no-print border-t border-zinc-200 bg-zinc-50">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+    <footer className="no-print border-t border-[var(--border-default)] bg-[var(--bg-subtle)]">
+      <div className="mx-auto max-w-[var(--measure-wide)] px-4 py-10 sm:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           <div className="space-y-3 md:col-span-6">
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-zinc-950">
+              <span className="text-sm font-semibold text-[var(--ink-primary)]">
                 Stjarna
               </span>
-              <span className="text-xs text-zinc-500">Gaia DR4</span>
+              <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
             </div>
-            <p className="max-w-lg text-xs leading-5 text-zinc-600">
+            <p className="max-w-lg text-xs leading-5 text-[var(--ink-secondary)]">
               Stjarna processes epoch astrometry, radial velocities, and
               photometry from the European Space Agency (ESA) mission Gaia
               (DR4), produced by the Gaia Data Processing and Analysis
@@ -82,9 +88,9 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
               confirmed by independent follow-up.
             </p>
             {telemetry.screened !== null && telemetry.screened > 0 ? (
-              <p className="text-xs text-zinc-500 tnum">
-                {telemetry.passed ?? "—"} passed · {telemetry.screened} screened of{" "}
-                {telemetry.totalTargets ?? "—"} targets
+              <p className="type-meta">
+                {telemetry.passed ?? "—"} passed · {telemetry.screened} screened
+                of {telemetry.totalTargets ?? "—"} targets
                 {telemetry.latestFittedAt
                   ? ` · Updated ${telemetry.latestFittedAt.slice(0, 10)}`
                   : ""}
@@ -94,19 +100,22 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
 
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-2 md:col-span-6">
             <div>
-              <h2 className="text-xs font-semibold text-zinc-900">
+              <h2 className="text-xs font-semibold text-[var(--ink-primary)]">
                 Research &amp; publications
               </h2>
-              <ul className="mt-2.5 space-y-1.5 text-xs text-zinc-600">
+              <ul className="mt-2.5 space-y-1.5 text-xs text-[var(--ink-secondary)]">
                 <li>
-                  <Link href="/" className="hover:text-zinc-950 hover:underline">
+                  <Link
+                    href="/"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
+                  >
                     Overview
                   </Link>
                 </li>
                 <li>
                   <Link
                     href="/research"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Research releases
                   </Link>
@@ -114,7 +123,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 <li>
                   <Link
                     href="/publications"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Publications hub
                   </Link>
@@ -122,7 +131,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 <li>
                   <Link
                     href="/submission"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Draft bundle
                   </Link>
@@ -131,14 +140,14 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
             </div>
 
             <div>
-              <h2 className="text-xs font-semibold text-zinc-900">
+              <h2 className="text-xs font-semibold text-[var(--ink-primary)]">
                 Observatory workbench
               </h2>
-              <ul className="mt-2.5 space-y-1.5 text-xs text-zinc-600">
+              <ul className="mt-2.5 space-y-1.5 text-xs text-[var(--ink-secondary)]">
                 <li>
                   <Link
                     href="/catalog"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Orbital catalog
                   </Link>
@@ -146,7 +155,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 <li>
                   <Link
                     href="/verification"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Verification matrix
                   </Link>
@@ -154,7 +163,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 <li>
                   <Link
                     href="/velocities"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     RV alternatives
                   </Link>
@@ -162,7 +171,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 <li>
                   <Link
                     href="/architecture"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Architecture
                   </Link>
@@ -170,7 +179,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 <li>
                   <Link
                     href="/methods"
-                    className="hover:text-zinc-950 hover:underline"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
                     Calibration
                   </Link>
@@ -186,13 +195,16 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
 
 export function AppShell({
   telemetry,
+  searchIndex = [],
   children,
 }: {
   telemetry: NavTelemetry;
+  searchIndex?: SearchIndexItem[];
   children: ReactNode;
 }) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const surface = resolveSurface(pathname);
 
   useEffect(() => {
@@ -206,14 +218,24 @@ export function AppShell({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileOpen]);
 
+  const openSearch = () => {
+    setMobileOpen(false);
+    setPaletteOpen(true);
+  };
+
   if (surface === "public") {
     return (
-      <div className="flex min-h-screen flex-col bg-white text-zinc-900">
-        <SiteHeader telemetry={telemetry} />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-8 sm:py-14 print:max-w-none print:px-0 print:py-0">
+      <div className="surface-editorial flex min-h-screen flex-col">
+        <SiteHeader telemetry={telemetry} onOpenSearch={openSearch} />
+        <main className="mx-auto w-full max-w-[var(--measure-wide)] flex-1 px-4 py-10 sm:px-8 sm:py-14 print:max-w-none print:px-0 print:py-0">
           {children}
         </main>
         <PublicFooter telemetry={telemetry} />
+        <CommandPalette
+          items={searchIndex}
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+        />
       </div>
     );
   }
@@ -296,6 +318,11 @@ export function AppShell({
           label: "Calibration",
           icon: SlidersHorizontal,
         },
+        {
+          href: "/design",
+          label: "Design system",
+          icon: Palette,
+        },
       ],
     },
   ];
@@ -316,23 +343,32 @@ export function AppShell({
 
   const navContent = (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center justify-between border-b border-zinc-200 px-4">
+      <div className="flex h-14 items-center justify-between border-b border-[var(--border-default)] px-4">
         <Link
           href="/"
           onClick={() => setMobileOpen(false)}
-          className="flex items-baseline gap-2 text-zinc-950 hover:text-zinc-700"
+          className="flex items-baseline gap-2 text-[var(--ink-primary)] transition-colors hover:text-[var(--ink-secondary)]"
         >
           <span className="text-[15px] font-semibold">Stjarna</span>
-          <span className="text-xs text-zinc-500">Gaia DR4</span>
+          <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
-          className="rounded p-1 text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 lg:hidden"
+          className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] lg:hidden"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
+      </div>
+
+      <div className="border-b border-[var(--border-default)] px-3 py-2.5">
+        <CommandPaletteTrigger
+          onClick={openSearch}
+          variant="sidebar"
+          label="Quick jump..."
+          shortcut="⌘K"
+        />
       </div>
 
       <nav
@@ -341,7 +377,7 @@ export function AppShell({
       >
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="mb-1.5 px-2.5 text-xs font-medium text-zinc-500">
+            <div className="mb-1.5 px-2.5 text-xs font-medium text-[var(--ink-muted)]">
               {group.label}
             </div>
             <ul className="space-y-0.5">
@@ -354,24 +390,35 @@ export function AppShell({
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center justify-between rounded-md px-2.5 py-1.5 text-sm transition-colors ${
+                      className={[
+                        "flex items-center justify-between rounded-[var(--radius-md)] px-2.5 py-1.5 text-sm transition-colors",
                         active
-                          ? "bg-zinc-200/80 font-medium text-zinc-950"
-                          : "text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-950"
-                      }`}
+                          ? "bg-[var(--accent-subtle)] font-medium text-[var(--ink-primary)]"
+                          : "text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]",
+                      ].join(" ")}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Icon
-                          strokeWidth={1.6}
+                          strokeWidth={1.65}
                           aria-hidden="true"
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? "text-blue-700" : "text-zinc-400"
-                          }`}
+                          className={[
+                            "h-4 w-4 shrink-0",
+                            active
+                              ? "text-[var(--accent)]"
+                              : "text-[var(--ink-muted)]",
+                          ].join(" ")}
                         />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {typeof item.count === "number" ? (
-                        <span className="ml-2 shrink-0 text-xs text-zinc-500 tnum">
+                        <span
+                          className={[
+                            "ml-2 shrink-0 text-xs tnum",
+                            active
+                              ? "text-[var(--accent-ink)]"
+                              : "text-[var(--ink-muted)]",
+                          ].join(" ")}
+                        >
                           {item.count}
                         </span>
                       ) : null}
@@ -384,38 +431,40 @@ export function AppShell({
         ))}
       </nav>
 
-      <div className="border-t border-zinc-200 px-3 py-2.5">
+      <div className="border-t border-[var(--border-default)] px-3 py-2.5">
         <Link
           href="/"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200/45 hover:text-zinc-950"
+          className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
         >
           <ArrowLeft
-            strokeWidth={1.6}
+            strokeWidth={1.65}
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-zinc-400"
+            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
           />
           <span>Public home</span>
         </Link>
       </div>
 
-      <div className="border-t border-zinc-200 px-4 py-3 text-xs text-zinc-600">
-        <div className="flex items-center gap-1.5 font-medium text-zinc-800">
+      <div className="border-t border-[var(--border-default)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
+        <div className="flex items-center gap-1.5 font-medium text-[var(--ink-primary)]">
           <Layers
-            strokeWidth={1.6}
+            strokeWidth={1.65}
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-zinc-400"
+            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
           />
           <span className="tnum">
-            {telemetry.passed ?? "—"} passed · {telemetry.screened ?? "—"} screened
+            {telemetry.passed ?? "—"} passed · {telemetry.screened ?? "—"}{" "}
+            screened
           </span>
         </div>
-        <div className="mt-1 text-zinc-500 tnum">
-          {telemetry.totalTargets ?? "—"} targets · {telemetry.draftCount ?? "—"} current{" "}
+        <div className="mt-1 text-[var(--ink-muted)] tnum">
+          {telemetry.totalTargets ?? "—"} targets ·{" "}
+          {telemetry.draftCount ?? "—"} current{" "}
           {telemetry.draftCount === 1 ? "draft" : "drafts"}
         </div>
         {telemetry.latestFittedAt ? (
-          <div className="mt-1 truncate text-zinc-500 tnum">
+          <div className="mt-1 truncate text-[var(--ink-muted)] tnum">
             Updated {telemetry.latestFittedAt.slice(0, 10)}
           </div>
         ) : null}
@@ -424,27 +473,33 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900">
+    <div className="surface-workbench min-h-screen">
       {/* Mobile Header */}
-      <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 bg-white px-4 lg:hidden">
-        <div className="flex items-center gap-3">
+      <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] px-4 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
             aria-expanded={mobileOpen}
-            className="-ml-1.5 rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+            className="-ml-1.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <Link href="/" className="flex items-baseline gap-2 text-zinc-950">
+          <Link
+            href="/"
+            className="flex min-w-0 items-baseline gap-2 text-[var(--ink-primary)]"
+          >
             <span className="text-[15px] font-semibold">Stjarna</span>
-            <span className="text-xs text-zinc-500">Workbench</span>
+            <span className="text-xs text-[var(--ink-muted)]">Workbench</span>
           </Link>
         </div>
-        <span className="text-xs text-zinc-600 tnum">
-          {telemetry.passed ?? "—"}/{telemetry.screened ?? "—"}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <CommandPaletteTrigger onClick={openSearch} variant="icon" />
+          <span className="text-xs text-[var(--ink-secondary)] tnum">
+            {telemetry.passed ?? "—"}/{telemetry.screened ?? "—"}
+          </span>
+        </div>
       </header>
 
       {/* Mobile Drawer */}
@@ -459,25 +514,31 @@ export function AppShell({
             type="button"
             aria-label="Close navigation backdrop"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-zinc-950/30"
+            className="fixed inset-0 bg-[var(--bg-scrim)]"
           />
-          <aside className="relative z-10 w-64 max-w-[82vw] border-r border-zinc-200 bg-zinc-50">
+          <aside className="relative z-10 w-64 max-w-[82vw] border-r border-[var(--border-default)] bg-[var(--bg-sidebar)]">
             {navContent}
           </aside>
         </div>
       ) : null}
 
       {/* Desktop Fixed Sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 z-20 hidden w-60 border-r border-zinc-200 bg-zinc-50 lg:block">
+      <aside className="no-print fixed inset-y-0 left-0 z-20 hidden w-[var(--shell-sidebar-w)] border-r border-[var(--border-default)] bg-[var(--bg-sidebar)] lg:block">
         {navContent}
       </aside>
 
       {/* Main Content Workspace */}
-      <div className="min-h-screen lg:pl-60 print:pl-0">
-        <main className="mx-auto max-w-6xl px-4 py-7 sm:px-8 lg:py-9 print:max-w-none print:px-0 print:py-0">
+      <div className="min-h-screen lg:pl-[var(--shell-sidebar-w)] print:pl-0">
+        <main className="mx-auto max-w-[var(--measure-wide)] px-4 py-7 sm:px-8 lg:py-9 print:max-w-none print:px-0 print:py-0">
           {children}
         </main>
       </div>
+
+      <CommandPalette
+        items={searchIndex}
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+      />
     </div>
   );
 }

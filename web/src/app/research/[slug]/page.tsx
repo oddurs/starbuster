@@ -13,6 +13,7 @@ import { buildArchitectureSnapshot } from "@/lib/architecture";
 import { fmtNum, formatMode } from "@/lib/format";
 import {
   Badge,
+  Breadcrumbs,
   DataTable,
   DataTableBody,
   DataTableCell,
@@ -260,14 +261,10 @@ function renderContextualFigure(slug: string) {
             figureNumber={1}
             title="Live Gaia DR4 period–eccentricity catalog including broadened niche passes"
           />
-          <p className="text-xs leading-5 text-zinc-500">
-            Live state from{" "}
-            <code className="font-code text-zinc-600">
-              results/discoveries.json
-            </code>{" "}
-            showing all {catalog.discoveries.length} passed candidates (including
-            BH-039 through BH-050 added in this run) against Gaia scanning-law
-            reference periods.
+          <p className="text-xs leading-5 text-[var(--ink-muted)]">
+            Live catalog state showing all {catalog.discoveries.length} passed
+            candidates (including BH-039 through BH-050 added in this run)
+            against Gaia scanning-law reference periods.
           </p>
         </section>
       );
@@ -287,12 +284,9 @@ function renderContextualFigure(slug: string) {
             figureNumber={1}
             title="Gaia DR4 NSS reference benchmark pulls"
           />
-          <p className="text-xs leading-5 text-zinc-500">
-            Parameter pulls loaded directly from{" "}
-            <code className="font-code text-zinc-600">
-              results/paper/calibration.json
-            </code>{" "}
-            across {benchmarks.length} published Gaia DR4 NSS benchmark orbits.
+          <p className="text-xs leading-5 text-[var(--ink-muted)]">
+            Parameter pulls loaded from the live calibration benchmark snapshot
+            across {benchmarks.length} published Gaia DR4 NSS reference orbits.
           </p>
         </section>
       );
@@ -315,13 +309,9 @@ function renderContextualFigure(slug: string) {
             figureNumber={1}
             title="Primary astrometric injection-recovery completeness"
           />
-          <p className="text-xs leading-5 text-zinc-500">
-            Injection-recovery grid loaded from{" "}
-            <code className="font-code text-zinc-600">
-              results/paper/calibration.json
-            </code>
-            ; recovery drops to 0% at 3,200 d beyond the 5.5 yr Gaia DR4
-            baseline.
+          <p className="text-xs leading-5 text-[var(--ink-muted)]">
+            Injection-recovery grid from the live calibration suite; recovery
+            drops to 0% at 3,200 d beyond the 5.5 yr Gaia DR4 baseline.
           </p>
         </section>
       );
@@ -345,14 +335,10 @@ function renderContextualFigure(slug: string) {
             figureNumber={1}
             title="Live ten-pillar verification audit across vetted candidates"
           />
-          <p className="text-xs leading-5 text-zinc-500">
+          <p className="text-xs leading-5 text-[var(--ink-muted)]">
             Aggregated directly from the{" "}
             {snapshot.nVettedWithVerification} vetted discoveries with
-            verification records in{" "}
-            <code className="font-code text-zinc-600">
-              results/discoveries.json
-            </code>
-            .
+            verification records in the live catalog.
           </p>
         </section>
       );
@@ -418,42 +404,32 @@ export default async function ResearchPostPage(context: {
   return (
     <div className="space-y-8">
       {/* Breadcrumb */}
-      <nav
-        aria-label="Research release breadcrumb"
-        className="no-print flex flex-wrap items-center gap-2 text-xs text-zinc-500"
-      >
-        <Link
-          href="/research"
-          className="inline-flex items-center gap-1 font-medium text-blue-700 underline decoration-blue-300 underline-offset-3 hover:text-blue-900 hover:decoration-blue-700"
-        >
-          <ArrowLeft strokeWidth={1.75} aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Research</span>
-        </Link>
-        <span className="text-zinc-300">/</span>
-        <code className="font-code break-all text-zinc-600">{post.slug}</code>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Research", href: "/research" },
+          { label: post.slug, code: true },
+        ]}
+      />
 
       {/* Post Header */}
-      <header className="space-y-3 border-b border-zinc-200 pb-6">
-        <h1 className="max-w-3xl text-2xl font-semibold leading-tight text-zinc-950 sm:text-3xl">
-          {post.title}
-        </h1>
+      <header className="space-y-3 border-b border-[var(--border-default)] pb-6">
+        <h1 className="type-page max-w-3xl">{post.title}</h1>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 tnum">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
           <Badge tone={kindTone(post.kind)}>{post.kind}</Badge>
-          <time dateTime={post.date} className="font-medium text-zinc-800">
+          <time
+            dateTime={post.date}
+            className="font-medium text-[var(--ink-primary)]"
+          >
             {post.date}
           </time>
           <span>
             {post.readMinutes} min read · {post.wordCount.toLocaleString()}{" "}
             words
           </span>
-          <code className="font-code break-all text-zinc-500">
-            {post.relPath}
-          </code>
           <Link
             href={post.libraryHref}
-            className="editorial-link text-zinc-600"
+            className="editorial-link text-[var(--ink-muted)]"
           >
             Raw library view
           </Link>
@@ -507,11 +483,8 @@ export default async function ResearchPostPage(context: {
             >
               Referenced Gaia DR4 sources
             </h2>
-            <span className="text-xs text-zinc-500 tnum">
-              Cross-joined live against{" "}
-              <code className="font-code text-zinc-600">
-                results/discoveries.json
-              </code>
+            <span className="text-xs text-[var(--ink-muted)] tnum">
+              Cross-joined against live catalog
             </span>
           </div>
 

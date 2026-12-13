@@ -17,6 +17,7 @@ import {
   DataTableNumericCell,
   DataTableRow,
   EmptyState,
+  GlossaryTerm,
   MetricStrip,
   SectionHeader,
   Tabs,
@@ -26,6 +27,23 @@ import {
 import { PillarAuditChart } from "@/components/charts";
 
 type SubsystemFilter = "all" | ModuleSubsystem;
+
+const STAGE_SHORT_TITLES: Record<string, string> = {
+  ingest: "Target harvest",
+  "primary-solver": "Primary solvers",
+  branches: "Diagnostic branches",
+  posteriors: "Posteriors",
+  verify: "Verification",
+  qualification: "Qualification gate",
+  export: "Drafts & export",
+};
+
+function formatStageMetricLabel(label: string): string {
+  if (/^(RV|ESS|SVG|NSS|DR4|BIC|LOTO|TUWE|SHA)\b/.test(label)) {
+    return label;
+  }
+  return label.charAt(0).toLowerCase() + label.slice(1);
+}
 
 function resolveWorkbenchStageHref(href: string): string {
   if (href === "/") return "/catalog";
@@ -100,38 +118,43 @@ export function ArchitectureObserver({
           description="Select a stage to inspect its inputs, vetting thresholds, live catalog counts, and owning Python modules."
         />
 
-        {/* Stage Selector Strip */}
-        <ol className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
+        {/* Stage Selector Strip (horizontal rail on mobile, balanced 7-col bar on lg+) */}
+        <ol className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
           {snapshot.stages.map((stage) => {
             const active = stage.id === activeStage?.id;
             const headlineMetric = stage.metrics[0];
+            const shortTitle = STAGE_SHORT_TITLES[stage.id] ?? stage.name;
             return (
-              <li key={stage.id} className="w-44 shrink-0 lg:w-auto">
+              <li
+                key={stage.id}
+                className="w-40 shrink-0 snap-start lg:w-auto"
+              >
                 <button
                   type="button"
                   onClick={() => setSelectedStageId(stage.id)}
                   aria-pressed={active}
-                  className={`flex h-full w-full flex-col justify-between rounded-md border p-3 text-left transition-colors ${
+                  title={stage.name}
+                  className={`flex h-full w-full cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border p-3 text-left transition-colors ${
                     active
-                      ? "border-blue-700 bg-blue-50/70 text-zinc-950"
-                      : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
+                      ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--ink-primary)]"
+                      : "border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
                   }`}
                 >
                   <div>
-                    <div className="text-xs font-medium text-zinc-500 tnum">
+                    <div className="text-xs font-medium text-[var(--ink-muted)] tnum">
                       Stage {stage.order}
                     </div>
-                    <div className="mt-1 text-xs font-semibold leading-snug text-zinc-950">
-                      {stage.name}
+                    <div className="mt-1 text-xs font-semibold leading-snug text-[var(--ink-primary)]">
+                      {shortTitle}
                     </div>
                   </div>
                   {headlineMetric ? (
-                    <div className="mt-3 border-t border-zinc-200/80 pt-2 text-xs tnum">
-                      <span className="font-semibold text-zinc-900">
+                    <div className="mt-2.5 border-t border-[var(--border-default)] pt-2 text-xs leading-snug tnum">
+                      <span className="font-semibold text-[var(--ink-primary)]">
                         {headlineMetric.value}
                       </span>{" "}
-                      <span className="text-zinc-500">
-                        {headlineMetric.label.toLowerCase()}
+                      <span className="text-[var(--ink-muted)]">
+                        {formatStageMetricLabel(headlineMetric.label)}
                       </span>
                     </div>
                   ) : null}
@@ -244,11 +267,15 @@ export function ArchitectureObserver({
             <>
               Live check outcomes across {snapshot.nVettedWithVerification}{" "}
               vetted catalog candidates from{" "}
-              <code className="font-code text-zinc-700">
+              <code className="font-code text-[var(--ink-secondary)]">
                 starnoodle/verify.py
               </code>
-              . UNAVAILABLE marks missing archive or external coverage and is
-              never counted as PASS.
+              .{" "}
+              <GlossaryTerm term="unavailable_vs_fail">
+                Unavailable
+              </GlossaryTerm>{" "}
+              marks missing archive or external coverage and is never counted as
+              Pass.
             </>
           }
         />
@@ -261,100 +288,81 @@ export function ArchitectureObserver({
               figureNumber={1}
             />
 
-            <DataTable
-              caption="Ten-pillar verification outcome counts across vetted catalog candidates"
-              minWidthClassName="min-w-[660px]"
-              className="text-xs tnum"
-            >
-              <DataTableHead>
-                <tr>
-                  <DataTableHeaderCell>Verification check</DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>
-                    <span className="text-emerald-800">Pass</span>
-                  </DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>
-                    <span className="text-amber-900">Warn</span>
-                  </DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>
-                    <span className="text-red-800">Fail</span>
-                  </DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>Unavailable</DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>Error</DataTableHeaderCell>
-                  <DataTableHeaderCell className="w-40">
-                    Outcome split
-                  </DataTableHeaderCell>
-                </tr>
-              </DataTableHead>
-              <DataTableBody>
-                {snapshot.pillars.map((p) => {
-                  const denom = Math.max(
-                    p.pass +
-                      p.warn +
-                      p.fail +
-                      p.unavailable +
-                      p.notApplicable +
-                      p.error,
-                    1
-                  );
-                  const passPct = (p.pass / denom) * 100;
-                  const warnPct = (p.warn / denom) * 100;
-                  const failPct = ((p.fail + p.error) / denom) * 100;
-                  return (
-                    <DataTableRow key={p.name} interactive>
-                      <DataTableCell>
-                        <div className="font-medium text-zinc-900">
-                          {p.label}
-                        </div>
-                        <code className="font-code text-[11px] text-zinc-500">
-                          {p.name}
-                        </code>
-                      </DataTableCell>
-                      <DataTableNumericCell>
-                        <span className="font-medium text-emerald-800">
-                          {p.pass}
+            <details className="pt-1">
+              <summary className="cursor-pointer text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
+                Inspect exact numeric counts by pillar ({snapshot.pillars.length}{" "}
+                checks)
+              </summary>
+              <div className="mt-3">
+                <DataTable
+                  caption="Ten-pillar verification outcome counts across vetted catalog candidates"
+                  minWidthClassName="min-w-[540px]"
+                  className="text-xs tnum"
+                >
+                  <DataTableHead>
+                    <tr>
+                      <DataTableHeaderCell>
+                        Verification check
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        <span className="text-[var(--tone-pass-ink)]">
+                          Pass
                         </span>
-                      </DataTableNumericCell>
-                      <DataTableNumericCell>
-                        <span className="text-amber-900">{p.warn}</span>
-                      </DataTableNumericCell>
-                      <DataTableNumericCell>
-                        <span className="text-red-800">{p.fail}</span>
-                      </DataTableNumericCell>
-                      <DataTableNumericCell>
-                        <span className="text-zinc-500">
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        <span className="text-[var(--tone-warn-ink)]">
+                          Warn
+                        </span>
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        <span className="text-[var(--tone-fail-ink)]">
+                          Fail
+                        </span>
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        Unavailable
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>Error</DataTableHeaderCell>
+                    </tr>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {snapshot.pillars.map((p) => (
+                      <DataTableRow key={p.name} interactive>
+                        <DataTableCell>
+                          <div className="font-medium text-[var(--ink-primary)]">
+                            {p.label}
+                          </div>
+                          <code className="font-code text-[11px] text-[var(--ink-muted)]">
+                            {p.name}
+                          </code>
+                        </DataTableCell>
+                        <DataTableNumericCell>
+                          <span className="font-medium text-[var(--tone-pass-ink)]">
+                            {p.pass}
+                          </span>
+                        </DataTableNumericCell>
+                        <DataTableNumericCell>
+                          <span className="text-[var(--tone-warn-ink)]">
+                            {p.warn}
+                          </span>
+                        </DataTableNumericCell>
+                        <DataTableNumericCell>
+                          <span className="text-[var(--tone-fail-ink)]">
+                            {p.fail}
+                          </span>
+                        </DataTableNumericCell>
+                        <DataTableNumericCell muted>
                           {p.unavailable + p.notApplicable}
-                        </span>
-                      </DataTableNumericCell>
-                      <DataTableNumericCell>
-                        <span className="text-zinc-500">{p.error}</span>
-                      </DataTableNumericCell>
-                      <DataTableCell>
-                        <div className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
-                          {passPct > 0 ? (
-                            <div
-                              style={{ width: `${passPct}%` }}
-                              className="bg-emerald-600"
-                            />
-                          ) : null}
-                          {warnPct > 0 ? (
-                            <div
-                              style={{ width: `${warnPct}%` }}
-                              className="bg-amber-500"
-                            />
-                          ) : null}
-                          {failPct > 0 ? (
-                            <div
-                              style={{ width: `${failPct}%` }}
-                              className="bg-red-600"
-                            />
-                          ) : null}
-                        </div>
-                      </DataTableCell>
-                    </DataTableRow>
-                  );
-                })}
-              </DataTableBody>
-            </DataTable>
+                        </DataTableNumericCell>
+                        <DataTableNumericCell muted>
+                          {p.error}
+                        </DataTableNumericCell>
+                      </DataTableRow>
+                    ))}
+                  </DataTableBody>
+                </DataTable>
+              </div>
+            </details>
           </>
         ) : (
           <EmptyState

@@ -214,7 +214,7 @@ export const LANDING_COPY = {
       "Three entry points for observers planning follow-up, researchers reading release notes, and reviewers auditing verification criteria.",
     figuresHeading: "Live catalog population",
     figuresLead:
-      "Orbital period, eccentricity, companion mass, and sky distribution plotted directly from results/discoveries.json with reference alias and baseline lines.",
+      "Orbital period, eccentricity, companion mass, and sky distribution plotted directly from the live Gaia DR4 catalog with reference alias and baseline lines.",
     releasesHeading: "Latest research releases",
     releasesLead:
       "Dated search runs, negative results, cross-code comparisons, and verification audits backed by tracked repository reports.",
@@ -245,7 +245,7 @@ export const PUBLICATIONS_COPY = {
     preprint: {
       title: "Catalog preprint and data release",
       description:
-        "Unsubmitted AASTeX Research Note draft with a candidate table in ECSV and VOTable formats, proposed Zenodo metadata, references, exclusions and checksums.",
+        "AASTeX Research Note draft with a candidate table in ECSV and VOTable formats, Zenodo metadata, references, exclusions, and SHA-256 checksums.",
     },
     drafts: {
       title: "Verification-qualified candidate drafts",
@@ -292,7 +292,7 @@ export const WORKBENCH_COPY: Record<
     emptyState:
       "Calibration outputs (results/paper/calibration.json) have not been exported yet.",
     caveat:
-      "Synthetic null trials (0/40 alerts, 7.22% one-sided 95% upper bound) test repeated cadences for primary astrometric vetting only and do not establish a survey-wide false-discovery rate.",
+      "Synthetic null trials test repeated Gaia DR4 scan cadences for primary astrometric vetting only; failed trials count as alerts in the one-sided 95% upper bound and do not establish a survey-wide false-discovery rate.",
   },
   verification: {
     title: "Verification and qualification queue",

@@ -1,24 +1,19 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui";
 
 export default function NotFound() {
   return (
     <div className="max-w-lg space-y-3 py-12">
-      <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
-        Page not found
-      </h1>
-      <p className="text-sm leading-6 text-zinc-600">
+      <h1 className="type-page">Page not found</h1>
+      <p className="text-sm leading-6 text-[var(--ink-secondary)]">
         The requested source, report, or route does not exist in this snapshot.
       </p>
-      <div className="flex flex-wrap items-center gap-4 pt-2 text-sm">
-        <Link href="/" className="font-medium text-blue-700 hover:underline">
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <ButtonLink href="/catalog" variant="primary" size="sm">
           Open catalog
-        </Link>
-        <Link
-          href="/papers"
-          className="font-medium text-blue-700 hover:underline"
-        >
+        </ButtonLink>
+        <ButtonLink href="/papers" variant="secondary" size="sm">
           Browse papers and reports
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

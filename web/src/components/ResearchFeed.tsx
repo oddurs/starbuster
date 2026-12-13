@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, FileText, Search, X } from "lucide-react";
+import { ArrowRight, FileText } from "lucide-react";
 import type {
   ResearchPostKind,
   ResearchPostMeta,
@@ -14,6 +14,7 @@ import {
   Button,
   ButtonLink,
   EmptyState,
+  SearchInput,
   Tabs,
   type BadgeTone,
   type TabItem,
@@ -126,31 +127,14 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
         />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-md">
-            <Search
-              strokeWidth={1.6}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search titles, takeaways, tags, or Gaia source IDs..."
-              aria-label="Search research releases"
-              className="w-full rounded-md border border-zinc-200 bg-white py-2 pr-9 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-300 focus:border-blue-700"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search query"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
+          <SearchInput
+            size="md"
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search releases, tags, source ID..."
+            aria-label="Search research releases"
+            wrapperClassName="w-full sm:max-w-md"
+          />
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 tnum">
             <span>
@@ -189,17 +173,20 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
             <article className="rounded-md border border-zinc-200 bg-zinc-50 p-5 sm:p-7">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <h2 className="text-xl font-semibold leading-snug text-zinc-950 sm:text-2xl">
-                    <Link href={leadPost.href} className="editorial-link">
+                  <h2 className="text-xl font-semibold leading-snug text-[var(--ink-primary)] sm:text-2xl">
+                    <Link
+                      href={leadPost.href}
+                      className="underline decoration-zinc-200 decoration-1 underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+                    >
                       {leadPost.title}
                     </Link>
                   </h2>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 tnum">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
                     <Badge tone={kindTone(leadPost.kind)}>{leadPost.kind}</Badge>
                     <time
                       dateTime={leadPost.date}
-                      className="font-medium text-zinc-800"
+                      className="font-medium text-[var(--ink-primary)]"
                     >
                       {leadPost.date}
                     </time>
@@ -207,9 +194,6 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
                       {leadPost.readMinutes} min read ·{" "}
                       {leadPost.wordCount.toLocaleString()} words
                     </span>
-                    <code className="font-code break-all text-zinc-500">
-                      {leadPost.relPath}
-                    </code>
                   </div>
                 </div>
 
@@ -338,8 +322,11 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
                       </div>
 
                       <div className="min-w-0 space-y-2.5 sm:col-span-9">
-                        <h3 className="text-base font-semibold leading-snug text-zinc-950 sm:text-lg">
-                          <Link href={post.href} className="editorial-link">
+                        <h3 className="text-base font-semibold leading-snug text-[var(--ink-primary)] sm:text-lg">
+                          <Link
+                            href={post.href}
+                            className="underline decoration-zinc-200 decoration-1 underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+                          >
                             {post.title}
                           </Link>
                         </h3>
@@ -394,7 +381,7 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs">
                           <Link
                             href={post.href}
-                            className="inline-flex items-center gap-1 font-medium text-blue-700 underline decoration-blue-300 underline-offset-3 hover:text-blue-900 hover:decoration-blue-700"
+                            className="inline-flex items-center gap-1 font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)] hover:decoration-[var(--accent-hover)]"
                           >
                             <span>Read release</span>
                             <ArrowRight
@@ -403,9 +390,12 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
                               className="h-3 w-3"
                             />
                           </Link>
-                          <code className="font-code break-all text-zinc-500">
-                            {post.relPath}
-                          </code>
+                          <Link
+                            href={post.libraryHref}
+                            className="editorial-link text-[var(--ink-muted)]"
+                          >
+                            Raw report file
+                          </Link>
                         </div>
                       </div>
                     </li>

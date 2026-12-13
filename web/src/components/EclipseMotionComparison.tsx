@@ -7,7 +7,7 @@ import {
   DataTableHeaderCell,
   DataTableNumericCell,
   DataTableRow,
-  EmptyState,
+  GlossaryTerm,
   SectionHeader,
 } from "@/components/ui";
 
@@ -24,30 +24,29 @@ export function EclipseMotionComparison({ result }: { result: EclipseMotion }) {
   const orbitBic = result.models?.orbit?.all?.bic;
   const excluded =
     result.reason === "no_epoch_astrometry"
-      ? "Epoch astrometry is unavailable for this comparison."
-      : "No cached eclipse light-curve model is available. Eclipse motion has not been tested.";
+      ? "Epoch astrometry is unavailable; eclipse motion was not tested."
+      : "No cached eclipse light-curve model is available; eclipse motion was not tested.";
 
   return (
     <section
       id="eclipse-motion"
-      className="space-y-4 border-t border-zinc-200 pt-6"
+      className="space-y-4 border-t border-[var(--border-default)] pt-6"
     >
       <SectionHeader
         as="h2"
-        title="Eclipse motion (VIMO) comparison"
+        title={
+          <>
+            Eclipse motion (<GlossaryTerm term="vimo" />) comparison
+          </>
+        }
         description="Chronological time-block cross-validation comparing an orbit-only model against eclipse-coupled photocentre shifts, static or drifting blends, and scan-angle bias."
       />
 
       {result.status === "excluded" ? (
-        <EmptyState
-          compact
-          tone="unavailable"
-          title="Eclipse motion comparison not run"
-          description={excluded}
-        />
+        <p className="text-xs leading-5 text-[var(--ink-muted)]">{excluded}</p>
       ) : (
         <>
-          <p className="max-w-3xl text-xs leading-5 text-zinc-600">
+          <p className="max-w-3xl text-xs leading-5 text-[var(--ink-secondary)]">
             Fits use a fixed geometric Gaia light curve. Each time block is
             predicted from fits to the remaining blocks. This checks internal
             predictive skill within one source; the light curve is not
@@ -95,11 +94,11 @@ export function EclipseMotionComparison({ result }: { result: EclipseMotion }) {
                     <DataTableRow key={name} interactive>
                       <th
                         scope="row"
-                        className="px-3 py-2.5 text-left align-top font-medium text-zinc-900"
+                        className="px-3 py-2.5 text-left align-top font-medium text-[var(--ink-primary)]"
                       >
                         {MODEL_LABELS[name] ?? name}
                         {row.all?.active_bounds?.length ? (
-                          <span className="mt-0.5 block text-[11px] font-normal text-amber-900">
+                          <span className="mt-0.5 block text-[11px] font-normal text-[var(--tone-warn-ink)]">
                             Fit reaches a parameter bound
                           </span>
                         ) : null}
@@ -123,7 +122,7 @@ export function EclipseMotionComparison({ result }: { result: EclipseMotion }) {
           ) : null}
 
           {rows.length > 0 ? (
-            <p className="max-w-3xl text-xs leading-5 text-zinc-500">
+            <p className="max-w-3xl text-xs leading-5 text-[var(--ink-muted)]">
               Lower held-out RMS indicates better out-of-sample prediction.
               Positive ΔBIC favors the listed model over an orbit alone across
               all epochs. This diagnostic has no calibrated promotion threshold

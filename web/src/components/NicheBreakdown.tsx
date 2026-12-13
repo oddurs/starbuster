@@ -15,6 +15,7 @@ import {
   DataTableNumericCell,
   DataTableRow,
   EmptyState,
+  GlossaryTerm,
   SectionHeader,
 } from "@/components/ui";
 
@@ -200,7 +201,9 @@ export function NichePipelineSection({
                   <DataTableHeaderCell>Niche</DataTableHeaderCell>
                   <DataTableHeaderCell numeric>Period (d)</DataTableHeaderCell>
                   <DataTableHeaderCell numeric>Eccentricity</DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>ΔBIC_j</DataTableHeaderCell>
+                  <DataTableHeaderCell numeric>
+                    <GlossaryTerm term="dbic_j" />
+                  </DataTableHeaderCell>
                   <DataTableHeaderCell>Rejection reasons</DataTableHeaderCell>
                 </tr>
               </DataTableHead>

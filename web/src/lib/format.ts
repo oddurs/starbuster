@@ -217,6 +217,38 @@ export const NICHE_DESCRIPTIONS: Record<string, string> = {
   hunt_dark: "High-mass-function dark remnant search sample",
 };
 
+export function formatNicheLabel(niche: string): string {
+  const map: Record<string, string> = {
+    hunt_v2: "High-RUWE joint search",
+    hunt_sb1_compact: "SB1 astrometric upgrade",
+    hunt_unmodeled_rv_astro: "Unmodeled RV+astrometry",
+    hunt_wd_companion: "White-dwarf companions",
+    hunt_mdwarf_planet: "Nearby M-dwarf planets",
+    hunt_metal_poor_giant: "Metal-poor halo giants",
+    candidates: "Blind epoch astrometry",
+    hunt_accel: "Long-period accelerators",
+    hunt_exoplanet: "Substellar and exoplanet",
+    hunt_halo_bh: "Halo dark companions",
+    hunt_dark: "High-mass-function dark",
+  };
+  return map[niche] ?? niche.replace(/_/g, " ");
+}
+
+export function formatCheckDetail(detail: string | null | undefined): string {
+  if (!detail) return "—";
+  const trimmed = detail.trim();
+  if (trimmed === "ValueError") {
+    return "Split-sample training fit failed numerical validation.";
+  }
+  if (/^[A-Z][A-Za-z0-9]+Error$/.test(trimmed)) {
+    return `Check failed with solver exception (${trimmed}).`;
+  }
+  return trimmed.replace(
+    /\bhunt_[a-z0-9_]+\b/g,
+    (match) => formatNicheLabel(match)
+  );
+}
+
 export function benchmarkStatus(result: Record<string, unknown>): string {
   const status = result.verification_status;
   if (status === "PASS" && result.verification_coverage !== "COMPLETE") {

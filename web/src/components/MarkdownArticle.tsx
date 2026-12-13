@@ -230,7 +230,7 @@ export function MarkdownArticle({
       blocks.push(
         <h1
           key={`h1-${key++}`}
-          className="mt-8 mb-3 text-2xl font-semibold tracking-tight text-zinc-950 first:mt-0"
+          className="mt-8 mb-3 text-2xl font-semibold text-[var(--ink-primary)] first:mt-0"
         >
           {renderInline(line.slice(2), currentRelPath, pathToHref)}
         </h1>
@@ -245,7 +245,7 @@ export function MarkdownArticle({
         <h2
           key={`h2-${key++}`}
           id={id}
-          className="mt-9 mb-3 scroll-mt-16 border-b border-zinc-200 pb-2 text-base font-semibold tracking-tight text-zinc-950"
+          className="mt-9 mb-3 scroll-mt-16 border-b border-[var(--border-default)] pb-2 text-base font-semibold text-[var(--ink-primary)]"
         >
           {renderInline(headingText, currentRelPath, pathToHref)}
         </h2>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { buildArchitectureSnapshot } from "@/lib/architecture";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import {
   ButtonLink,
   EmptyState,
+  GlossaryTerm,
   MetricStrip,
   SectionHeader,
   type MetricStripItem,
@@ -40,7 +40,12 @@ export default function ArchitecturePage() {
     {
       label: "Verification checks",
       value: snapshot.pillars.length,
-      detail: "UNAVAILABLE tracked separately from FAIL",
+      detail: (
+        <>
+          <GlossaryTerm term="unavailable_vs_fail">Unavailable</GlossaryTerm>{" "}
+          tracked separately from Fail
+        </>
+      ),
     },
   ];
 
@@ -50,19 +55,6 @@ export default function ArchitecturePage() {
         as="h1"
         title={WORKBENCH_COPY.architecture.title}
         description={WORKBENCH_COPY.architecture.lead}
-        meta={
-          <>
-            <Link href="/catalog" className="editorial-link">
-              Candidate catalog
-            </Link>
-            <Link href="/research" className="editorial-link">
-              Research releases
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications
-            </Link>
-          </>
-        }
         actions={
           <ButtonLink href="/methods" size="sm" variant="secondary">
             Calibration benchmarks

@@ -1,18 +1,23 @@
 import type { ReactNode } from "react";
 
 export type SectionHeadingLevel = "h1" | "h2" | "h3";
-export type SectionHeaderSize = "page" | "section" | "compact";
+export type SectionHeaderSize = "display" | "page" | "section" | "compact";
 
 const HEADING_CLASSES: Record<SectionHeaderSize, string> = {
-  page: "text-2xl font-semibold leading-tight text-zinc-950 sm:text-3xl",
-  section: "text-lg font-semibold leading-snug text-zinc-950",
-  compact: "text-base font-semibold leading-snug text-zinc-950",
+  display: "type-display",
+  page: "type-page",
+  section: "type-section",
+  compact: "text-base font-semibold leading-snug text-[var(--ink-primary)]",
 };
 
 const DESCRIPTION_CLASSES: Record<SectionHeaderSize, string> = {
-  page: "mt-2 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-[15px]",
-  section: "mt-1 max-w-3xl text-sm leading-6 text-zinc-600",
-  compact: "mt-0.5 max-w-2xl text-xs leading-5 text-zinc-600",
+  display:
+    "mt-3 max-w-[var(--measure-prose)] text-base leading-7 text-[var(--ink-secondary)]",
+  page: "mt-2 max-w-[var(--measure-prose)] text-sm leading-6 text-[var(--ink-secondary)] sm:text-[15px]",
+  section:
+    "mt-1 max-w-[var(--measure-prose)] text-sm leading-6 text-[var(--ink-secondary)]",
+  compact:
+    "mt-0.5 max-w-2xl text-xs leading-5 text-[var(--ink-secondary)]",
 };
 
 export interface SectionHeaderProps {
@@ -46,7 +51,7 @@ export function SectionHeader({
   return (
     <header
       className={[
-        showBorder ? "border-b border-zinc-200 pb-5" : "",
+        showBorder ? "border-b border-[var(--border-default)] pb-5" : "",
         className,
       ]
         .filter(Boolean)
@@ -61,7 +66,7 @@ export function SectionHeader({
             <p className={DESCRIPTION_CLASSES[resolvedSize]}>{description}</p>
           ) : null}
           {meta ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 tnum">
+            <div className="type-meta mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               {meta}
             </div>
           ) : null}

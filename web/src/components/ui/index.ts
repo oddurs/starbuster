@@ -48,6 +48,7 @@ export {
   type DataTableBodyProps,
   type DataTableCellProps,
   type DataTableCodeCellProps,
+  type DataTableDensity,
   type DataTableEmptyRowProps,
   type DataTableHeadProps,
   type DataTableHeaderCellProps,
@@ -75,3 +76,38 @@ export {
   type TabsProps,
   type TabsVariant,
 } from "./Tabs";
+
+export {
+  Input,
+  SearchInput,
+  Select,
+  type InputProps,
+  type InputSize,
+  type SearchInputProps,
+  type SelectOption,
+  type SelectProps,
+} from "./Input";
+
+export { CopyButton, type CopyButtonProps } from "./CopyButton";
+
+export {
+  GlossaryTerm,
+  type GlossaryKey,
+  type GlossaryTermProps,
+} from "./GlossaryTerm";
+
+export {
+  Breadcrumbs,
+  type BreadcrumbItem,
+  type BreadcrumbsProps,
+} from "./Breadcrumbs";
+
+export {
+  CommandPalette,
+  CommandPaletteTrigger,
+  openCommandPalette,
+  type CommandPaletteProps,
+  type CommandPaletteTriggerProps,
+  type SearchIndexItem,
+  type SearchItemGroup,
+} from "./CommandPalette";

@@ -22,10 +22,8 @@ import {
   ButtonLink,
   Callout,
   EmptyState,
-  MetricStrip,
   SectionHeader,
   type BadgeTone,
-  type MetricStripItem,
 } from "@/components/ui";
 import { PeriodEccentricityPlot } from "@/components/charts";
 import type {
@@ -255,11 +253,6 @@ export default function HomePage() {
   const activeNiches = catalog
     ? catalog.niches.filter((n) => n.screened > 0).length
     : 0;
-  const rvScoredCount = catalog
-    ? [...catalog.discoveries, ...catalog.rejected].filter(
-        (item) => item.rv_modes?.status === "scored"
-      ).length
-    : 0;
   const jointCount = catalog
     ? catalog.discoveries.filter((d) => d.mode === "joint").length
     : 0;
@@ -270,48 +263,22 @@ export default function HomePage() {
     ? catalog.discoveries.length - jointCount - tripleCount
     : 0;
 
-  const scopeMetrics: MetricStripItem[] = [];
-  if (catalog) {
-    scopeMetrics.push(
-      {
-        label: "passed candidates",
-        value: catalog.summary.passed,
-        detail: `${catalog.summary.tiers.GOLD} Gold · ${catalog.summary.tiers.VERIFIED} Verified · ${catalog.summary.tiers.PROVISIONAL} Provisional`,
-      },
-      {
-        label: "screened targets",
-        value: catalog.summary.screened,
-        detail: `${activeNiches} Gaia DR4 niches`,
-      },
-      {
-        label: "RV period sets scored",
-        value: rvScoredCount,
-      }
-    );
-  }
-  scopeMetrics.push({
-    label: "research releases",
-    value: allPosts.length,
-    detail: `${publications.counts.candidateDrafts} qualified drafts`,
-  });
-
   const preprint = publications.catalogPreprint;
   const drafts = publications.candidateDrafts;
 
   return (
-    <div className="space-y-16 sm:space-y-20">
+    <div className="space-y-12 sm:space-y-16">
       {/* Hero */}
-      <section className="space-y-6">
-        <div className="max-w-3xl space-y-4">
-          <h1 className="text-3xl font-semibold leading-[1.15] text-zinc-950 sm:text-4xl">
-            {LANDING_COPY.title}
-          </h1>
-          <p className="max-w-2xl text-base leading-7 text-zinc-600">
-            {LANDING_COPY.subtitle}
-          </p>
-        </div>
+      <section className="space-y-5">
+        <SectionHeader
+          as="h1"
+          size="display"
+          bordered={false}
+          title={LANDING_COPY.title}
+          description={LANDING_COPY.subtitle}
+        />
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <ButtonLink href="/catalog" variant="primary" size="md">
             <span>Open observatory workbench</span>
             <ArrowRight
@@ -327,16 +294,10 @@ export default function HomePage() {
             Browse publications
           </ButtonLink>
         </div>
-
-        <MetricStrip
-          items={scopeMetrics}
-          layout="inline"
-          bordered="top-bottom"
-        />
       </section>
 
       {/* Featured Academic Figure */}
-      <section aria-labelledby="live-population-heading" className="space-y-5">
+      <section aria-labelledby="live-population-heading" className="space-y-4">
         <SectionHeader
           id="live-population-heading"
           as="h2"
@@ -344,15 +305,16 @@ export default function HomePage() {
           description={
             catalog ? (
               <>
-                Live solutions from{" "}
-                <code className="font-code text-xs text-zinc-700">
-                  results/discoveries.json
-                </code>{" "}
-                across {jointCount} joint astrometry+RV fits, {astroCount}{" "}
-                astrometry-only fits, and {tripleCount} orbit+acceleration
-                triple fits. Dashed vertical rules mark Gaia scanning-law and
-                baseline periods (63 d, 365.25 d, 5.5 yr). Select any passed
-                point to open its orbital dossier.
+                {catalog.summary.passed} passed candidates from{" "}
+                {catalog.summary.screened} screened Gaia DR4 targets across{" "}
+                {activeNiches} niches ({catalog.summary.tiers.GOLD} Gold,{" "}
+                {catalog.summary.tiers.VERIFIED} Verified,{" "}
+                {catalog.summary.tiers.PROVISIONAL} Provisional): {jointCount}{" "}
+                joint astrometry+RV, {astroCount} astrometry-only, and{" "}
+                {tripleCount} orbit+acceleration triple fits. Dashed vertical
+                rules mark Gaia scanning-law and baseline periods (63 d,
+                365.25 d, 5.5 yr). Select any passed point to inspect or open
+                its dossier.
               </>
             ) : (
               LANDING_COPY.sections.figuresLead
@@ -590,9 +552,12 @@ export default function HomePage() {
 
             {preprint ? (
               <>
-                <h3 className="text-base font-semibold leading-snug text-zinc-950">
+                <h3 className="text-base font-semibold leading-snug text-[var(--ink-primary)]">
                   <Link href={preprint.href} className="editorial-link">
-                    {preprint.manuscriptTitle}
+                    {preprint.manuscriptTitle.replace(
+                      /^Unsubmitted research draft\.\s*/i,
+                      ""
+                    )}
                   </Link>
                 </h3>
                 <p className="text-sm leading-6 text-zinc-600 tnum">
@@ -774,15 +739,7 @@ export default function HomePage() {
           id="scope-reproducibility-heading"
           as="h2"
           title="Scientific scope, calibration, and data acknowledgments"
-          description={
-            <>
-              Empirical calibration bounds from{" "}
-              <code className="font-code text-xs text-zinc-700">
-                results/paper/calibration.json
-              </code>{" "}
-              and archive attributions.
-            </>
-          }
+          description="Empirical calibration bounds from the synthetic null, injection recovery, Gaia DR4 NSS benchmark, and adversarial test suites, alongside archive attributions."
           actions={
             <div className="flex flex-wrap items-center gap-4 text-sm">
               <Link href="/methods" className="editorial-link font-medium">
