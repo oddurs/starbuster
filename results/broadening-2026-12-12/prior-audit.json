@@ -1,0 +1,1088 @@
+{
+  "generated_utc": "2026-12-12T23:37:19Z",
+  "n_targets": 12,
+  "dr4_table_status": {
+    "nss_two_body_orbit": {
+      "table": "gaiadr4.nss_two_body_orbit",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:34:57Z"
+    },
+    "nss_two_body_orbit_supp": {
+      "table": "gaiadr4.nss_two_body_orbit_supp",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:34:59Z"
+    },
+    "nss_acceleration_astro": {
+      "table": "gaiadr4.nss_acceleration_astro",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:00Z"
+    },
+    "nss_acceleration_astro_supp": {
+      "table": "gaiadr4.nss_acceleration_astro_supp",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:01Z"
+    },
+    "nss_non_linear_spectro": {
+      "table": "gaiadr4.nss_non_linear_spectro",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:04Z"
+    },
+    "nss_vim_fl": {
+      "table": "gaiadr4.nss_vim_fl",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:05Z"
+    },
+    "nss_multiple_orbits": {
+      "table": "gaiadr4.nss_multiple_orbits",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:07Z"
+    },
+    "bh_two_body_orbit": {
+      "table": "gaiadr4.bh_two_body_orbit",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:08Z"
+    },
+    "gaia_exoplanet_candidates": {
+      "table": "gaiadr4.gaia_exoplanet_candidates",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:10Z"
+    },
+    "vari_compact_companion": {
+      "table": "gaiadr4.vari_compact_companion",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:12Z"
+    },
+    "vari_eclipsing_binary": {
+      "table": "gaiadr4.vari_eclipsing_binary",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:35:13Z"
+    }
+  },
+  "dr3_table_status": {
+    "dr3_nss_two_body": {
+      "table": "gaiadr3.nss_two_body_orbit",
+      "status": "COMPLETE",
+      "row_count": 6,
+      "timestamp_utc": "2026-12-12T23:37:55Z"
+    },
+    "dr3_nss_accel": {
+      "table": "gaiadr3.nss_acceleration_astro",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:37:55Z"
+    },
+    "dr3_nss_nls": {
+      "table": "gaiadr3.nss_non_linear_spectro",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:37:55Z"
+    },
+    "dr3_nss_vim": {
+      "table": "gaiadr3.nss_vim_fl",
+      "status": "COMPLETE",
+      "row_count": 0,
+      "timestamp_utc": "2026-12-12T23:37:55Z"
+    }
+  },
+  "targets": {
+    "2019208922116329856": {
+      "source_id": "2019208922116329856",
+      "designation": "BH-039",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 291.67214440693573,
+      "dec": 22.70768908439026,
+      "dr4_extended": {},
+      "dr3_nss": {
+        "dr3_nss_two_body": [
+          {
+            "source_id": "2019208922116329856",
+            "nss_solution_type": "AstroSpectroSB1",
+            "period": 132.32747436704526,
+            "eccentricity": 0.25335281198820103
+          }
+        ]
+      },
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:35:20Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD 344394",
+            "otype_txt": "SB*",
+            "sp_type": "G0",
+            "ra": 291.67229400054,
+            "dec": 22.707780937350005,
+            "nbref": 12,
+            "sep_arcsec": 0.5967801279006207
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=291.672144+%2B22.707689&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:20Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=291.672144+%2B22.707689&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:22Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=291.672144+%2B22.707689&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:24Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=291.672144+%2B22.707689&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:26Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=291.672144+%2B22.707689&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:27Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=291.672144+%2B22.707689&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:30Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "3044593881103275392": {
+      "source_id": "3044593881103275392",
+      "designation": "BH-040",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 107.48752218848368,
+      "dec": -13.616107292847474,
+      "dr4_extended": {},
+      "dr3_nss": {
+        "dr3_nss_two_body": [
+          {
+            "source_id": "3044593881103275392",
+            "nss_solution_type": "SB1",
+            "period": 363.08480260335847,
+            "eccentricity": 0.030518295350161134
+          }
+        ]
+      },
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:35:33Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD  54859",
+            "otype_txt": "SB*",
+            "sp_type": "G8II",
+            "ra": 107.48754173149001,
+            "dec": -13.61606763147,
+            "nbref": 15,
+            "sep_arcsec": 0.15829792022718453
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=107.487522+-13.616107&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:33Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=107.487522+-13.616107&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:34Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=107.487522+-13.616107&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:35Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=107.487522+-13.616107&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:36Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=107.487522+-13.616107&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:38Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=107.487522+-13.616107&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:39Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "2072349281162946176": {
+      "source_id": "2072349281162946176",
+      "designation": "BH-041",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 299.4139888322177,
+      "dec": 38.400854423462945,
+      "dr4_extended": {},
+      "dr3_nss": {
+        "dr3_nss_two_body": [
+          {
+            "source_id": "2072349281162946176",
+            "nss_solution_type": "AstroSpectroSB1",
+            "period": 150.4076541870933,
+            "eccentricity": 0.309125116511811
+          }
+        ]
+      },
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:35:42Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD 189280",
+            "otype_txt": "SB*",
+            "sp_type": "K0",
+            "ra": 299.41400895919,
+            "dec": 38.400927883170006,
+            "nbref": 6,
+            "sep_arcsec": 0.2704959952182482
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=299.413989+%2B38.400854&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:42Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=299.413989+%2B38.400854&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:43Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=299.413989+%2B38.400854&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:44Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=299.413989+%2B38.400854&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:46Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=299.413989+%2B38.400854&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:48Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=299.413989+%2B38.400854&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:50Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "3044496711763420288": {
+      "source_id": "3044496711763420288",
+      "designation": "BH-042",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 107.24311859278365,
+      "dec": -13.753057040070663,
+      "dr4_extended": {},
+      "dr3_nss": {},
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:35:51Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD  54621",
+            "otype_txt": "*",
+            "sp_type": "G6V",
+            "ra": 107.24312701878,
+            "dec": -13.75297368023,
+            "nbref": 4,
+            "sep_arcsec": 0.3015390653175344
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=107.243119+-13.753057&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:52Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=107.243119+-13.753057&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:53Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=107.243119+-13.753057&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:54Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=107.243119+-13.753057&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:56Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=107.243119+-13.753057&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:57Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=107.243119+-13.753057&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:35:59Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "3559055818409932800": {
+      "source_id": "3559055818409932800",
+      "designation": "BH-043",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 167.17391030977652,
+      "dec": -17.5262343120767,
+      "dr4_extended": {},
+      "dr3_nss": {},
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:01Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "BD-16  3194",
+            "otype_txt": "PM*",
+            "sp_type": null,
+            "ra": 167.17444974626,
+            "dec": -17.52644401948,
+            "nbref": 8,
+            "sep_arcsec": 1.9997997075006464
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=167.173910+-17.526234&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:01Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=167.173910+-17.526234&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:02Z",
+          "row_count": 1,
+          "rows": [
+            {
+              "_table": "B/wds",
+              "_r": "2.01",
+              "WDS": "11087-1732",
+              "Disc": "UC 2088",
+              "Obs1": "1998",
+              "pa1": "304",
+              "pa2": "304",
+              "sep1": "16.8",
+              "sep2": "16.70",
+              "mag1": "10.100",
+              "mag2": "14.60",
+              "Notes": "V R",
+              "RAJ2000": "11 08 41.87",
+              "DEJ2000": "-17 31 35.2"
+            }
+          ]
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=167.173910+-17.526234&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:03Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=167.173910+-17.526234&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:05Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=167.173910+-17.526234&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:07Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=167.173910+-17.526234&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:09Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "3019496566120733568": {
+      "source_id": "3019496566120733568",
+      "designation": "BH-044",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 89.49290349923969,
+      "dec": -5.802229650725064,
+      "dr4_extended": {},
+      "dr3_nss": {
+        "dr3_nss_two_body": [
+          {
+            "source_id": "3019496566120733568",
+            "nss_solution_type": "SB1",
+            "period": 226.27000352522435,
+            "eccentricity": 0.5769447593325978
+          }
+        ]
+      },
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:11Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD  40351",
+            "otype_txt": "SB*",
+            "sp_type": "K0III",
+            "ra": 89.49292137116,
+            "dec": -5.802203241969999,
+            "nbref": 5,
+            "sep_arcsec": 0.11460775768302119
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=89.492903+-5.802230&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:11Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=89.492903+-5.802230&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:12Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=89.492903+-5.802230&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:13Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=89.492903+-5.802230&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:15Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=89.492903+-5.802230&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:17Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=89.492903+-5.802230&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:19Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "5383818303849948544": {
+      "source_id": "5383818303849948544",
+      "designation": "BH-045",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 171.49285412880923,
+      "dec": -40.263935798015694,
+      "dr4_extended": {},
+      "dr3_nss": {},
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:20Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD  99409",
+            "otype_txt": "*",
+            "sp_type": "G6II/III",
+            "ra": 171.49286383384,
+            "dec": -40.26388921950999,
+            "nbref": 15,
+            "sep_arcsec": 0.1697953487122512
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=171.492854+-40.263936&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:20Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=171.492854+-40.263936&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:22Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=171.492854+-40.263936&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:23Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=171.492854+-40.263936&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:24Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=171.492854+-40.263936&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:25Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=171.492854+-40.263936&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:27Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "3090447639143533952": {
+      "source_id": "3090447639143533952",
+      "designation": "BH-046",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 124.43355134137566,
+      "dec": 2.7935502771251484,
+      "dr4_extended": {},
+      "dr3_nss": {
+        "dr3_nss_two_body": [
+          {
+            "source_id": "3090447639143533952",
+            "nss_solution_type": "SB1",
+            "period": 439.208359676912,
+            "eccentricity": 0.14739606025321247
+          }
+        ]
+      },
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:29Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD  69608",
+            "otype_txt": "SB*",
+            "sp_type": "K0III",
+            "ra": 124.43358440304002,
+            "dec": 2.79353837807,
+            "nbref": 15,
+            "sep_arcsec": 0.126370970802114
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=124.433551+%2B2.793550&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:29Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=124.433551+%2B2.793550&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:30Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=124.433551+%2B2.793550&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:31Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=124.433551+%2B2.793550&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:32Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=124.433551+%2B2.793550&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:34Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=124.433551+%2B2.793550&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:35Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "2061024551888440064": {
+      "source_id": "2061024551888440064",
+      "designation": "BH-047",
+      "niche": "hunt_metal_poor_giant",
+      "ra": 305.64818411101976,
+      "dec": 38.12933636188969,
+      "dr4_extended": {},
+      "dr3_nss": {},
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:36Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "HD 194153",
+            "otype_txt": "s*b",
+            "sp_type": "B1Iab",
+            "ra": 305.64820843017,
+            "dec": 38.12936443159,
+            "nbref": 42,
+            "sep_arcsec": 0.12229396545359053
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=305.648184+%2B38.129336&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:37Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=305.648184+%2B38.129336&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:38Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=305.648184+%2B38.129336&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:39Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=305.648184+%2B38.129336&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:46Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=305.648184+%2B38.129336&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:47Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=305.648184+%2B38.129336&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:49Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "2572477297664367360": {
+      "source_id": "2572477297664367360",
+      "designation": "BH-048",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 25.663979481949315,
+      "dec": 9.514311766092481,
+      "dr4_extended": {},
+      "dr3_nss": {},
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:50Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "TYC  622-1301-1",
+            "otype_txt": "PM*",
+            "sp_type": null,
+            "ra": 25.66379120731,
+            "dec": 9.51451633281,
+            "nbref": 1,
+            "sep_arcsec": 0.9945650937306881
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=25.663979+%2B9.514312&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:50Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=25.663979+%2B9.514312&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:51Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=25.663979+%2B9.514312&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:53Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=25.663979+%2B9.514312&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:54Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=25.663979+%2B9.514312&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:56Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=25.663979+%2B9.514312&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:57Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "2167341760020320128": {
+      "source_id": "2167341760020320128",
+      "designation": "BH-049",
+      "niche": "hunt_metal_poor_giant",
+      "ra": 313.1213901375886,
+      "dec": 49.268790684737986,
+      "dr4_extended": {},
+      "dr3_nss": {},
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:36:59Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "TYC 3583-690-1",
+            "otype_txt": "*",
+            "sp_type": null,
+            "ra": 313.121390573,
+            "dec": 49.26880210313,
+            "nbref": 0,
+            "sep_arcsec": 0.04113584484594807
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=313.121390+%2B49.268791&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:36:59Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=313.121390+%2B49.268791&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:01Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=313.121390+%2B49.268791&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:02Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=313.121390+%2B49.268791&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:04Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=313.121390+%2B49.268791&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:05Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=313.121390+%2B49.268791&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:07Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    },
+    "5383315827036173696": {
+      "source_id": "5383315827036173696",
+      "designation": "BH-050",
+      "niche": "hunt_unmodeled_rv_astro",
+      "ra": 169.43588941713193,
+      "dec": -41.69558257871607,
+      "dr4_extended": {},
+      "dr3_nss": {
+        "dr3_nss_two_body": [
+          {
+            "source_id": "5383315827036173696",
+            "nss_solution_type": "AstroSpectroSB1",
+            "period": 142.19508158320727,
+            "eccentricity": 0.9276459821283631
+          }
+        ]
+      },
+      "simbad_cone": {
+        "status": "COMPLETE",
+        "timestamp_utc": "2026-12-12T23:37:09Z",
+        "row_count": 1,
+        "matches": [
+          {
+            "main_id": "CD-41  6462",
+            "otype_txt": "SB*",
+            "sp_type": "F5",
+            "ra": 169.43614767486,
+            "dec": -41.69554365961,
+            "nbref": 5,
+            "sep_arcsec": 0.7082089709466672
+          }
+        ]
+      },
+      "vizier": {
+        "sb9": {
+          "catalog": "B/sb9",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fsb9&-c=169.435889+-41.695583&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:09Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "wds": {
+          "catalog": "B/wds",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=B%2Fwds&-c=169.435889+-41.695583&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:10Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "tess_eb": {
+          "catalog": "J/ApJS/258/16",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FApJS%2F258%2F16&-c=169.435889+-41.695583&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:12Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "asassn_var": {
+          "catalog": "II/366",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=II%2F366&-c=169.435889+-41.695583&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:14Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "dr3_eb": {
+          "catalog": "I/358/veb",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F358%2Fveb&-c=169.435889+-41.695583&-c.rs=10.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:16Z",
+          "row_count": 0,
+          "rows": []
+        },
+        "gf21_wd": {
+          "catalog": "J/MNRAS/508/3877",
+          "url": "https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=J%2FMNRAS%2F508%2F3877&-c=169.435889+-41.695583&-c.rs=5.0&-out.max=20&-out.add=_r",
+          "status": "COMPLETE",
+          "timestamp_utc": "2026-12-12T23:37:18Z",
+          "row_count": 0,
+          "rows": []
+        }
+      }
+    }
+  },
+  "bh045_independent_rv_check": {
+    "source_id": "5383818303849948544",
+    "designation": "BH-045",
+    "method": "starnoodle.cli --rv-only",
+    "n_rv": 62,
+    "period_d": 39.794549,
+    "period_err_d": 0.005922,
+    "eccentricity": 0.040102,
+    "eccentricity_err": 0.010574,
+    "semi_amplitude_kms": 19.919538,
+    "semi_amplitude_err_kms": 0.209077,
+    "rv_rms_kms": 1.046056,
+    "rv_dbic_vs_const": 311.589418,
+    "alias_dbic": 282.641347,
+    "n_cycles": 48.763,
+    "max_phase_gap": 0.1138
+  }
+}

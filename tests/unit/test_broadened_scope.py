@@ -7,8 +7,10 @@ from unittest import mock
 
 import pandas as pd
 
+from starnoodle import cli
 from starnoodle.hunt import classify_companion, estimate_host_mass, is_mdwarf, is_white_dwarf
 from starnoodle.sources import gaia_tap
+from starnoodle.sources.http import GaiaServiceError
 
 
 class TestBroadenedDiscoveryScope(unittest.TestCase):
@@ -103,6 +105,91 @@ class TestBroadenedDiscoveryScope(unittest.TestCase):
                 self.assertIsInstance(df, pd.DataFrame)
                 self.assertEqual(len(df), 1, f"{key} returned empty DataFrame")
                 self.assertIn(expected_token, " ".join(captured_adql))
+                self.assertTrue(
+                    any("source_id BETWEEN" in q for q in captured_adql),
+                    f"{key} must use indexed source_id slices to avoid TAP full-table timeouts",
+                )
+                self.assertTrue(
+                    any("visibility_periods_used >=" in q for q in captured_adql),
+                    f"{key} must apply min_visibility_periods in ADQL",
+                )
+
+    def test_sliced_broadened_queries_exclude_and_preserve_teff(self):
+        rows = [
+            {
+                "source_id": 2001,
+                "ra": 120.0,
+                "dec": 10.0,
+                "parallax": 1.2,
+                "phot_g_mean_mag": 11.2,
+                "bp_rp": 1.1,
+                "ruwe": 2.4,
+                "astrometric_excess_noise": 0.4,
+                "ipd_gof_harmonic_amplitude": 0.02,
+                "teff_gspphot": 4850.0,
+                "mh_gspphot": -1.8,
+                "logg_gspphot": 2.1,
+            },
+            {
+                "source_id": 2002,
+                "ra": 121.0,
+                "dec": 11.0,
+                "parallax": 1.5,
+                "phot_g_mean_mag": 10.8,
+                "bp_rp": 1.2,
+                "ruwe": 2.8,
+                "astrometric_excess_noise": 0.5,
+                "ipd_gof_harmonic_amplitude": 0.01,
+                "teff_gspphot": 4600.0,
+                "mh_gspphot": -2.1,
+                "logg_gspphot": 1.9,
+            },
+        ]
+        calls = {"n": 0}
+
+        def fake_tap(adql: str, **_kwargs) -> pd.DataFrame:
+            if "FROM gaiadr4.ap_xp" in adql:
+                return pd.DataFrame(
+                    [{"source_id": 2001, "mass_flame": 0.88, "mass_gspphot": 0.85, "teff_gspphot": None}]
+                )
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise GaiaServiceError("transient slice timeout", transient=True)
+            return pd.DataFrame(rows)
+
+        with (
+            mock.patch("starnoodle.sources.gaia_tap.tap_query", side_effect=fake_tap),
+            mock.patch(
+                "starnoodle.sources.gaia_tap.verify_unmodeled_batch",
+                return_value={2001: {"in_nss_two_body": False, "unmodeled": True}},
+            ),
+        ):
+            df = gaia_tap.query_metal_poor_giant_candidates(
+                limit=5,
+                source_id_ranges=[(100, 200), (300, 400)],
+                exclude_source_ids=[2002],
+            )
+        self.assertEqual(df["source_id"].tolist(), [2001])
+        self.assertAlmostEqual(float(df["m1"].iloc[0]), 0.88, places=4)
+        self.assertAlmostEqual(float(df["teff_gspphot"].iloc[0]), 4850.0, places=1)
+
+    def test_verify_unmodeled_batch_chunks_large_lists_and_cli_accepts_broadened_niches(self):
+        captured: list[str] = []
+
+        def fake_tap(adql: str, **_kwargs) -> pd.DataFrame:
+            captured.append(adql)
+            return pd.DataFrame(columns=["source_id"])
+
+        with mock.patch("starnoodle.sources.gaia_tap.tap_query", side_effect=fake_tap):
+            out = gaia_tap.verify_unmodeled_batch(list(range(1, 251)))
+        self.assertEqual(len(out), 250)
+        # 250 IDs split into 2 chunks x 3 tables = 6 TAP queries.
+        self.assertEqual(len(captured), 6)
+
+        parser = cli.build_parser()
+        for niche in ("hunt_wd_companion", "hunt_mdwarf_planet", "hunt_metal_poor_giant", "hunt_unmodeled_rv_astro"):
+            ns = parser.parse_args(["--fetch-hunt", niche])
+            self.assertEqual(ns.fetch_hunt, niche)
 
     def test_estimate_host_mass_wd_mdwarf_halo_giant_and_fgk(self):
         # 1. White dwarf: G=14.5, plx=20.0 -> M_G=11.0, bp_rp=0.2; overrides biased mass_flame

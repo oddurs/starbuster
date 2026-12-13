@@ -646,7 +646,14 @@ def fetch_and_hunt(
         raise ValueError(f"unknown hunt niche {niche!r}; expected one of {valid}")
     query_fn = getattr(gaia, gaia.NICHE_REGISTRY[niche].__name__, gaia.NICHE_REGISTRY[niche])
     manifest_df = query_fn(limit=limit)
-    fetch_rv = niche in ("unmodeled", "dark", "halo_bh", "accel_upgrade")
+    fetch_rv = niche in (
+        "unmodeled",
+        "dark",
+        "halo_bh",
+        "accel_upgrade",
+        "hunt_metal_poor_giant",
+        "hunt_unmodeled_rv_astro",
+    )
 
     dest = Path(out_dir)
     dest.mkdir(parents=True, exist_ok=True)

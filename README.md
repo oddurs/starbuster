@@ -82,6 +82,8 @@ after checking the run.
 
 ## Discovery search records
 
+The [broadening discovery run](results/broadening-2026-12-12/README.md) fixes all four broadened Gaia DR4 TAP queries, harvests 66 fresh targets via ESA's DR4 CDN VOParquet repository, and adds 12 screened orbits (`BH-039`–`BH-050`, six DR3 NSS recoveries/upgrades and six new orbital leads) alongside honest null yields in the bright white-dwarf and nearby M-dwarf niches.
+
 The [RV alternatives run](results/rv-modes-2026-12-12/README.md) retains 222 fits across 22 sources, checks 90 paired simulations, and exposes ambiguous periods in the portal. The branch keeps primary decisions unchanged and reports incomplete searches.
 
 The [research-grade engine run](results/release-2026-12-12/README.md) compares fixed predictions with orbitize!, retains exact observation masks, tests 728 primary/residual simulations, and scores eclipse motion with chronological holdouts. The run records failures and limits alongside successful recoveries.
