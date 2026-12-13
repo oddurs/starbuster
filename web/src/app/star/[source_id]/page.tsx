@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
 import { getLiveDiscoveryById } from "@/lib/results";
 import { findDraftForSourceId } from "@/lib/documents";
+import { getPublicationBySlug } from "@/lib/publications";
+import { WORKBENCH_COPY } from "@/lib/copy";
 import type { Discovery, PosteriorInterval } from "@/lib/types";
 import {
   extractSb1Diagnostics,
@@ -17,19 +20,46 @@ import {
   formatSimbadBadge,
   getSimbadUrl,
 } from "@/lib/format";
-import { CorrelationHeatmap } from "@/components/CorrelationHeatmap";
+import {
+  Badge,
+  ButtonLink,
+  Callout,
+  MetricStrip,
+  SectionHeader,
+  formatStatusLabel,
+  formatTierLabel,
+  verificationTone,
+  type MetricStripItem,
+} from "@/components/ui";
+import { CorrelationHeatmap, OrbitFigureFrame } from "@/components/charts";
 import { StarCitationTools } from "@/components/StarCitationTools";
 import { VerificationScorecard } from "@/components/VerificationScorecard";
 import { EclipseMotionComparison } from "@/components/EclipseMotionComparison";
 import { RVModeComparison } from "@/components/RVModeComparison";
-import {
-  StatusPill,
-  formatStatusLabel,
-  formatTierLabel,
-  verificationTone,
-} from "@/components/StatusPill";
 
 export const dynamic = "force-dynamic";
+
+const BH047_SOURCE_ID = "2061024551888440064";
+
+export async function generateMetadata(context: {
+  params: Promise<{ source_id: string }>;
+}): Promise<Metadata> {
+  const { source_id } = await context.params;
+  const d = getLiveDiscoveryById(source_id);
+  if (!d) {
+    return {
+      title: `Source ${source_id}`,
+      description: WORKBENCH_COPY.star.emptyState,
+    };
+  }
+  const label = d.designation
+    ? `${d.designation} (Gaia DR4 ${d.source_id})`
+    : `Gaia DR4 ${d.source_id}`;
+  return {
+    title: label,
+    description: WORKBENCH_COPY.star.lead,
+  };
+}
 
 interface ResolvedInterval {
   median: number;
@@ -185,6 +215,7 @@ export default async function StarDetailPage(context: {
   }
 
   const draft = findDraftForSourceId(d.source_id);
+  const pubDraft = getPublicationBySlug(`draft-${d.source_id}`);
   const simbad = formatSimbadBadge(d);
   const simbadLink = getSimbadUrl(d);
   const nss = formatNssBadge(d);
@@ -230,183 +261,319 @@ export default async function StarDetailPage(context: {
 
   const latexRow = buildStarLatexRow(d);
 
+  const verStatus = d.verification?.overall_status ?? null;
+  const failedChecks = (d.verification?.checks ?? []).filter(
+    (c) => c.status === "FAIL" || c.status === "ERROR"
+  );
+  const isVerFail = verStatus === "FAIL" || verStatus === "ERROR";
+  const isLowEss = postEss !== null && postEss < 100;
+  const isBh047 =
+    d.source_id === BH047_SOURCE_ID || d.designation === "BH-047";
+
+  const keyMetrics: MetricStripItem[] = [
+    {
+      label: "Orbital period",
+      value: (
+        <AsymmetricValue
+          interval={pInt}
+          fallback={fmtValErr(d.period, d.period_error, 2, "d")}
+          digits={2}
+          unit="d"
+        />
+      ),
+      detail: `${fmtNum(d.n_cycles, 2)} cycles covered`,
+    },
+    {
+      label: "Eccentricity",
+      value: (
+        <AsymmetricValue
+          interval={eInt}
+          fallback={fmtValErr(d.eccentricity, d.eccentricity_error, 3)}
+          digits={3}
+        />
+      ),
+      detail: `Inclination ${fmtValErr(d.inclination, d.inclination_error, 1, "°")}`,
+    },
+    {
+      label: "Photocenter a₀",
+      value: (
+        <AsymmetricValue
+          interval={a0Int}
+          fallback={fmtValErr(
+            d.semi_major_axis,
+            d.semi_major_axis_error,
+            3,
+            "mas"
+          )}
+          digits={3}
+          unit="mas"
+        />
+      ),
+      detail: `RMS ${fmtNum(d.rms_mas, 3)} mas`,
+    },
+    {
+      label: "Companion mass M₂",
+      value: (
+        <AsymmetricValue
+          interval={m2Int}
+          fallback={
+            d.m2 !== null && d.m2 !== undefined
+              ? `${fmtMass(d.m2)}${d.m2_error ? ` ± ${fmtMass(d.m2_error)}` : ""} M☉`
+              : "—"
+          }
+          digits={3}
+          unit="M☉"
+        />
+      ),
+      detail: `f(M) = ${fmtMassFunction(d.mass_function)} M☉`,
+    },
+    {
+      label: "ΔBIC vs jerk null",
+      value: fmtNum(d.dbic_vs_jerk, 1),
+      detail: `TUWE ${fmtNum(d.tuwe_single, 1)} → ${fmtNum(d.tuwe_orbit, 2)}`,
+    },
+  ];
+
   return (
     <div className="space-y-8">
       {/* Breadcrumb & Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs text-zinc-500"
+          className="flex flex-wrap items-center gap-2 text-xs text-zinc-500"
         >
           <Link
-            href="/"
+            href="/catalog"
             className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-950"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
             <span>Catalog</span>
           </Link>
           <span className="text-zinc-300">/</span>
-          <span className="font-code text-zinc-700">
-            {d.designation ?? d.source_id}
-          </span>
+          {d.designation ? (
+            <span className="font-medium text-zinc-700 tnum">
+              {d.designation}
+            </span>
+          ) : (
+            <code className="font-code text-zinc-700">{d.source_id}</code>
+          )}
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
-          {draft ? (
-            <Link
-              href={draft.href}
-              className="inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+          {pubDraft ? (
+            <ButtonLink
+              href={`/publications/draft-${d.source_id}`}
+              variant="primary"
+              size="sm"
             >
-              Read research draft
-            </Link>
+              <FileText aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Read candidate draft</span>
+            </ButtonLink>
+          ) : draft ? (
+            <ButtonLink href={draft.href} variant="primary" size="sm">
+              <FileText aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Read research draft</span>
+            </ButtonLink>
+          ) : null}
+          {pubDraft && draft ? (
+            <ButtonLink href={draft.href} variant="secondary" size="sm">
+              <span>Raw dossier</span>
+            </ButtonLink>
           ) : null}
           <StarCitationTools sourceId={d.source_id} latexRow={latexRow} />
-          <a
+          <ButtonLink
             href={simbadLink.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+            external
+            variant="secondary"
+            size="sm"
           >
             <span>{simbadLink.label}</span>
-            <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
-          </a>
-          <a
-            href={plotApiUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
-          >
-            <span>Raw SVG</span>
-            <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
-          </a>
+            <ExternalLink
+              aria-hidden="true"
+              className="h-3.5 w-3.5 text-zinc-500"
+            />
+          </ButtonLink>
         </div>
       </div>
 
       {/* Star Header */}
-      <header className="border-b border-zinc-200 pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-          Gaia DR4{" "}
-          <code className="font-code font-semibold">{d.source_id}</code>
-        </h1>
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {d.designation ? (
-            <StatusPill tone="accent">{d.designation}</StatusPill>
-          ) : null}
-          <StatusPill tone="neutral">{formatTierLabel(d.tier)}</StatusPill>
-          {d.verification ? (
-            <StatusPill
-              tone={verificationTone(d.verification.overall_status)}
-            >
-              Verification:{" "}
-              {formatStatusLabel(d.verification.overall_status)}
-            </StatusPill>
-          ) : null}
-        </div>
-
-        {d.custom_name ? <p className="mt-2 text-sm text-zinc-700">{d.custom_name}</p> : null}
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
-          <span>{formatClassification(d.classification)}</span>
-          <span>{formatMode(d.mode)}</span>
-          <span className="font-code text-zinc-500">{d.niche}</span>
-          <span>DR4 NSS: {nss.label}</span>
-          <span>SIMBAD: {simbad.detail ?? simbad.label}</span>
-          {postEss !== null ? (
-            <span className="tnum">Posterior ESS {Math.round(postEss)}</span>
-          ) : null}
-        </div>
-      </header>
-
-      {/* Primary Orbital Key Metrics Strip */}
-      <dl className="grid grid-cols-2 gap-6 border-b border-zinc-200 pb-6 sm:grid-cols-3 lg:grid-cols-6 tnum">
-        <div>
-          <dt className="text-xs text-zinc-500">Period</dt>
-          <dd className="mt-1 text-base font-semibold text-zinc-950">
-            <AsymmetricValue
-              interval={pInt}
-              fallback={fmtValErr(d.period, d.period_error, 2, "d")}
-              digits={2}
-              unit="d"
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Eccentricity</dt>
-          <dd className="mt-1 text-base font-semibold text-zinc-950">
-            <AsymmetricValue
-              interval={eInt}
-              fallback={fmtValErr(d.eccentricity, d.eccentricity_error, 3)}
-              digits={3}
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Photocenter a0</dt>
-          <dd className="mt-1 text-base font-semibold text-zinc-950">
-            <AsymmetricValue
-              interval={a0Int}
-              fallback={fmtValErr(
-                d.semi_major_axis,
-                d.semi_major_axis_error,
-                3,
-                "mas"
+      <div className="space-y-3 border-b border-zinc-200 pb-6">
+        <SectionHeader
+          as="h1"
+          bordered={false}
+          title={
+            <>
+              Gaia DR4{" "}
+              <code className="font-code font-semibold">{d.source_id}</code>
+            </>
+          }
+          description={WORKBENCH_COPY.star.lead}
+          meta={
+            <>
+              {d.designation ? (
+                <Badge tone="accent">{d.designation}</Badge>
+              ) : null}
+              <Badge tone="neutral">{formatTierLabel(d.tier)}</Badge>
+              {d.verification ? (
+                <Badge tone={verificationTone(d.verification.overall_status)}>
+                  Verification:{" "}
+                  {formatStatusLabel(d.verification.overall_status)}
+                </Badge>
+              ) : (
+                <Badge tone="neutral">Verification: Pending</Badge>
               )}
-              digits={3}
-              unit="mas"
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Inclination</dt>
-          <dd className="mt-1 text-base font-semibold text-zinc-950">
-            <AsymmetricValue
-              interval={iInt}
-              fallback={fmtValErr(d.inclination, d.inclination_error, 1, "°")}
-              digits={1}
-              unit="°"
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Companion mass</dt>
-          <dd className="mt-1 text-base font-semibold text-zinc-950">
-            <AsymmetricValue
-              interval={m2Int}
-              fallback={
-                d.m2 !== null
-                  ? `${fmtMass(d.m2)}${d.m2_error ? ` ± ${fmtMass(d.m2_error)}` : ""} Msun`
-                  : "—"
-              }
-              digits={3}
-              unit="Msun"
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">ΔBIC vs jerk</dt>
-          <dd className="mt-1 text-base font-semibold text-zinc-950">
-            {fmtNum(d.dbic_vs_jerk, 1)}
-          </dd>
-          <dd className="mt-0.5 text-[11px] text-zinc-500">
-            TUWE {fmtNum(d.tuwe_single, 1)} → {fmtNum(d.tuwe_orbit, 2)}
-          </dd>
-        </div>
-      </dl>
+              <span>{formatClassification(d.classification)}</span>
+              <span>{formatMode(d.mode)}</span>
+              <code className="font-code text-zinc-600">{d.niche}</code>
+              <span>DR4 NSS: {nss.label}</span>
+              <span>SIMBAD: {simbad.detail ?? simbad.label}</span>
+              {postEss !== null ? (
+                <span>Posterior ESS {Math.round(postEss)}</span>
+              ) : null}
+            </>
+          }
+        />
 
-      {/* Diagnostic Orbit SVG (natively light-background) */}
-      <section aria-label="Diagnostic orbit plot" className="space-y-2">
-        <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-          Orbit and residual diagnostics
-        </h2>
-        <div className="overflow-x-auto rounded-md border border-zinc-200 bg-white p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={plotApiUrl}
-            alt={`Multi-panel diagnostic orbit plot for Gaia DR4 ${d.source_id}`}
-            className="h-auto w-full min-w-[680px]"
-          />
-        </div>
+        {d.custom_name ? (
+          <p className="mt-2 text-sm text-zinc-700">{d.custom_name}</p>
+        ) : null}
+      </div>
+
+      {/* Key Orbital Summary Strip */}
+      <MetricStrip items={keyMetrics} bordered="bottom" columns={5} />
+
+      {/* Explicit Scientific Caveat Callouts */}
+      <div className="space-y-3">
+        {isVerFail ? (
+          <Callout
+            tone="fail"
+            title="Ten-pillar verification failed — excluded from strict submission catalog"
+            actions={
+              <ButtonLink
+                href={`/verification#${d.source_id}`}
+                size="sm"
+                variant="secondary"
+              >
+                Inspect verification queue
+              </ButtonLink>
+            }
+          >
+            <p>
+              This orbit passed primary screening but failed{" "}
+              {failedChecks.length === 1
+                ? "1 verification check"
+                : `${failedChecks.length} verification checks`}
+              . Treat fitted orbital elements and companion mass estimates as
+              unreliable until the flagged discrepancy is resolved.
+            </p>
+            {failedChecks.length > 0 ? (
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-5">
+                {failedChecks.map((check) => (
+                  <li key={check.name}>
+                    <span className="font-medium">{check.label}</span>:{" "}
+                    {check.detail}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Callout>
+        ) : null}
+
+        {isBh047 ? (
+          <Callout
+            tone="warn"
+            title="Host-star spectral classification mismatch (B1Iab supergiant)"
+          >
+            SIMBAD classifies{" "}
+            <span className="font-medium">
+              {d.simbad_id?.trim() || "HD 194153"}
+            </span>{" "}
+            as spectral type{" "}
+            <span className="font-medium">
+              {d.simbad_sp_type ?? "B1Iab"}
+            </span>{" "}
+            (luminous OB supergiant), whereas Gaia GSP-Phot reports{" "}
+            <span className="tnum">
+              [M/H] = {fmtNum(hostMh, 2)}, Teff = {fmtNum(hostTeff, 0)} K
+            </span>{" "}
+            due to severe extinction-metallicity degeneracy. This target is not
+            a confirmed metal-poor halo star despite its{" "}
+            <code className="font-code text-xs">{d.niche}</code> selection
+            niche; primary mass M₁ and companion mass M₂ require spectroscopic
+            re-evaluation.
+          </Callout>
+        ) : null}
+
+        {isLowEss ? (
+          <Callout
+            tone="warn"
+            title={`Low posterior effective sample size (ESS = ${fmtNum(postEss, 1)})`}
+          >
+            Posterior effective sample size is below 100 (draft qualification
+            requires ESS ≥ 50 and flags values under 100). Asymmetric credible
+            intervals are conditional on the local orbital mode with fixed
+            jitter and may understate parameter covariance; inspect the
+            correlation heatmap and LOTO stability below before scheduling
+            follow-up.
+          </Callout>
+        ) : null}
+
+        {!isVerFail && !isBh047 && !isLowEss && WORKBENCH_COPY.star.caveat ? (
+          <Callout tone="neutral" title="Conditional uncertainty scope">
+            {WORKBENCH_COPY.star.caveat}
+          </Callout>
+        ) : null}
+
+        {pubDraft || draft ? (
+          <Callout
+            tone="info"
+            title="Verification-qualified research draft available (unsubmitted)"
+            actions={
+              <>
+                {pubDraft ? (
+                  <ButtonLink
+                    href={`/publications/draft-${d.source_id}`}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Open in publications
+                  </ButtonLink>
+                ) : null}
+                {draft ? (
+                  <ButtonLink href={draft.href} size="sm" variant="secondary">
+                    Open in report library
+                  </ButtonLink>
+                ) : null}
+              </>
+            }
+          >
+            This candidate passed chronological held-out validation and has a
+            local, unsubmitted research draft with a machine-checked claim
+            ledger and SHA-256 manifest. Independent follow-up remains required
+            before submission.
+          </Callout>
+        ) : null}
+      </div>
+
+      {/* Publication-Grade Orbit Figure Frame */}
+      <section aria-label="Diagnostic orbit plot">
+        <OrbitFigureFrame
+          sourceId={d.source_id}
+          plotUrl={plotApiUrl}
+          designation={d.designation ?? null}
+          mode={d.mode}
+          period={d.period}
+          eccentricity={d.eccentricity}
+          semiMajorAxis={d.semi_major_axis}
+          nTransits={d.n_transits}
+          nRv={d.n_rv}
+          rmsMas={d.rms_mas}
+          tuweSingle={d.tuwe_single}
+          tuweOrbit={d.tuwe_orbit}
+          figureNumber={1}
+        />
       </section>
 
       {/* Detailed Parameters (Two Clean Columns) */}
@@ -416,6 +583,22 @@ export default async function StarDetailPage(context: {
             Orbital solution and vetting
           </h2>
           <dl>
+            <ParamRow
+              label="Inclination (i)"
+              value={
+                <AsymmetricValue
+                  interval={iInt}
+                  fallback={fmtValErr(
+                    d.inclination,
+                    d.inclination_error,
+                    1,
+                    "°"
+                  )}
+                  digits={1}
+                  unit="°"
+                />
+              }
+            />
             <ParamRow
               label="Argument of periastron (ω)"
               value={
@@ -449,7 +632,7 @@ export default async function StarDetailPage(context: {
               }
             />
             <ParamRow
-              label="Periastron epoch (T_p, BJD−J2017.5)"
+              label="Periastron epoch (T_p, BJD − J2017.5)"
               value={
                 <AsymmetricValue
                   interval={t0Int}
@@ -466,10 +649,10 @@ export default async function StarDetailPage(context: {
             />
             <ParamRow
               label="Astrometric mass function f(M)"
-              value={`${fmtMassFunction(d.mass_function)} Msun`}
+              value={`${fmtMassFunction(d.mass_function)} M☉`}
             />
             <ParamRow
-              label="RV semi-amplitude K1 / systemic γ"
+              label="RV semi-amplitude K₁ / systemic γ"
               value={
                 typeof d.semi_amplitude_kms === "number"
                   ? `${fmtNum(d.semi_amplitude_kms, 2)} / ${fmtNum(d.gamma_kms, 2)} km/s`
@@ -488,10 +671,7 @@ export default async function StarDetailPage(context: {
               label="ΔBIC (single / accel / jerk)"
               value={`${fmtNum(d.dbic_vs_single, 1)} / ${fmtNum(d.dbic_vs_accel, 1)} / ${fmtNum(d.dbic_vs_jerk, 1)}`}
             />
-            <ParamRow
-              label={aliasLabel}
-              value={fmtAliasDbic(d.alias_dbic)}
-            />
+            <ParamRow label={aliasLabel} value={fmtAliasDbic(d.alias_dbic)} />
             <ParamRow
               label="LOTO max shift / phase coverage"
               value={`${fmtNum(d.loto_max_sigma, 2)}σ · ${fmtNum(d.n_cycles, 2)} cycles · max gap ${fmtNum(d.max_phase_gap, 2)}`}
@@ -520,18 +700,21 @@ export default async function StarDetailPage(context: {
               label="Gaia G / BP − RP / A_G"
               value={`${fmtNum(hostG, 2)} mag · ${fmtNum(hostBpRp, 2)}${hostAg !== null ? ` · A_G ${fmtNum(hostAg, 2)}` : ""}`}
             />
+            <ParamRow label="Gaia RUWE" value={fmtNum(hostRuwe, 2)} />
             <ParamRow
-              label="Gaia RUWE"
-              value={fmtNum(hostRuwe, 2)}
+              label="Primary mass M₁"
+              value={hostM1 !== null ? `${fmtNum(hostM1, 2)} M☉` : "—"}
             />
             <ParamRow
-              label="Primary mass M1"
-              value={hostM1 !== null ? `${fmtNum(hostM1, 2)} Msun` : "—"}
-            />
-            <ParamRow
-              label="Teff / log g / [M/H]"
+              label="Teff / log g / [M/H] (GSP-Phot)"
               value={`${hostTeff !== null ? `${fmtNum(hostTeff, 0)} K` : "—"} · ${fmtNum(hostLogg, 2)} · ${fmtNum(hostMh, 2)}`}
             />
+            {d.simbad_sp_type ? (
+              <ParamRow
+                label="SIMBAD spectral type"
+                value={d.simbad_sp_type}
+              />
+            ) : null}
             <ParamRow
               label="Gaia catalog RV"
               value={
@@ -542,13 +725,17 @@ export default async function StarDetailPage(context: {
             />
             {sb1.hasSb1 ? (
               <ParamRow
-                label="SB1 period / dilution ratio"
+                label="SB1 period / dilution ratio (a₀/a₁)"
                 value={`${fmtNum(sb1.sb1Period, 2)} d · ${fmtNum(sb1.dilutionRatio, 3)}`}
               />
             ) : null}
             <ParamRow
               label="Fitted timestamp"
-              value={d.fitted_at ? d.fitted_at.slice(0, 19).replace("T", " ") + " UTC" : "—"}
+              value={
+                d.fitted_at
+                  ? d.fitted_at.slice(0, 19).replace("T", " ") + " UTC"
+                  : "—"
+              }
             />
           </dl>
         </div>
@@ -570,29 +757,38 @@ export default async function StarDetailPage(context: {
           id="rv-alternatives"
           className="space-y-3 border-t border-zinc-200 pt-6"
         >
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-              Radial-velocity alternatives
-            </h2>
-            <Link
-              href={`/velocities#${d.source_id}`}
-              className="text-xs font-medium text-blue-700 hover:underline"
-            >
-              View in RV table
-            </Link>
-          </div>
+          <SectionHeader
+            as="h2"
+            title="Competing radial-velocity orbits"
+            description="Multi-mode RV fits on identical Gaia DR4 epoch velocities, ranked by full-likelihood BIC."
+            actions={
+              <Link
+                href={`/velocities#${d.source_id}`}
+                className="text-xs font-medium text-blue-700 hover:underline"
+              >
+                View in RV comparison table
+              </Link>
+            }
+          />
           <RVModeComparison result={d.rv_modes} />
         </section>
       ) : null}
 
       {/* Parameter Correlation Matrix */}
       {corrNames.length > 0 && corrMatrix.length > 0 ? (
-        <CorrelationHeatmap
-          paramNames={corrNames}
-          matrix={corrMatrix}
-          ess={postEss}
-          method={postMethod}
-        />
+        <section
+          aria-label="Parameter correlation matrix"
+          className="border-t border-zinc-200 pt-6"
+        >
+          <CorrelationHeatmap
+            paramNames={corrNames}
+            matrix={corrMatrix}
+            ess={postEss}
+            method={postMethod}
+            sourceId={d.source_id}
+            figureNumber={2}
+          />
+        </section>
       ) : null}
     </div>
   );

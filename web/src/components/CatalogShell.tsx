@@ -1,12 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import type { CatalogPayload } from "@/lib/types";
+import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  Button,
+  ButtonLink,
+  Callout,
+  MetricStrip,
+  SectionHeader,
+  Tabs,
+  type MetricStripItem,
+  type TabItem,
+} from "@/components/ui";
+import {
+  MassPeriodDiagram,
+  PeriodEccentricityPlot,
+  SkyMapPlot,
+} from "@/components/charts";
 import { ExportBar } from "./ExportBar";
 import { DiscoveryExplorer } from "./DiscoveryExplorer";
 import { NichePipelineSection } from "./NicheBreakdown";
+import { MetricGlossary } from "./MetricGlossary";
+
+type PopulationFigureKey = "period-ecc" | "mass-period" | "sky-map";
+
+const POPULATION_TABS: TabItem<PopulationFigureKey>[] = [
+  {
+    value: "period-ecc",
+    label: "Period vs eccentricity",
+    controlsId: "pop-panel-period-ecc",
+  },
+  {
+    value: "mass-period",
+    label: "Companion mass vs period",
+    controlsId: "pop-panel-mass-period",
+  },
+  {
+    value: "sky-map",
+    label: "All-sky distribution",
+    controlsId: "pop-panel-sky-map",
+  },
+];
 
 interface CatalogShellProps {
   initialCatalog: CatalogPayload;
@@ -16,6 +53,8 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
   const [catalog, setCatalog] = useState<CatalogPayload>(initialCatalog);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [activeFigure, setActiveFigure] =
+    useState<PopulationFigureKey>("period-ecc");
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -29,103 +68,162 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
       setCatalog(next);
     } catch (err) {
       setRefreshError(
-        err instanceof Error ? err.message : "Failed to refresh data"
+        err instanceof Error ? err.message : "Failed to refresh catalog data."
       );
     } finally {
       setRefreshing(false);
     }
   };
 
+  const verificationCounts = useMemo(() => {
+    let pass = 0;
+    let warn = 0;
+    let fail = 0;
+    let pending = 0;
+    for (const d of catalog.discoveries) {
+      const st = d.verification?.overall_status;
+      if (st === "PASS") pass += 1;
+      else if (st === "WARN") warn += 1;
+      else if (st === "FAIL" || st === "ERROR") fail += 1;
+      else pending += 1;
+    }
+    return { pass, warn, fail, pending };
+  }, [catalog.discoveries]);
+
+  const metrics: MetricStripItem[] = [
+    {
+      label: "Vetted orbits",
+      value: catalog.summary.passed,
+      detail: `${catalog.summary.tiers.GOLD} gold · ${catalog.summary.tiers.VERIFIED} verified · ${catalog.summary.tiers.PROVISIONAL} provisional`,
+    },
+    {
+      label: "Screened targets",
+      value: `${catalog.summary.screened} / ${catalog.summary.totalTargets}`,
+      detail: `${catalog.summary.totalNiches} niches · ${catalog.summary.queuedTotal} queued`,
+    },
+    {
+      label: "Ten-pillar verification",
+      value: `${verificationCounts.pass} pass`,
+      tone: verificationCounts.fail > 0 ? "default" : "pass",
+      detail: `${verificationCounts.warn} warn · ${verificationCounts.fail} fail${verificationCounts.pending > 0 ? ` · ${verificationCounts.pending} pending` : ""}`,
+    },
+    {
+      label: "Without SIMBAD binary flag",
+      value: catalog.summary.unpublishedInSimbad,
+      detail: "Cross-matched against SIMBAD and DR4 NSS",
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      {/* Page Header */}
-      <header className="space-y-3 border-b border-zinc-200 pb-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-              Orbital catalog
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-zinc-600">
-              Gaia DR4 astrometric, joint radial-velocity, and
-              hierarchical-triple candidates vetted with null-model ΔBIC,
-              transit unit weight error, leave-one-transit-out stability, and
-              ten-pillar evidence checks.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+      <SectionHeader
+        as="h1"
+        title={WORKBENCH_COPY.catalog.title}
+        description={WORKBENCH_COPY.catalog.lead}
+        meta={
+          <>
             {catalog.latestFittedAt ? (
-              <span className="text-zinc-500 tnum">
-                Latest fit {catalog.latestFittedAt.slice(0, 10)}
-              </span>
+              <span>Latest fit {catalog.latestFittedAt.slice(0, 10)}</span>
             ) : null}
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-60"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 text-zinc-500 ${refreshing ? "animate-spin" : ""}`}
-              />
-              <span>{refreshing ? "Refreshing" : "Refresh"}</span>
-            </button>
-            {refreshError ? (
-              <span className="text-red-700">Error: {refreshError}</span>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-1 text-xs text-zinc-600 tnum">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>
-              <strong className="font-semibold text-zinc-950">
-                {catalog.summary.passed}
-              </strong>{" "}
-              passed ({catalog.summary.tiers.GOLD} gold,{" "}
-              {catalog.summary.tiers.VERIFIED} verified,{" "}
-              {catalog.summary.tiers.PROVISIONAL} provisional)
-            </span>
-            <span>
-              <strong className="font-semibold text-zinc-950">
-                {catalog.summary.screened}
-              </strong>{" "}
-              of {catalog.summary.totalTargets} screened across{" "}
-              {catalog.summary.totalNiches} niches
-            </span>
-            <span>
-              <strong className="font-semibold text-zinc-950">
-                {catalog.summary.queuedTotal}
-              </strong>{" "}
-              queued
-            </span>
-            <span>
-              <strong className="font-semibold text-zinc-950">
-                {catalog.summary.unpublishedInSimbad}
-              </strong>{" "}
-              without SIMBAD binary flag
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/papers"
-              className="font-medium text-blue-700 hover:underline"
-            >
-              Papers and reports
+            <Link href="/research" className="editorial-link">
+              Research releases
             </Link>
-            <Link
-              href="/architecture"
-              className="font-medium text-blue-700 hover:underline"
-            >
+            <Link href="/publications" className="editorial-link">
+              Publications and drafts
+            </Link>
+            <Link href="/architecture" className="editorial-link">
               Engine architecture
             </Link>
+          </>
+        }
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleRefresh}
+              disabled={refreshing}
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 text-zinc-500 ${refreshing ? "animate-spin" : ""}`}
+              />
+              <span>{refreshing ? "Refreshing" : "Refresh catalog"}</span>
+            </Button>
+            <ButtonLink href="/submission" size="sm" variant="secondary">
+              Submission bundle
+            </ButtonLink>
+          </>
+        }
+      />
+
+      {refreshError ? (
+        <Callout tone="fail" title="Catalog refresh failed">
+          Could not reload <code className="font-code">/api/discoveries</code>:{" "}
+          {refreshError}. Showing the previously loaded snapshot.
+        </Callout>
+      ) : null}
+
+      <MetricStrip items={metrics} bordered="bottom" columns={4} />
+
+      {WORKBENCH_COPY.catalog.caveat ? (
+        <Callout tone="neutral" title="Screening tier vs ten-pillar verification">
+          {WORKBENCH_COPY.catalog.caveat}
+        </Callout>
+      ) : null}
+
+      {/* Interactive Population Figures */}
+      <section aria-label="Population figures" className="space-y-4">
+        <SectionHeader
+          as="h2"
+          title="Population figures"
+          description="Live Gaia DR4 orbit population plotted from the current catalog. Select any candidate marker to open its source dossier."
+          actions={
+            <Tabs
+              items={POPULATION_TABS}
+              value={activeFigure}
+              onChange={setActiveFigure}
+              variant="segmented"
+              ariaLabel="Population figure selector"
+            />
+          }
+        />
+
+        {activeFigure === "period-ecc" ? (
+          <div id="pop-panel-period-ecc" role="tabpanel">
+            <PeriodEccentricityPlot
+              discoveries={catalog.discoveries}
+              rejected={catalog.rejected}
+              figureNumber={1}
+            />
           </div>
-        </div>
-      </header>
+        ) : null}
+
+        {activeFigure === "mass-period" ? (
+          <div id="pop-panel-mass-period" role="tabpanel">
+            <MassPeriodDiagram
+              discoveries={catalog.discoveries}
+              figureNumber={2}
+            />
+          </div>
+        ) : null}
+
+        {activeFigure === "sky-map" ? (
+          <div id="pop-panel-sky-map" role="tabpanel">
+            <SkyMapPlot
+              discoveries={catalog.discoveries}
+              rejected={catalog.rejected}
+              figureNumber={3}
+            />
+          </div>
+        ) : null}
+      </section>
 
       <DiscoveryExplorer discoveries={catalog.discoveries} />
 
       <ExportBar />
+
+      <MetricGlossary collapsible defaultOpen={false} id="metric-glossary" />
 
       <div id="niches">
         <NichePipelineSection

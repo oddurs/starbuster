@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { fmtNum } from "@/lib/format";
 import { listResearchDocuments } from "@/lib/documents";
+import { loadPublicationsCatalog } from "@/lib/publications";
+import { WORKBENCH_COPY } from "@/lib/copy";
 import {
   readVerification,
   type Decision,
@@ -8,97 +11,151 @@ import {
   type WriterJob,
 } from "@/lib/verification";
 import {
-  StatusPill,
+  Badge,
+  Callout,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableCodeCell,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableNumericCell,
+  DataTableRow,
+  EmptyState,
+  MetricStrip,
+  SectionHeader,
   formatStatusLabel,
   verificationTone,
-} from "@/components/StatusPill";
+  type MetricStripItem,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: WORKBENCH_COPY.verification.title,
+  description: WORKBENCH_COPY.verification.lead,
+};
+
+function formatJobStatus(status: string): string {
+  switch (status.toLowerCase()) {
+    case "written":
+      return "Written";
+    case "superseded":
+      return "Superseded";
+    case "error":
+      return "Error";
+    case "pending":
+      return "Pending";
+    case "queued":
+      return "Queued";
+    default: {
+      const cleaned = status.replaceAll("_", " ").trim();
+      return cleaned
+        ? `${cleaned[0].toUpperCase()}${cleaned.slice(1).toLowerCase()}`
+        : status;
+    }
+  }
+}
 
 function JobList({
   jobs,
   draftHrefByHash,
+  pubHrefByHash,
 }: {
   jobs: WriterJob[];
   draftHrefByHash: Map<string, string>;
+  pubHrefByHash: Map<string, string>;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-zinc-200">
-      <table className="w-full min-w-[640px] border-collapse text-left text-xs tnum">
-        <thead>
-          <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-            <th className="px-3.5 py-2.5 font-medium">Source ID</th>
-            <th className="px-3.5 py-2.5 font-medium">Status</th>
-            <th className="px-3.5 py-2.5 text-right font-medium">Attempts</th>
-            <th className="px-3.5 py-2.5 font-medium">Updated</th>
-            <th className="px-3.5 py-2.5 font-medium">Dossier SHA-256</th>
-            <th className="px-3.5 py-2.5 text-right font-medium">Draft</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-200 bg-white">
-          {jobs.map((job) => {
-            const draftHref = draftHrefByHash.get(job.dossier_sha256);
-            return (
-              <tr key={job.dossier_sha256} className="hover:bg-zinc-50/70">
-                <td className="px-3.5 py-2.5">
-                  <code className="font-code text-zinc-900">
-                    {job.source_id}
-                  </code>
-                  {job.last_error ? (
-                    <div className="mt-0.5 text-[11px] text-red-700">
-                      {job.last_error}
-                    </div>
+    <DataTable
+      caption="Verification-qualified research draft writer jobs"
+      minWidthClassName="min-w-[660px]"
+      className="text-xs tnum"
+    >
+      <DataTableHead>
+        <tr>
+          <DataTableHeaderCell>Gaia DR4 source ID</DataTableHeaderCell>
+          <DataTableHeaderCell>Job status</DataTableHeaderCell>
+          <DataTableHeaderCell numeric>Attempts</DataTableHeaderCell>
+          <DataTableHeaderCell>Updated</DataTableHeaderCell>
+          <DataTableHeaderCell>Dossier SHA-256</DataTableHeaderCell>
+          <DataTableHeaderCell align="right">Draft</DataTableHeaderCell>
+        </tr>
+      </DataTableHead>
+      <DataTableBody>
+        {jobs.map((job) => {
+          const draftHref = draftHrefByHash.get(job.dossier_sha256);
+          const pubHref = pubHrefByHash.get(job.dossier_sha256);
+          return (
+            <DataTableRow key={job.dossier_sha256} interactive>
+              <DataTableCell>
+                <code className="font-code text-xs text-zinc-900">
+                  {job.source_id}
+                </code>
+                {job.last_error ? (
+                  <div className="mt-0.5 text-[11px] text-red-800">
+                    {job.last_error}
+                  </div>
+                ) : null}
+              </DataTableCell>
+              <DataTableCell nowrap>
+                <Badge
+                  tone={
+                    job.status === "written"
+                      ? "pass"
+                      : job.status === "error"
+                        ? "fail"
+                        : "neutral"
+                  }
+                >
+                  {formatJobStatus(job.status)}
+                </Badge>
+              </DataTableCell>
+              <DataTableNumericCell muted>{job.attempts}</DataTableNumericCell>
+              <DataTableCell muted nowrap>
+                {job.updated_at}
+              </DataTableCell>
+              <DataTableCodeCell muted>
+                {job.dossier_sha256.slice(0, 16)}…
+              </DataTableCodeCell>
+              <DataTableCell align="right" nowrap>
+                <div className="flex items-center justify-end gap-3">
+                  {pubHref ? (
+                    <Link
+                      href={pubHref}
+                      className="font-medium text-blue-700 hover:underline"
+                    >
+                      Publication
+                    </Link>
                   ) : null}
-                </td>
-                <td className="px-3.5 py-2.5">
-                  <StatusPill
-                    tone={
-                      job.status === "written"
-                        ? "pass"
-                        : job.status === "error"
-                          ? "fail"
-                          : "neutral"
-                    }
-                  >
-                    {job.status}
-                  </StatusPill>
-                </td>
-                <td className="px-3.5 py-2.5 text-right text-zinc-700">
-                  {job.attempts}
-                </td>
-                <td className="px-3.5 py-2.5 whitespace-nowrap text-zinc-600">
-                  {job.updated_at}
-                </td>
-                <td className="font-code px-3.5 py-2.5 text-[11px] text-zinc-500">
-                  {job.dossier_sha256.slice(0, 16)}…
-                </td>
-                <td className="px-3.5 py-2.5 text-right">
                   {draftHref ? (
                     <Link
                       href={draftHref}
                       className="font-medium text-blue-700 hover:underline"
                     >
-                      Read draft
+                      {pubHref ? "Library" : "Read draft"}
                     </Link>
-                  ) : (
+                  ) : !pubHref ? (
                     <span className="text-zinc-400">—</span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                  ) : null}
+                </div>
+              </DataTableCell>
+            </DataTableRow>
+          );
+        })}
+      </DataTableBody>
+    </DataTable>
   );
 }
 
 function SourceRow({
   row,
   draftHref,
+  pubHref,
 }: {
   row: Decision;
   draftHref?: string;
+  pubHref?: string;
 }) {
   const { qualification: q, validation: v } = row;
   const p = v.pooled;
@@ -117,7 +174,7 @@ function SourceRow({
             {row.source_id}
           </code>
           <span>
-            <StatusPill
+            <Badge
               tone={
                 !row.current
                   ? "warn"
@@ -127,12 +184,12 @@ function SourceRow({
               }
             >
               {draftState}
-            </StatusPill>
+            </Badge>
           </span>
           <span>
-            <StatusPill tone={verificationTone(v.status)}>
+            <Badge tone={verificationTone(v.status)}>
               {formatStatusLabel(v.status)}
-            </StatusPill>
+            </Badge>
           </span>
           <span className="text-zinc-600">
             {failed.length} {failed.length === 1 ? "blocker" : "blockers"}
@@ -140,7 +197,7 @@ function SourceRow({
         </span>
       </summary>
 
-      <div className="max-w-3xl space-y-3 border-t border-zinc-100 bg-zinc-50/50 px-4 py-4 text-xs leading-5 text-zinc-700">
+      <div className="max-w-3xl space-y-3 border-t border-zinc-200 bg-zinc-50/50 px-4 py-4 text-xs leading-5 text-zinc-700">
         {!row.current ? (
           <p className="font-medium text-amber-900">
             {row.invalidation_reason ?? "Evidence changed."} Re-evaluation
@@ -151,7 +208,7 @@ function SourceRow({
 
         <p className="tnum">
           Primary screen {row.primary_passed ? "passed" : "did not pass"}. Input
-          checks: {row.provenance.status.toLowerCase()}.
+          provenance checks: {row.provenance.status.toLowerCase()}.
         </p>
 
         {p ? (
@@ -159,11 +216,11 @@ function SourceRow({
             Across {v.n_completed} chronological blocks and {v.n_transits}{" "}
             transits, held-out RMS was {fmtNum(p.orbit_rms_mas, 4)} mas for the
             orbit vs {fmtNum(p.null_rms_mas, 4)} mas for acceleration alone.
-            Total log-score gain: {fmtNum(p.delta_log_score)} (smallest block:{" "}
+            Total log-score gain: {fmtNum(p.delta_log_score)} (worst block:{" "}
             {fmtNum(p.worst_block_delta_log_score)}).
           </p>
         ) : (
-          <p>Time-block test: {v.reason.replaceAll("_", " ")}.</p>
+          <p>Time-block holdout test: {v.reason.replaceAll("_", " ")}.</p>
         )}
 
         {failed.length > 0 ? (
@@ -193,7 +250,15 @@ function SourceRow({
               className="font-medium text-blue-700 hover:underline"
               href={`/star/${row.source_id}`}
             >
-              View primary fit
+              Open star dossier
+            </Link>
+          ) : null}
+          {pubHref ? (
+            <Link
+              className="font-medium text-blue-700 hover:underline"
+              href={pubHref}
+            >
+              Open draft in publications
             </Link>
           ) : null}
           {draftHref ? (
@@ -201,7 +266,7 @@ function SourceRow({
               className="font-medium text-blue-700 hover:underline"
               href={draftHref}
             >
-              Read generated research draft
+              Read raw draft dossier
             </Link>
           ) : null}
         </div>
@@ -213,9 +278,11 @@ function SourceRow({
 function Snapshot({
   report,
   draftHrefByHash,
+  pubHrefByHash,
 }: {
   report: Report;
   draftHrefByHash: Map<string, string>;
+  pubHrefByHash: Map<string, string>;
 }) {
   const active = report.rows.filter((row) => row.current);
   const stale = report.rows.filter((row) => !row.current);
@@ -239,51 +306,43 @@ function Snapshot({
     (a, b) => a.qualification.reasons.length - b.qualification.reasons.length
   );
 
+  const metrics: MetricStripItem[] = [
+    {
+      label: "Current decisions",
+      value: active.length,
+      detail: `${passed.length} primary passes · ${stale.length} stale`,
+    },
+    {
+      label: "Draft-qualified (READY)",
+      value: ready.length,
+      tone: ready.length > 0 ? "pass" : "default",
+      detail: `${active.length - ready.length} blocked`,
+    },
+    {
+      label: "Chronological holdout",
+      value: `${predictions.length}/${passed.length}`,
+      detail: "3-fold time-block passes",
+    },
+    {
+      label: "Policy and author",
+      value: report.policy_version,
+      detail: `${report.author.name}, ${report.author.affiliation}`,
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      {/* Compact Summary Strip */}
-      <dl className="grid grid-cols-2 gap-6 border-b border-zinc-200 pb-6 sm:grid-cols-4 tnum">
-        <div>
-          <dt className="text-xs text-zinc-500">Current decisions</dt>
-          <dd className="mt-1 text-xl font-semibold text-zinc-950">
-            {active.length}
-          </dd>
-          <dd className="mt-0.5 text-xs text-zinc-500">
-            {passed.length} primary passes · {stale.length} stale
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Draft-qualified</dt>
-          <dd className="mt-1 text-xl font-semibold text-emerald-700">
-            {ready.length}
-          </dd>
-          <dd className="mt-0.5 text-xs text-zinc-500">
-            {active.length - ready.length} blocked
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Time-block passes</dt>
-          <dd className="mt-1 text-xl font-semibold text-zinc-950">
-            {predictions.length}/{passed.length}
-          </dd>
-          <dd className="mt-0.5 text-xs text-zinc-500">
-            Chronological holdout
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-zinc-500">Policy and author</dt>
-          <dd className="mt-1 text-sm font-medium text-zinc-950">
-            {report.policy_version}
-          </dd>
-          <dd className="mt-0.5 text-xs text-zinc-500">
-            {report.author.name}, {report.author.affiliation}
-          </dd>
-        </div>
-      </dl>
+      <MetricStrip items={metrics} bordered="bottom" columns={4} />
+
+      {WORKBENCH_COPY.verification.caveat ? (
+        <Callout tone="neutral" title="Scope of a READY verdict">
+          {WORKBENCH_COPY.verification.caveat}
+        </Callout>
+      ) : null}
 
       {stale.length > 0 ? (
-        <details className="rounded-md border border-amber-200 bg-amber-50/50">
-          <summary className="cursor-pointer px-4 py-3 text-xs font-medium text-amber-900">
+        <details className="overflow-hidden rounded-md border border-amber-200 bg-amber-50/60">
+          <summary className="cursor-pointer px-4 py-3 text-xs font-medium text-amber-950">
             Evidence changed — re-evaluation required ({stale.length})
           </summary>
           <div className="divide-y divide-zinc-200 border-t border-amber-200 bg-white">
@@ -292,6 +351,7 @@ function Snapshot({
                 row={row}
                 key={row.source_id}
                 draftHref={draftHrefByHash.get(row.dossier_sha256 ?? "")}
+                pubHref={pubHrefByHash.get(row.dossier_sha256 ?? "")}
               />
             ))}
           </div>
@@ -300,34 +360,34 @@ function Snapshot({
 
       {/* Draft Queue */}
       <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-            Research draft queue
-          </h2>
-          <p className="mt-0.5 text-xs text-zinc-500 tnum">
-            Snapshot {report.generated_at}. Qualification does not confirm a
-            discovery or submit a paper.
-          </p>
-        </div>
+        <SectionHeader
+          as="h2"
+          title="Research draft queue"
+          description={`Snapshot ${report.generated_at}. Qualification binds evidence digests and allows writing a local, unsubmitted draft.`}
+        />
         {currentJobs.length > 0 ? (
           <JobList
             jobs={currentJobs}
             draftHrefByHash={draftHrefByHash}
+            pubHrefByHash={pubHrefByHash}
           />
         ) : (
-          <p className="text-xs text-zinc-500">
-            No current draft jobs in this snapshot.
-          </p>
+          <EmptyState
+            compact
+            title="No active draft jobs in this snapshot"
+            description="Targets enter the draft queue only after clearing all ten pillars and chronological holdout validation."
+          />
         )}
         {historyJobs.length > 0 ? (
           <details className="pt-1">
             <summary className="cursor-pointer text-xs font-medium text-zinc-600 hover:text-zinc-950">
-              Earlier or unmatched jobs ({historyJobs.length})
+              Earlier or superseded jobs ({historyJobs.length})
             </summary>
             <div className="mt-2">
               <JobList
                 jobs={historyJobs}
                 draftHrefByHash={draftHrefByHash}
+                pubHrefByHash={pubHrefByHash}
               />
             </div>
           </details>
@@ -337,19 +397,13 @@ function Snapshot({
       {/* Primary Passes */}
       {passed.length > 0 ? (
         <section className="space-y-3">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-              Primary passes ({passed.length})
-            </h2>
-            <p className="mt-0.5 max-w-3xl text-xs leading-5 text-zinc-500">
-              The time-block test predicts held-out astrometry. A pass requires
-              lower pooled RMS error than acceleration alone and positive
-              log-score gain in every block. Open a row to inspect scores and
-              draft blockers.
-            </p>
-          </div>
+          <SectionHeader
+            as="h2"
+            title={`Primary passes (${passed.length})`}
+            description="The chronological time-block test predicts held-out astrometry. Passing requires lower pooled RMS error than acceleration alone and positive log-score gain in every block. Open a row to inspect scores and draft blockers."
+          />
 
-          <div className="rounded-md border border-zinc-200 bg-white">
+          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white">
             <div className="hidden grid-cols-[2fr_1fr_1fr_1fr] gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium text-zinc-600 sm:grid">
               <span>Gaia DR4 source</span>
               <span>Draft status</span>
@@ -362,6 +416,7 @@ function Snapshot({
                   row={row}
                   key={row.source_id}
                   draftHref={draftHrefByHash.get(row.dossier_sha256 ?? "")}
+                  pubHref={pubHrefByHash.get(row.dossier_sha256 ?? "")}
                 />
               ))}
             </div>
@@ -370,7 +425,7 @@ function Snapshot({
       ) : null}
 
       {rejected.length > 0 ? (
-        <details className="rounded-md border border-zinc-200 bg-white">
+        <details className="overflow-hidden rounded-md border border-zinc-200 bg-white">
           <summary className="cursor-pointer px-4 py-3 text-xs font-medium text-zinc-600 hover:text-zinc-950">
             Outside primary selection ({rejected.length})
           </summary>
@@ -380,6 +435,7 @@ function Snapshot({
                 row={row}
                 key={row.source_id}
                 draftHref={draftHrefByHash.get(row.dossier_sha256 ?? "")}
+                pubHref={pubHrefByHash.get(row.dossier_sha256 ?? "")}
               />
             ))}
           </div>
@@ -392,6 +448,8 @@ function Snapshot({
 export default function VerificationPage() {
   const report = readVerification();
   const docs = listResearchDocuments();
+  const publications = loadPublicationsCatalog();
+
   const draftHrefByHash = new Map<string, string>();
   for (const doc of docs) {
     if (doc.currentDraft && doc.dossierHash) {
@@ -399,32 +457,52 @@ export default function VerificationPage() {
     }
   }
 
+  const pubHrefByHash = new Map<string, string>();
+  for (const draft of publications.candidateDrafts) {
+    pubHrefByHash.set(draft.dossierSha256, draft.href);
+  }
+
   return (
     <div className="space-y-8">
-      <header className="border-b border-zinc-200 pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-          Verification and research drafts
-        </h1>
-        <p className="mt-1.5 max-w-3xl text-sm leading-6 text-zinc-600">
-          Evidence provenance binding, chronological held-out astrometry tests,
-          and qualification gating for immutable research drafts.
-        </p>
-      </header>
+      <SectionHeader
+        as="h1"
+        title={WORKBENCH_COPY.verification.title}
+        description={WORKBENCH_COPY.verification.lead}
+        meta={
+          <>
+            <Link href="/catalog" className="editorial-link">
+              Candidate catalog
+            </Link>
+            <Link href="/publications" className="editorial-link">
+              Publications and drafts
+            </Link>
+            <Link href="/research" className="editorial-link">
+              Research releases
+            </Link>
+          </>
+        }
+      />
 
       {report === "missing" ? (
-        <p className="rounded-md border border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-600">
-          No verification snapshot is available. Draft readiness is unknown.
-        </p>
+        <EmptyState
+          tone="unavailable"
+          title="Verification snapshot unavailable"
+          description={WORKBENCH_COPY.verification.emptyState}
+          codeDetail="results/verification-pipeline.json"
+        />
       ) : report === "invalid" ? (
-        <p
-          role="alert"
-          className="rounded-md border border-red-200 bg-red-50 p-6 text-sm text-red-800"
-        >
-          The verification snapshot is unreadable or inconsistent. Check the
-          report before using its decisions.
-        </p>
+        <EmptyState
+          tone="error"
+          title="Verification snapshot unreadable or inconsistent"
+          description="The verification snapshot failed schema validation. Inspect the raw JSON output before acting on qualification decisions."
+          codeDetail="results/verification-pipeline.json"
+        />
       ) : (
-        <Snapshot report={report} draftHrefByHash={draftHrefByHash} />
+        <Snapshot
+          report={report}
+          draftHrefByHash={draftHrefByHash}
+          pubHrefByHash={pubHrefByHash}
+        />
       )}
     </div>
   );

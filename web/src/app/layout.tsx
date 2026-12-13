@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import { AppShell, type NavTelemetry } from "@/components/AppShell";
 import { loadLiveCatalog } from "@/lib/results";
 import { listResearchDocuments } from "@/lib/documents";
+import { listResearchPosts } from "@/lib/research";
+import { loadPublicationsCatalog } from "@/lib/publications";
 import "./globals.css";
 
 const inter = Inter({
@@ -13,9 +15,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Stjarna — Gaia DR4 Orbital Discovery Workbench",
+  title: {
+    default: "Stjarna — Gaia DR4 orbital discovery platform",
+    template: "%s — Stjarna",
+  },
   description:
-    "Gaia DR4 astrometric, radial-velocity, and eclipse-motion orbit discovery catalog, research dossiers, verification drafts, and engine architecture.",
+    "Gaia DR4 astrometric, radial-velocity, and eclipse-motion orbit discovery catalog, research releases, publications, and verification workbench.",
 };
 
 function readNavTelemetry(): NavTelemetry {
@@ -25,6 +30,8 @@ function readNavTelemetry(): NavTelemetry {
   let latestFittedAt: string | null = null;
   let documentCount: number | null = null;
   let draftCount: number | null = null;
+  let researchCount: number | null = null;
+  let publicationCount: number | null = null;
 
   try {
     const catalog = loadLiveCatalog();
@@ -44,12 +51,28 @@ function readNavTelemetry(): NavTelemetry {
     // Fallback cleanly if docs directory is absent in a standalone bundle.
   }
 
+  try {
+    researchCount = listResearchPosts().length;
+  } catch {
+    // Fallback cleanly if research sources are absent in a standalone bundle.
+  }
+
+  try {
+    const publications = loadPublicationsCatalog();
+    publicationCount = publications.counts.total;
+    draftCount = publications.counts.candidateDrafts;
+  } catch {
+    // Fallback cleanly if publication artifacts are absent.
+  }
+
   return {
     passed,
     screened,
     totalTargets,
     documentCount,
     draftCount,
+    researchCount,
+    publicationCount,
     latestFittedAt,
   };
 }

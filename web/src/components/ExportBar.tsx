@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check, Copy, Download, FileCode2 } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui";
 
 type CopyKey = "bibtex" | "latex" | null;
 
@@ -40,75 +42,89 @@ export function ExportBar() {
       aria-label="Catalog exports and citations"
       className="flex flex-col gap-3 border-y border-zinc-200 py-4 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div>
+      <div className="min-w-0">
         <h2 className="text-sm font-semibold text-zinc-950">
-          Exports and citations
+          Catalog exports and citations
         </h2>
-        <p className="text-xs text-zinc-500">
-          Machine-readable tables and BibTeX generated from the current catalog.
+        <p className="mt-0.5 text-xs leading-5 text-zinc-600">
+          Download full vetted catalog tables (ECSV, IVOA VOTable, provenance
+          JSON) or copy AASTeX and BibTeX. For the strict complete-coverage
+          publication subset, open the{" "}
+          <Link href="/submission" className="editorial-link">
+            submission bundle
+          </Link>
+          .
           {errorMsg ? (
-            <span className="ml-2 text-red-700">Error: {errorMsg}</span>
+            <span role="alert" className="ml-2 font-medium text-red-800">
+              Export failed: {errorMsg}
+            </span>
           ) : null}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => copyExport("bibtex")}
           disabled={busy === "bibtex"}
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-60"
         >
           {copied === "bibtex" ? (
-            <Check className="h-3.5 w-3.5 text-emerald-700" />
+            <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-700" />
           ) : (
-            <Copy className="h-3.5 w-3.5 text-zinc-400" />
+            <Copy aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" />
           )}
           <span>{copied === "bibtex" ? "BibTeX copied" : "Copy BibTeX"}</span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => copyExport("latex")}
           disabled={busy === "latex"}
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-60"
         >
           {copied === "latex" ? (
-            <Check className="h-3.5 w-3.5 text-emerald-700" />
+            <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-700" />
           ) : (
-            <FileCode2 className="h-3.5 w-3.5 text-zinc-400" />
+            <FileCode2
+              aria-hidden="true"
+              className="h-3.5 w-3.5 text-zinc-500"
+            />
           )}
           <span>
             {copied === "latex" ? "AASTeX copied" : "Copy AASTeX table"}
           </span>
-        </button>
+        </Button>
 
-        <a
+        <ButtonLink
           href="/api/export/ecsv"
           download="starnoodle_discoveries.ecsv"
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+          size="sm"
+          variant="secondary"
         >
-          <Download className="h-3.5 w-3.5 text-zinc-400" />
+          <Download aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" />
           <span>ECSV</span>
-        </a>
+        </ButtonLink>
 
-        <a
+        <ButtonLink
           href="/api/export/votable"
           download="starnoodle_discoveries.vot"
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+          size="sm"
+          variant="secondary"
         >
-          <Download className="h-3.5 w-3.5 text-zinc-400" />
+          <Download aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" />
           <span>VOTable</span>
-        </a>
+        </ButtonLink>
 
-        <a
+        <ButtonLink
           href="/api/export/provenance"
           download="starnoodle_provenance.json"
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+          size="sm"
+          variant="secondary"
         >
-          <Download className="h-3.5 w-3.5 text-zinc-400" />
+          <Download aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" />
           <span>Provenance JSON</span>
-        </a>
+        </ButtonLink>
       </div>
     </section>
   );

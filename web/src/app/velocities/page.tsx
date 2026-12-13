@@ -1,9 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { RVModeComparison } from "@/components/RVModeComparison";
 import { fmtNum } from "@/lib/format";
 import { loadLiveCatalog } from "@/lib/results";
+import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  Badge,
+  Callout,
+  EmptyState,
+  MetricStrip,
+  SectionHeader,
+  type MetricStripItem,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: WORKBENCH_COPY.velocities.title,
+  description: WORKBENCH_COPY.velocities.lead,
+};
 
 export default function VelocityPage() {
   const { discoveries, rejected, summary } = loadLiveCatalog();
@@ -24,43 +39,82 @@ export default function VelocityPage() {
     (a, b) => (a.gap ?? Number.MAX_VALUE) - (b.gap ?? Number.MAX_VALUE)
   );
   const errors = rows.filter(({ result }) => result.status === "error").length;
+  const ranked = rows.length - errors;
   const excluded = catalog.filter(
     (row) => row.rv_modes?.status === "excluded"
   ).length;
   const missing = catalog.length - rows.length - excluded;
 
+  const metrics: MetricStripItem[] = [
+    {
+      label: "Screened sources",
+      value: catalog.length,
+      detail:
+        summary.queuedTotal > 0
+          ? `${summary.queuedTotal} queued outside this list`
+          : "All catalog targets screened",
+    },
+    {
+      label: "RV period rankings",
+      value: ranked,
+      detail: "Sorted by smallest top-two ΔBIC gap",
+    },
+    {
+      label: "Excluded from RV search",
+      value: excluded,
+      detail: "Insufficient or absent epoch RVs",
+    },
+    {
+      label: "Search errors / unrecorded",
+      value: errors + missing,
+      tone: errors > 0 ? "warn" : "default",
+      detail: `${errors} errors · ${missing} unrecorded`,
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      <header className="border-b border-zinc-200 pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-          Radial-velocity alternatives
-        </h1>
-        <p className="mt-1.5 max-w-3xl text-sm leading-6 text-zinc-600 tnum">
-          The catalog contains {catalog.length} screened sources. The velocity
-          search ranked fits for {rows.length - errors}, excluded {excluded},
-          and failed for {errors}.
-          {missing > 0 ? <> No outcome was recorded for {missing}.</> : null}
-          {summary.queuedTotal > 0 ? (
-            <> The {summary.queuedTotal} queued targets are outside this list.</>
-          ) : null}
-        </p>
-      </header>
+      <SectionHeader
+        as="h1"
+        title={WORKBENCH_COPY.velocities.title}
+        description={WORKBENCH_COPY.velocities.lead}
+        meta={
+          <>
+            <Link href="/catalog" className="editorial-link">
+              Candidate catalog
+            </Link>
+            <Link href="/research" className="editorial-link">
+              Research releases
+            </Link>
+            <Link href="/publications" className="editorial-link">
+              Publications
+            </Link>
+          </>
+        }
+      />
+
+      <MetricStrip items={metrics} bordered="bottom" columns={4} />
+
+      {WORKBENCH_COPY.velocities.caveat ? (
+        <Callout tone="neutral" title="Interpretation of RV-only ΔBIC gaps">
+          {WORKBENCH_COPY.velocities.caveat}
+        </Callout>
+      ) : null}
 
       {rows.length > 0 ? (
-        <section className="space-y-4">
-          <p className="max-w-3xl text-xs leading-5 text-zinc-500">
-            The smallest gaps appear first. ΔBIC compares the two lowest
-            Bayesian information criterion values for each source. Open a row to
-            inspect all retained fits. Primary screening decisions remain
-            unchanged.
-          </p>
+        <section aria-label="Ranked RV period alternatives" className="space-y-4">
+          <SectionHeader
+            as="h2"
+            title={`Scored targets (${rows.length})`}
+            description="Smallest gaps between the two leading RV periods appear first. Open any row to inspect retained period modes and maximum velocity divergence epochs."
+          />
 
-          <div className="rounded-md border border-zinc-200 bg-white">
+          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white">
             <div className="hidden grid-cols-[2fr_repeat(3,1fr)] gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-right text-xs font-medium text-zinc-600 sm:grid">
               <span className="text-left">Gaia DR4 source</span>
               <span>Best period (d)</span>
               <span>Next period (d)</span>
-              <span>ΔBIC</span>
+              <span>Top-two ΔBIC</span>
             </div>
 
             <div className="divide-y divide-zinc-200">
@@ -72,15 +126,25 @@ export default function VelocityPage() {
                         <code className="font-code text-xs font-medium text-blue-700 group-hover:underline">
                           {source_id}
                         </code>
-                        <span className="mt-0.5 block text-[11px] text-zinc-500">
-                          {mode === "error"
-                            ? "Primary fit error"
-                            : passed
-                              ? "Primary passed"
-                              : "Primary rejected"}
-                          {result.status === "error"
-                            ? " · RV search error"
-                            : null}
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+                          <Badge
+                            tone={
+                              mode === "error"
+                                ? "fail"
+                                : passed
+                                  ? "pass"
+                                  : "neutral"
+                            }
+                          >
+                            {mode === "error"
+                              ? "Primary fit error"
+                              : passed
+                                ? "Primary passed"
+                                : "Primary rejected"}
+                          </Badge>
+                          {result.status === "error" ? (
+                            <Badge tone="fail">RV search error</Badge>
+                          ) : null}
                         </span>
                       </span>
                       <span>
@@ -103,14 +167,14 @@ export default function VelocityPage() {
                       </span>
                     </span>
                   </summary>
-                  <div className="border-t border-zinc-100 bg-zinc-50/50 px-4 py-4">
+                  <div className="border-t border-zinc-200 bg-zinc-50/50 px-4 py-4">
                     <RVModeComparison result={result} />
                     {passed ? (
                       <Link
                         href={`/star/${source_id}`}
                         className="mt-3 inline-block text-xs font-medium text-blue-700 hover:underline"
                       >
-                        View primary fit dossier
+                        Open primary fit dossier
                       </Link>
                     ) : null}
                   </div>
@@ -120,9 +184,12 @@ export default function VelocityPage() {
           </div>
         </section>
       ) : (
-        <p className="rounded-md border border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-600">
-          This catalog contains no radial-velocity rankings.
-        </p>
+        <EmptyState
+          tone="unavailable"
+          title="No radial-velocity rankings recorded"
+          description={WORKBENCH_COPY.velocities.emptyState}
+          codeDetail="results/discoveries.json"
+        />
       )}
     </div>
   );

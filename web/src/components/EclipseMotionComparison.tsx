@@ -1,8 +1,19 @@
 import type { EclipseMotion } from "@/lib/types";
+import {
+  Callout,
+  DataTable,
+  DataTableBody,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableNumericCell,
+  DataTableRow,
+  EmptyState,
+  SectionHeader,
+} from "@/components/ui";
 
 const MODEL_LABELS: Record<string, string> = {
   orbit: "Orbit alone",
-  moving: "Variable orbital light",
+  moving: "Variable orbital light (VIMO)",
   static: "Orbit + static blend",
   drifting: "Orbit + drifting blend",
   scan: "Orbit + scan-angle bias",
@@ -19,106 +30,104 @@ export function EclipseMotionComparison({ result }: { result: EclipseMotion }) {
   return (
     <section
       id="eclipse-motion"
-      className="space-y-3 border-t border-zinc-200 pt-6"
+      className="space-y-4 border-t border-zinc-200 pt-6"
     >
-      <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-        Eclipse motion
-      </h2>
+      <SectionHeader
+        as="h2"
+        title="Eclipse motion (VIMO) comparison"
+        description="Chronological time-block cross-validation comparing an orbit-only model against eclipse-coupled photocentre shifts, static or drifting blends, and scan-angle bias."
+      />
+
       {result.status === "excluded" ? (
-        <p className="text-sm leading-6 text-zinc-600">{excluded}</p>
+        <EmptyState
+          compact
+          tone="unavailable"
+          title="Eclipse motion comparison not run"
+          description={excluded}
+        />
       ) : (
         <>
-          <p className="max-w-3xl text-sm leading-6 text-zinc-600">
-            Fits use a fixed Gaia light curve. Each time block is predicted from
-            fits to the other blocks. This checks prediction within one source;
-            the light curve is not independent confirmation.
+          <p className="max-w-3xl text-xs leading-5 text-zinc-600">
+            Fits use a fixed geometric Gaia light curve. Each time block is
+            predicted from fits to the remaining blocks. This checks internal
+            predictive skill within one source; the light curve is not
+            independent confirmation.
           </p>
+
           {result.status === "error" ? (
-            <p className="text-sm text-red-700">
+            <Callout tone="fail" title="Incomplete eclipse-motion comparison">
               {rows.length
-                ? "Some comparisons failed. Partial results remain visible."
-                : "The comparison could not be completed."}{" "}
+                ? "One or more model comparisons failed; partial results remain visible below."
+                : "The eclipse-motion comparison could not be completed."}{" "}
               A missing value is not a passing check.
-            </p>
+            </Callout>
           ) : null}
-          {rows.length ? (
-            <div className="overflow-x-auto rounded-md border border-zinc-200">
-              <table className="w-full border-collapse text-left text-xs tnum">
-                <caption className="sr-only">
-                  Eclipse-motion models and withheld-epoch prediction errors
-                </caption>
-                <thead>
-                  <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                    <th scope="col" className="px-3.5 py-2.5 font-medium">
-                      Model
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-2.5 text-right font-medium"
-                    >
-                      Held-out RMS (mas)
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-2.5 text-right font-medium"
-                    >
-                      Fit ΔBIC
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-2.5 text-right font-medium"
-                    >
-                      Completed blocks
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white">
-                  {rows.map(([name, row]) => {
-                    const delta =
-                      typeof orbitBic === "number" &&
-                      typeof row.all?.bic === "number"
-                        ? orbitBic - row.all.bic
-                        : null;
-                    const complete = row.folds.filter(
-                      (fold) => fold.status === "scored"
-                    ).length;
-                    return (
-                      <tr key={name} className="hover:bg-zinc-50/70">
-                        <th
-                          scope="row"
-                          className="px-3.5 py-2.5 font-medium text-zinc-900"
-                        >
-                          {MODEL_LABELS[name] ?? name}
-                          {row.all?.active_bounds?.length ? (
-                            <span className="block text-[11px] font-normal text-amber-800">
-                              Fit reaches a parameter bound
-                            </span>
-                          ) : null}
-                        </th>
-                        <td className="px-3.5 py-2.5 text-right text-zinc-900">
-                          {typeof row.pooled_rms_mas === "number"
-                            ? row.pooled_rms_mas.toFixed(4)
-                            : "Unavailable"}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right text-zinc-700">
-                          {delta === null ? "Unavailable" : delta.toFixed(1)}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right text-zinc-600">
-                          {complete}/{result.n_folds ?? "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+
+          {rows.length > 0 ? (
+            <DataTable
+              caption="Eclipse-motion models and withheld-epoch prediction errors"
+              minWidthClassName="min-w-[540px]"
+              className="text-xs tnum"
+            >
+              <DataTableHead>
+                <tr>
+                  <DataTableHeaderCell>Model</DataTableHeaderCell>
+                  <DataTableHeaderCell numeric>
+                    Held-out RMS (mas)
+                  </DataTableHeaderCell>
+                  <DataTableHeaderCell numeric>Fit ΔBIC</DataTableHeaderCell>
+                  <DataTableHeaderCell numeric>
+                    Completed blocks
+                  </DataTableHeaderCell>
+                </tr>
+              </DataTableHead>
+              <DataTableBody>
+                {rows.map(([name, row]) => {
+                  const delta =
+                    typeof orbitBic === "number" &&
+                    typeof row.all?.bic === "number"
+                      ? orbitBic - row.all.bic
+                      : null;
+                  const complete = row.folds.filter(
+                    (fold) => fold.status === "scored"
+                  ).length;
+                  return (
+                    <DataTableRow key={name} interactive>
+                      <th
+                        scope="row"
+                        className="px-3 py-2.5 text-left align-top font-medium text-zinc-900"
+                      >
+                        {MODEL_LABELS[name] ?? name}
+                        {row.all?.active_bounds?.length ? (
+                          <span className="mt-0.5 block text-[11px] font-normal text-amber-900">
+                            Fit reaches a parameter bound
+                          </span>
+                        ) : null}
+                      </th>
+                      <DataTableNumericCell>
+                        {typeof row.pooled_rms_mas === "number"
+                          ? row.pooled_rms_mas.toFixed(4)
+                          : "Unavailable"}
+                      </DataTableNumericCell>
+                      <DataTableNumericCell muted>
+                        {delta === null ? "Unavailable" : delta.toFixed(1)}
+                      </DataTableNumericCell>
+                      <DataTableNumericCell muted>
+                        {complete}/{result.n_folds ?? "—"}
+                      </DataTableNumericCell>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
           ) : null}
-          {rows.length ? (
+
+          {rows.length > 0 ? (
             <p className="max-w-3xl text-xs leading-5 text-zinc-500">
-              Lower held-out RMS is better. Positive ΔBIC favors the fitted
-              model over an orbit alone on all epochs. The search has no
-              calibrated promotion threshold and does not identify individual
-              stars.
+              Lower held-out RMS indicates better out-of-sample prediction.
+              Positive ΔBIC favors the listed model over an orbit alone across
+              all epochs. This diagnostic has no calibrated promotion threshold
+              and does not identify individual companion stars.
             </p>
           ) : null}
         </>

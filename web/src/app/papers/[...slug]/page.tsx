@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -6,10 +7,37 @@ import {
   getResearchDocumentBySlug,
   listResearchDocuments,
 } from "@/lib/documents";
+import { getPublicationBySlug } from "@/lib/publications";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
-import { StatusPill } from "@/components/StatusPill";
+import {
+  Badge,
+  ButtonLink,
+  Callout,
+  DataTable,
+  DataTableBody,
+  DataTableCodeCell,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableNumericCell,
+  DataTableRow,
+  SectionHeader,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(context: {
+  params: Promise<{ slug: string[] }>;
+}): Promise<Metadata> {
+  const { slug } = await context.params;
+  const doc = getResearchDocumentBySlug(slug);
+  if (!doc) {
+    return { title: "Document not found" };
+  }
+  return {
+    title: doc.title,
+    description: doc.excerpt || doc.relPath,
+  };
+}
 
 function formatFactValue(value: unknown, unit?: string): string {
   if (typeof value === "number") {
@@ -35,6 +63,10 @@ export default async function PaperDocumentPage(context: {
 
   const allDocs = listResearchDocuments();
   const pathToHref = buildRelPathToHrefMap(allDocs);
+  const pubDraft =
+    doc.category === "draft" && doc.sourceId
+      ? getPublicationBySlug(`draft-${doc.sourceId}`)
+      : null;
 
   return (
     <div className="space-y-6">
@@ -47,8 +79,8 @@ export default async function PaperDocumentPage(context: {
           href="/papers"
           className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-950"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Library</span>
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>Report library</span>
         </Link>
         {doc.parent ? (
           <>
@@ -68,41 +100,64 @@ export default async function PaperDocumentPage(context: {
       </nav>
 
       {/* Document Header */}
-      <header className="border-b border-zinc-200 pb-6">
-        <h1 className="max-w-3xl text-2xl font-semibold tracking-tight text-zinc-950">
-          {doc.title}
-        </h1>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-500 tnum">
-          <StatusPill tone={doc.category === "draft" ? "accent" : "neutral"}>
-            {doc.categoryLabel}
-          </StatusPill>
-          {doc.date ? <span>{doc.date}</span> : null}
-          <span>
-            {doc.readMinutes} min read · {doc.wordCount.toLocaleString()} words
-          </span>
-          {doc.sourceId ? (
-            <>
-              <span>
-                Source{" "}
-                <code className="font-code text-zinc-900">{doc.sourceId}</code>
-              </span>
-              <Link
-                href={`/star/${doc.sourceId}`}
-                className="font-medium text-blue-700 hover:underline"
-              >
-                Inspect orbit fit
-              </Link>
-              <Link
-                href={`/verification#${doc.sourceId}`}
-                className="font-medium text-blue-700 hover:underline"
-              >
-                Verification decision
-              </Link>
-            </>
-          ) : null}
-        </div>
-      </header>
+      <SectionHeader
+        as="h1"
+        title={doc.title}
+        meta={
+          <>
+            <Badge tone={doc.category === "draft" ? "accent" : "neutral"}>
+              {doc.categoryLabel}
+            </Badge>
+            {doc.category === "draft" ? (
+              <Badge tone="neutral">Unsubmitted</Badge>
+            ) : null}
+            {doc.date ? <span>{doc.date}</span> : null}
+            <span>
+              {doc.readMinutes} min read · {doc.wordCount.toLocaleString()}{" "}
+              words
+            </span>
+            {doc.sourceId ? (
+              <>
+                <span>
+                  Source{" "}
+                  <code className="font-code text-zinc-900">
+                    {doc.sourceId}
+                  </code>
+                </span>
+                <Link
+                  href={`/star/${doc.sourceId}`}
+                  className="font-medium text-blue-700 hover:underline"
+                >
+                  Inspect star dossier
+                </Link>
+                <Link
+                  href={`/verification#${doc.sourceId}`}
+                  className="font-medium text-blue-700 hover:underline"
+                >
+                  Verification decision
+                </Link>
+              </>
+            ) : null}
+            <Link href="/research" className="editorial-link">
+              Research releases
+            </Link>
+            <Link href="/publications" className="editorial-link">
+              Publications hub
+            </Link>
+          </>
+        }
+        actions={
+          pubDraft && doc.sourceId ? (
+            <ButtonLink
+              href={`/publications/draft-${doc.sourceId}`}
+              size="sm"
+              variant="secondary"
+            >
+              Formatted publication view
+            </ButtonLink>
+          ) : undefined
+        }
+      />
 
       {/* Reading Layout: Main 68ch Column + Clean Outline Rail */}
       <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_240px]">
@@ -117,14 +172,11 @@ export default async function PaperDocumentPage(context: {
           {/* Draft Claim Ledger */}
           {doc.claimLedger ? (
             <section className="mt-10 space-y-5 border-t border-zinc-200 pt-7">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-                  Machine-checked claim ledger
-                </h2>
-                <p className="mt-1 text-xs text-zinc-600">
-                  {doc.claimLedger.claim_scope}
-                </p>
-              </div>
+              <SectionHeader
+                as="h2"
+                title="Machine-checked claim ledger"
+                description={doc.claimLedger.claim_scope}
+              />
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
@@ -150,43 +202,41 @@ export default async function PaperDocumentPage(context: {
               </div>
 
               {doc.claimLedger.submission_blockers.length > 0 ? (
-                <div className="rounded-md border border-amber-200 bg-amber-50/70 p-4">
-                  <h3 className="text-xs font-semibold text-amber-900">
-                    Submission blockers
-                  </h3>
-                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-5 text-amber-900">
+                <Callout tone="warn" title="Submission blockers">
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-5">
                     {doc.claimLedger.submission_blockers.map((item, idx) => (
                       <li key={idx}>{item}</li>
                     ))}
                   </ul>
-                </div>
+                </Callout>
               ) : null}
 
               {doc.claimLedger.facts.length > 0 ? (
-                <div className="overflow-x-auto rounded-md border border-zinc-200">
-                  <table className="w-full border-collapse text-left text-xs tnum">
-                    <thead>
-                      <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                        <th className="px-3 py-2 font-medium">Fact pointer</th>
-                        <th className="px-3 py-2 text-right font-medium">
-                          Recorded value
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200 bg-white">
-                      {doc.claimLedger.facts.map((fact) => (
-                        <tr key={fact.pointer}>
-                          <td className="font-code px-3 py-1.5 text-[11px] text-zinc-600">
-                            {fact.pointer}
-                          </td>
-                          <td className="px-3 py-1.5 text-right font-medium text-zinc-900">
-                            {formatFactValue(fact.value, fact.unit)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  caption="Recorded claim-ledger fact pointers and values"
+                  className="text-xs tnum"
+                >
+                  <DataTableHead>
+                    <tr>
+                      <DataTableHeaderCell>Fact pointer</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        Recorded value
+                      </DataTableHeaderCell>
+                    </tr>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {doc.claimLedger.facts.map((fact) => (
+                      <DataTableRow key={fact.pointer} interactive>
+                        <DataTableCodeCell muted nowrap={false}>
+                          {fact.pointer}
+                        </DataTableCodeCell>
+                        <DataTableNumericCell className="font-medium text-zinc-900">
+                          {formatFactValue(fact.value, fact.unit)}
+                        </DataTableNumericCell>
+                      </DataTableRow>
+                    ))}
+                  </DataTableBody>
+                </DataTable>
               ) : null}
 
               <div className="text-xs text-zinc-500">
@@ -214,7 +264,7 @@ export default async function PaperDocumentPage(context: {
                         className="inline-flex items-center gap-1 text-blue-700 hover:underline"
                       >
                         <span>{ref.title ?? ref.url}</span>
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink aria-hidden="true" className="h-3 w-3" />
                       </a>
                     ) : (
                       <span>{ref.title ?? ref.id ?? "Reference"}</span>
