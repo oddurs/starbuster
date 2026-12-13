@@ -66,25 +66,25 @@ export function StarNameEditor({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={64}
-          placeholder="Custom discovery name (max 64 chars)..."
-          aria-label="Custom discovery name"
+          placeholder="Custom label (max 64 characters)..."
+          aria-label="Custom discovery label"
           autoFocus
-          className="w-64 rounded-md border border-sky-500/50 bg-[#080d17] px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none sm:w-80"
+          className="w-64 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none sm:w-80"
         />
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-md bg-blue-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60"
         >
           <Check className="h-3.5 w-3.5" />
-          <span>{saving ? "Saving..." : "Save"}</span>
+          <span>{saving ? "Saving" : "Save"}</span>
         </button>
         {name ? (
           <button
             type="button"
             disabled={saving}
             onClick={() => void submitName("")}
-            className="rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-60"
+            className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
           >
             Clear
           </button>
@@ -97,43 +97,33 @@ export function StarNameEditor({
             setEditing(false);
             setErrorMsg(null);
           }}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#0b111d] px-2 py-1 text-xs text-slate-400 hover:text-slate-200"
+          className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
         >
           <X className="h-3.5 w-3.5" />
           <span>Cancel</span>
         </button>
         {errorMsg ? (
-          <span className="font-mono-num text-xs text-rose-300">
-            {errorMsg}
-          </span>
+          <span className="text-xs text-red-700">{errorMsg}</span>
         ) : null}
       </form>
     );
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
+    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
       {name ? (
-        <span className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 text-sm font-medium text-sky-100">
-          {name}
-        </span>
+        <span className="font-medium text-zinc-800">{name}</span>
       ) : null}
       <button
         type="button"
-        onClick={() => {
-          setDraft(name ?? "");
-          setEditing(true);
-          setErrorMsg(null);
-        }}
-        className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-[#0b111d] px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-sky-500/50 hover:text-sky-200"
+        onClick={() => setEditing(true)}
+        className="inline-flex items-center gap-1 text-zinc-500 hover:text-blue-700"
       >
-        <Pencil className="h-3 w-3 text-slate-400" />
-        <span>{name ? "Rename" : "Name discovery"}</span>
+        <Pencil className="h-3 w-3" />
+        <span>{name ? "Rename" : "Add label"}</span>
       </button>
       {statusMsg ? (
-        <span className="font-mono-num text-xs text-emerald-300">
-          {statusMsg}
-        </span>
+        <span className="text-emerald-700">{statusMsg}</span>
       ) : null}
     </div>
   );

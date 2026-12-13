@@ -49,27 +49,27 @@ export function StarCitationTools({
       <button
         type="button"
         onClick={copyLatex}
-        className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#0b111d] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:text-sky-200"
+        className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
       >
         {copied === "latex" ? (
-          <Check className="h-3.5 w-3.5 text-emerald-400" />
+          <Check className="h-3.5 w-3.5 text-emerald-700" />
         ) : (
-          <FileCode2 className="h-3.5 w-3.5 text-slate-400" />
+          <FileCode2 className="h-3.5 w-3.5 text-zinc-400" />
         )}
-        <span>{copied === "latex" ? "LaTeX Copied" : "Copy LaTeX"}</span>
+        <span>{copied === "latex" ? "LaTeX copied" : "Copy LaTeX"}</span>
       </button>
 
       <button
         type="button"
         onClick={copyBibtex}
-        className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#0b111d] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:text-sky-200"
+        className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
       >
         {copied === "bibtex" ? (
-          <Check className="h-3.5 w-3.5 text-emerald-400" />
+          <Check className="h-3.5 w-3.5 text-emerald-700" />
         ) : (
-          <Copy className="h-3.5 w-3.5 text-slate-400" />
+          <Copy className="h-3.5 w-3.5 text-zinc-400" />
         )}
-        <span>{copied === "bibtex" ? "BibTeX Copied" : "Copy BibTeX"}</span>
+        <span>{copied === "bibtex" ? "BibTeX copied" : "Copy BibTeX"}</span>
       </button>
     </>
   );

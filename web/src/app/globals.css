@@ -1,66 +1,72 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #060911;
-  --bg-surface: #0b111d;
-  --bg-elevated: #101827;
-  --border-hairline: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --bg-canvas: #ffffff;
+  --bg-sidebar: #fafafa;
+  --bg-subtle: #f4f4f5;
+  --bg-hover: #f4f4f5;
+
+  --border-default: #e4e4e7;
+  --border-strong: #d4d4d8;
+
+  --ink-primary: #18181b;
+  --ink-secondary: #52525b;
+  --ink-muted: #71717a;
+
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-subtle: #eff6ff;
+  --accent-border: #bfdbfe;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   background-color: var(--bg-canvas);
-  color: var(--text-primary);
-}
-
-body {
-  background-color: var(--bg-canvas);
-  background-image: radial-gradient(
-    ellipse 80% 50% at 50% -10%,
-    rgba(56, 189, 248, 0.08),
-    transparent 65%
-  );
+  color: var(--ink-primary);
   font-family:
+    var(--font-inter),
     Inter,
     ui-sans-serif,
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
-    Roboto,
     sans-serif;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family:
+    var(--font-inter),
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.font-mono-num {
+/* Tabular figures in the primary Inter sans voice (for all numbers, tables, dates). */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Machine-readable monospace voice ONLY for IDs, paths, commands, hashes, and code. */
+.font-code {
   font-family:
-    "JetBrains Mono",
     ui-monospace,
     SFMono-Regular,
     Menlo,
     Monaco,
     Consolas,
+    "Liberation Mono",
     monospace;
   font-variant-numeric: tabular-nums;
-}
-
-.font-serif-paper {
-  font-family:
-    "Crimson Pro",
-    "Source Serif 4",
-    "Iowan Old Style",
-    "Palatino Linotype",
-    Palatino,
-    Georgia,
-    Cambria,
-    "Times New Roman",
-    Times,
-    serif;
 }
 
 .paper-avoid-break {
@@ -77,9 +83,7 @@ body {
   html,
   body {
     background: #ffffff !important;
-    background-image: none !important;
-    color: #0f172a !important;
-    color-scheme: light !important;
+    color: #18181b !important;
   }
 
   .no-print {
