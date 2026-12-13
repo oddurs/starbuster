@@ -315,21 +315,23 @@ def verify_unmodeled_batch(
         return {}
 
     query_fn = _active_tap_query()
-    ids_sql = ",".join(str(sid) for sid in unique_ids)
     tables = (
         ("in_nss_two_body", "gaiadr4.nss_two_body_orbit"),
         ("in_nss_accel", "gaiadr4.nss_acceleration_astro"),
         ("in_bh_two_body", "gaiadr4.bh_two_body_orbit"),
     )
-    hits: dict[str, set[int]] = {}
-    for key, table_name in tables:
-        df = query_fn(
-            f"SELECT source_id FROM {table_name} WHERE source_id IN ({ids_sql})",
-            timeout=timeout,
-            retries=retries,
-            tap_url=tap_url,
-        )
-        hits[key] = set(df["source_id"].astype(int)) if not df.empty else set()
+    hits: dict[str, set[int]] = {key: set() for key, _ in tables}
+    for i in range(0, len(unique_ids), 200):
+        ids_sql = ",".join(str(sid) for sid in unique_ids[i : i + 200])
+        for key, table_name in tables:
+            df = query_fn(
+                f"SELECT source_id FROM {table_name} WHERE source_id IN ({ids_sql})",
+                timeout=timeout,
+                retries=retries,
+                tap_url=tap_url,
+            )
+            if not df.empty:
+                hits[key].update(df["source_id"].astype(int))
 
     out: dict[int, dict[str, bool]] = {}
     for sid in unique_ids:
@@ -897,14 +899,70 @@ def query_sb1_compact_candidates(
 
 
 def _default_slice_ranges() -> tuple[tuple[int, int], ...]:
-    """Indexed Gaia DR4 source_id slices (~3e16 wide) sized for fast sync TAP queries."""
-    return (
-        (600_000_000_000_000_000, 630_000_000_000_000_000),
-        (1_900_000_000_000_000_000, 1_930_000_000_000_000_000),
-        (3_200_000_000_000_000_000, 3_230_000_000_000_000_000),
-        (4_700_000_000_000_000_000, 4_730_000_000_000_000_000),
-        (6_100_000_000_000_000_000, 6_130_000_000_000_000_000),
+    """Indexed Gaia DR4 source_id slices (2.5e17 wide) sized for fast sync TAP queries."""
+    step = 250_000_000_000_000_000
+    starts = (
+        250_000_000_000_000_000,
+        800_000_000_000_000_000,
+        1_350_000_000_000_000_000,
+        1_900_000_000_000_000_000,
+        2_450_000_000_000_000_000,
+        3_000_000_000_000_000_000,
+        3_550_000_000_000_000_000,
+        4_100_000_000_000_000_000,
+        4_650_000_000_000_000_000,
+        5_200_000_000_000_000_000,
+        5_750_000_000_000_000_000,
+        6_300_000_000_000_000_000,
     )
+    return tuple((lo, lo + step) for lo in starts)
+
+
+def _query_sliced_gaia_source(
+    *,
+    select_sql: str,
+    where_sql: str,
+    per_slice_limit: int,
+    source_id_ranges: Sequence[tuple[int, int]] | None,
+    query_fn: Callable[..., pd.DataFrame],
+    timeout: float,
+    retries: int,
+    label: str,
+) -> pd.DataFrame:
+    """Query gaiadr4.gaia_source across indexed source_id slices to avoid sync TAP full-table timeouts."""
+    ranges = list(source_id_ranges) if source_id_ranges is not None else list(_default_slice_ranges())
+
+    def _query_slice(bounds: tuple[int, int]) -> pd.DataFrame:
+        lo, hi = bounds
+        adql = (
+            f"SELECT TOP {int(per_slice_limit)} {select_sql} "
+            "FROM gaiadr4.gaia_source "
+            f"WHERE source_id BETWEEN {int(lo)} AND {int(hi)} "
+            f"AND {where_sql}"
+        )
+        return query_fn(adql, timeout=timeout, retries=retries)
+
+    if len(ranges) == 1:
+        parts = [_query_slice(ranges[0])]
+    else:
+
+        def _query_slice_safe(bounds: tuple[int, int]) -> pd.DataFrame | None:
+            try:
+                return _query_slice(bounds)
+            except GaiaServiceError:
+                return None
+
+        # Respect ESA's 5-concurrent-job cap by limiting worker concurrency to 4.
+        with ThreadPoolExecutor(max_workers=min(4, len(ranges))) as pool:
+            raw_parts = list(pool.map(_query_slice_safe, ranges))
+        parts = [p for p in raw_parts if p is not None]
+        if not parts:
+            raise GaiaServiceError(f"All Gaia TAP {label} slice queries failed or timed out")
+
+    non_empty = [p for p in parts if not p.empty]
+    if not non_empty:
+        return pd.DataFrame()
+    return pd.concat(non_empty, ignore_index=True).drop_duplicates(subset=["source_id"]).copy()
 
 
 def _attach_ap_xp_params(
@@ -933,7 +991,14 @@ def _attach_ap_xp_params(
             parts.append(part)
     if parts:
         ap = pd.concat(parts, ignore_index=True).drop_duplicates(subset=["source_id"])
-        df = df.merge(ap, on="source_id", how="left")
+        overlap = [col for col in ap.columns if col != "source_id" and col in df.columns]
+        merged = df.merge(ap, on="source_id", how="left", suffixes=("", "__ap"))
+        for col in overlap:
+            ap_col = f"{col}__ap"
+            if ap_col in merged.columns:
+                merged[col] = merged[ap_col].fillna(merged[col])
+                merged = merged.drop(columns=[ap_col])
+        df = merged
         if "mass_flame" in df.columns and "mass_gspphot" in df.columns:
             df["m1"] = df["mass_flame"].fillna(df["mass_gspphot"])
         elif "mass_flame" in df.columns:
@@ -952,13 +1017,15 @@ def _attach_ap_xp_params(
 def query_wd_companion_candidates(
     *,
     limit: int = 10,
-    min_parallax: float = 20.0,
-    min_ruwe: float = 1.35,
-    max_bp_rp: float = 1.0,
-    max_g_mag: float = 18.0,
-    max_ipd_harmonic: float = 0.10,
+    min_parallax: float = 5.0,
+    min_ruwe: float = 1.15,
+    max_bp_rp: float = 1.5,
+    max_g_mag: float = 16.0,
+    max_ipd_harmonic: float = 0.15,
     min_visibility_periods: int = 20,
     min_good_obs_al: int = 200,
+    source_id_ranges: Sequence[tuple[int, int]] | None = None,
+    exclude_source_ids: Sequence[int] | None = None,
     timeout: float = 30.0,
     retries: int = 3,
 ) -> pd.DataFrame:
@@ -981,27 +1048,45 @@ def query_wd_companion_candidates(
     ]
     query_fn = _active_tap_query()
     verify_fn = _active_verify_unmodeled_batch()
-    pool = max(80, int(limit) * 8)
+    per_slice_limit = max(25, int(limit) * 2)
 
-    df = query_fn(
-        f"SELECT TOP {pool} source_id, ra, dec, parallax, phot_g_mean_mag, "
-        "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
-        "ipd_frac_multi_peak, astrometric_n_good_obs_al, "
-        "rv_nb_transits, rv_renormalised_gof, radial_velocity_error "
-        "FROM gaiadr4.gaia_source "
-        f"WHERE parallax > {float(min_parallax)} "
-        "AND parallax_over_error > 10.0 "
-        f"AND bp_rp < {float(max_bp_rp)} "
-        f"AND phot_g_mean_mag BETWEEN 11.5 AND {float(max_g_mag)} "
-        f"AND ruwe > {float(min_ruwe)} "
-        "AND ipd_frac_multi_peak <= 1",
+    df = _query_sliced_gaia_source(
+        select_sql=(
+            "source_id, ra, dec, parallax, phot_g_mean_mag, "
+            "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
+            "ipd_frac_multi_peak, astrometric_n_good_obs_al, "
+            "rv_nb_transits, rv_renormalised_gof, radial_velocity_error"
+        ),
+        where_sql=(
+            f"parallax > {float(min_parallax)} "
+            "AND parallax_over_error > 10.0 "
+            f"AND bp_rp < {float(max_bp_rp)} "
+            f"AND phot_g_mean_mag BETWEEN 10.0 AND {float(max_g_mag)} "
+            # Algebraic equivalent of M_G > max(9.5, 10 + 2.6*(BP-RP)) without LOG10 on <=0 parallaxes.
+            "AND parallax > 100.0 * POWER(10.0, (10.0 + 2.6 * bp_rp - phot_g_mean_mag) / 5.0) "
+            "AND parallax > 100.0 * POWER(10.0, (9.5 - phot_g_mean_mag) / 5.0) "
+            f"AND ruwe > {float(min_ruwe)} "
+            f"AND visibility_periods_used >= {int(min_visibility_periods)} "
+            f"AND astrometric_n_good_obs_al >= {int(min_good_obs_al)} "
+            f"AND (ipd_gof_harmonic_amplitude < {float(max_ipd_harmonic)} OR ipd_gof_harmonic_amplitude IS NULL) "
+            "AND ipd_frac_multi_peak <= 1"
+        ),
+        per_slice_limit=per_slice_limit,
+        source_id_ranges=source_id_ranges,
+        query_fn=query_fn,
         timeout=timeout,
         retries=retries,
+        label="white-dwarf companion",
     )
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
-    df = df.drop_duplicates(subset=["source_id"]).copy()
+    if exclude_source_ids:
+        excluded_set = {int(s) for s in exclude_source_ids}
+        df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
+        if df.empty:
+            return pd.DataFrame(columns=out_cols)
+
     mg = df["phot_g_mean_mag"].astype(float) + 5.0 * np.log10(df["parallax"].astype(float) / 100.0)
     ipd_ok = df["ipd_gof_harmonic_amplitude"].isna() | (
         df["ipd_gof_harmonic_amplitude"].astype(float) < float(max_ipd_harmonic)
@@ -1038,6 +1123,8 @@ def query_mdwarf_planet_candidates(
     max_ipd_harmonic: float = 0.08,
     min_visibility_periods: int = 22,
     min_good_obs_al: int = 200,
+    source_id_ranges: Sequence[tuple[int, int]] | None = None,
+    exclude_source_ids: Sequence[int] | None = None,
     timeout: float = 30.0,
     retries: int = 3,
 ) -> pd.DataFrame:
@@ -1061,27 +1148,43 @@ def query_mdwarf_planet_candidates(
     query_fn = _active_tap_query()
     verify_fn = _active_verify_unmodeled_batch()
     ruwe_lo, ruwe_hi = float(ruwe_range[0]), float(ruwe_range[1])
-    pool = max(80, int(limit) * 8)
+    per_slice_limit = max(25, int(limit) * 2)
 
-    df = query_fn(
-        f"SELECT TOP {pool} source_id, ra, dec, parallax, phot_g_mean_mag, "
-        "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
-        "astrometric_n_good_obs_al, "
-        "rv_nb_transits, rv_renormalised_gof, radial_velocity_error "
-        "FROM gaiadr4.gaia_source "
-        f"WHERE parallax > {float(min_parallax)} "
-        "AND parallax_over_error > 15.0 "
-        f"AND bp_rp > {float(min_bp_rp)} "
-        "AND phot_g_mean_mag BETWEEN 9.0 AND 15.0 "
-        f"AND ruwe BETWEEN {ruwe_lo} AND {ruwe_hi} "
-        "AND ipd_frac_multi_peak = 0",
+    df = _query_sliced_gaia_source(
+        select_sql=(
+            "source_id, ra, dec, parallax, phot_g_mean_mag, "
+            "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
+            "astrometric_n_good_obs_al, "
+            "rv_nb_transits, rv_renormalised_gof, radial_velocity_error"
+        ),
+        where_sql=(
+            f"parallax > {float(min_parallax)} "
+            "AND parallax_over_error > 15.0 "
+            f"AND bp_rp > {float(min_bp_rp)} "
+            "AND phot_g_mean_mag BETWEEN 9.0 AND 15.0 "
+            "AND parallax > 100.0 * POWER(10.0, (8.5 - phot_g_mean_mag) / 5.0) "
+            f"AND ruwe BETWEEN {ruwe_lo} AND {ruwe_hi} "
+            f"AND visibility_periods_used >= {int(min_visibility_periods)} "
+            f"AND astrometric_n_good_obs_al >= {int(min_good_obs_al)} "
+            f"AND (ipd_gof_harmonic_amplitude < {float(max_ipd_harmonic)} OR ipd_gof_harmonic_amplitude IS NULL) "
+            "AND ipd_frac_multi_peak = 0"
+        ),
+        per_slice_limit=per_slice_limit,
+        source_id_ranges=source_id_ranges,
+        query_fn=query_fn,
         timeout=timeout,
         retries=retries,
+        label="M-dwarf planet",
     )
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
-    df = df.drop_duplicates(subset=["source_id"]).copy()
+    if exclude_source_ids:
+        excluded_set = {int(s) for s in exclude_source_ids}
+        df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
+        if df.empty:
+            return pd.DataFrame(columns=out_cols)
+
     mg = df["phot_g_mean_mag"].astype(float) + 5.0 * np.log10(df["parallax"].astype(float) / 100.0)
     is_wd = (mg > 10.0 + 2.6 * df["bp_rp"].astype(float)) & (df["bp_rp"].astype(float) < 1.5)
     ipd_ok = df["ipd_gof_harmonic_amplitude"].isna() | (
@@ -1116,9 +1219,11 @@ def query_metal_poor_giant_candidates(
     max_logg: float = 3.2,
     min_parallax: float = 0.5,
     min_ruwe: float = 1.5,
-    max_g_mag: float = 12.5,
+    max_g_mag: float = 13.5,
     max_ipd_harmonic: float = 0.10,
     min_visibility_periods: int = 25,
+    source_id_ranges: Sequence[tuple[int, int]] | None = None,
+    exclude_source_ids: Sequence[int] | None = None,
     timeout: float = 30.0,
     retries: int = 3,
 ) -> pd.DataFrame:
@@ -1143,27 +1248,41 @@ def query_metal_poor_giant_candidates(
     ]
     query_fn = _active_tap_query()
     verify_fn = _active_verify_unmodeled_batch()
-    pool = max(80, int(limit) * 8)
+    per_slice_limit = max(25, int(limit) * 2)
 
-    df = query_fn(
-        f"SELECT TOP {pool} source_id, ra, dec, parallax, phot_g_mean_mag, "
-        "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
-        "rv_nb_transits, rv_renormalised_gof, radial_velocity_error, "
-        "teff AS teff_gspphot, logg AS logg_gspphot, mh AS mh_gspphot "
-        "FROM gaiadr4.gaia_source "
-        f"WHERE mh < {float(max_mh)} "
-        f"AND logg < {float(max_logg)} "
-        f"AND parallax > {float(min_parallax)} "
-        f"AND ruwe > {float(min_ruwe)} "
-        f"AND phot_g_mean_mag < {float(max_g_mag)} "
-        "AND ipd_frac_multi_peak <= 1",
+    df = _query_sliced_gaia_source(
+        select_sql=(
+            "source_id, ra, dec, parallax, phot_g_mean_mag, "
+            "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
+            "rv_nb_transits, rv_renormalised_gof, radial_velocity_error, "
+            "teff AS teff_gspphot, logg AS logg_gspphot, mh AS mh_gspphot"
+        ),
+        where_sql=(
+            f"mh < {float(max_mh)} "
+            f"AND logg < {float(max_logg)} "
+            f"AND parallax > {float(min_parallax)} "
+            f"AND ruwe > {float(min_ruwe)} "
+            f"AND phot_g_mean_mag < {float(max_g_mag)} "
+            f"AND visibility_periods_used >= {int(min_visibility_periods)} "
+            f"AND (ipd_gof_harmonic_amplitude < {float(max_ipd_harmonic)} OR ipd_gof_harmonic_amplitude IS NULL) "
+            "AND ipd_frac_multi_peak <= 1"
+        ),
+        per_slice_limit=per_slice_limit,
+        source_id_ranges=source_id_ranges,
+        query_fn=query_fn,
         timeout=timeout,
         retries=retries,
+        label="metal-poor giant",
     )
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
-    df = df.drop_duplicates(subset=["source_id"]).copy()
+    if exclude_source_ids:
+        excluded_set = {int(s) for s in exclude_source_ids}
+        df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
+        if df.empty:
+            return pd.DataFrame(columns=out_cols)
+
     ipd_ok = df["ipd_gof_harmonic_amplitude"].isna() | (
         df["ipd_gof_harmonic_amplitude"].astype(float) < float(max_ipd_harmonic)
     )
@@ -1195,6 +1314,8 @@ def query_unmodeled_rv_astro_candidates(
     max_ipd_harmonic: float = 0.08,
     min_visibility_periods: int = 25,
     min_good_obs_al: int = 250,
+    source_id_ranges: Sequence[tuple[int, int]] | None = None,
+    exclude_source_ids: Sequence[int] | None = None,
     timeout: float = 30.0,
     retries: int = 3,
 ) -> pd.DataFrame:
@@ -1217,27 +1338,42 @@ def query_unmodeled_rv_astro_candidates(
     ]
     query_fn = _active_tap_query()
     verify_fn = _active_verify_unmodeled_batch()
-    pool = max(80, int(limit) * 8)
+    per_slice_limit = max(25, int(limit) * 2)
 
-    df = query_fn(
-        f"SELECT TOP {pool} source_id, ra, dec, parallax, phot_g_mean_mag, "
-        "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
-        "astrometric_n_good_obs_al, "
-        "rv_nb_transits, rv_renormalised_gof, radial_velocity_error "
-        "FROM gaiadr4.gaia_source "
-        f"WHERE rv_renormalised_gof > {float(min_rv_renormalised_gof)} "
-        f"AND ruwe > {float(min_ruwe)} "
-        f"AND rv_nb_transits >= {int(min_rv_transits)} "
-        f"AND parallax > {float(min_parallax)} "
-        f"AND phot_g_mean_mag < {float(max_g_mag)} "
-        "AND ipd_frac_multi_peak <= 1",
+    df = _query_sliced_gaia_source(
+        select_sql=(
+            "source_id, ra, dec, parallax, phot_g_mean_mag, "
+            "ruwe, astrometric_excess_noise, bp_rp, ipd_gof_harmonic_amplitude, "
+            "astrometric_n_good_obs_al, "
+            "rv_nb_transits, rv_renormalised_gof, radial_velocity_error"
+        ),
+        where_sql=(
+            f"rv_renormalised_gof > {float(min_rv_renormalised_gof)} "
+            f"AND ruwe > {float(min_ruwe)} "
+            f"AND rv_nb_transits >= {int(min_rv_transits)} "
+            f"AND parallax > {float(min_parallax)} "
+            f"AND phot_g_mean_mag < {float(max_g_mag)} "
+            f"AND visibility_periods_used >= {int(min_visibility_periods)} "
+            f"AND astrometric_n_good_obs_al >= {int(min_good_obs_al)} "
+            f"AND (ipd_gof_harmonic_amplitude < {float(max_ipd_harmonic)} OR ipd_gof_harmonic_amplitude IS NULL) "
+            "AND ipd_frac_multi_peak <= 1"
+        ),
+        per_slice_limit=per_slice_limit,
+        source_id_ranges=source_id_ranges,
+        query_fn=query_fn,
         timeout=timeout,
         retries=retries,
+        label="unmodeled RV+astro",
     )
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
-    df = df.drop_duplicates(subset=["source_id"]).copy()
+    if exclude_source_ids:
+        excluded_set = {int(s) for s in exclude_source_ids}
+        df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
+        if df.empty:
+            return pd.DataFrame(columns=out_cols)
+
     ipd_ok = df["ipd_gof_harmonic_amplitude"].isna() | (
         df["ipd_gof_harmonic_amplitude"].astype(float) < float(max_ipd_harmonic)
     )

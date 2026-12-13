@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-11T21:21:26Z",
+  "generated_utc": "2026-12-13T00:13:19Z",
   "software": {
     "name": "starnoodle",
     "version": "0.1.0",
@@ -109,11 +109,11 @@
   "metadata": {
     "software": "stjarna",
     "catalog_db": "data/discoveries.db",
-    "n_discoveries": 31,
+    "n_discoveries": 50,
     "verification_summary": {
-      "PASS": 12,
-      "WARN": 12,
-      "FAIL": 7
+      "PASS": 6,
+      "WARN": 31,
+      "FAIL": 13
     },
     "systematics": {
       "parallax_zero_point_mas": -0.017,

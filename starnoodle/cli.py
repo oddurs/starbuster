@@ -18,6 +18,7 @@ from starnoodle.export import export_paper_bundle, export_submission_bundle
 from starnoodle.gaia import (
     BENCHMARKS,
     DEFAULT_RAW_DIR,
+    NICHE_REGISTRY,
     GaiaServiceError,
     fetch_published_orbit,
     list_local_sources,
@@ -152,7 +153,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--fetch-hunt",
-        choices=("unmodeled", "dark", "exoplanet", "halo_bh", "accel_upgrade", "sb1_compact"),
+        choices=tuple(NICHE_REGISTRY),
         default=None,
         help="Query TAP for a niche, fetch epoch CSVs into --out-dir, and run a vetted hunt",
     )

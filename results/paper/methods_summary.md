@@ -23,20 +23,20 @@ The catalog stores 16th, 50th, and 84th percentiles, effective sample size, and 
 False-positive vetting compares the orbital profile likelihood against 5-parameter single-star, 7-parameter acceleration, and 9-parameter jerk nulls with independent free excess jitter.
 A passing orbit requires `dbic_vs_single >= 25`, `dbic_vs_accel >= 20`, `dbic_vs_jerk >= 20`, `a0 / sigma_a0 >= 5`, `e < 0.985`, `tuwe_orbit <= 3.0`, `n_cycles >= 0.4`, and `max_phase_gap <= 0.65`.
 Each passed orbit receives hybrid Leave-One-Transit-Out (LOTO) stability testing via Sherman-Morrison-Woodbury rank-1 influence screening and warm-start nonlinear refits on the 12 highest-leverage transits.
-Passed `GOLD` and `VERIFIED` targets also receive a residual 2nd-orbit screen.
+The catalog attempts a second-orbit residual screen for every usable primary fit, including rejected fits. The residual score leaves the primary verdict unchanged.
 
 ## 3. Systematics Budget
 
 - **Gaia parallax zero-point**: Fits retain raw Gaia DR4 parallax for direct parity with `gaiadr4.nss_two_body_orbit`. A systematic offset of `sigma_plx_sys = 0.017 mas` (Lindegren et al. 2021) adds a fractional systematic mass-function uncertainty `sigma_fM_sys / f_M = 3 * sigma_plx_sys / plx` (2.3% to 6.5% for distant discoveries).
 - **Perspective acceleration**: Maximum astrometric displacement from secular radial-velocity perspective acceleration over the 5.5-year DR4 baseline is `< 0.72 uas` across the 7 benchmarks and `< 0.22 uas` across all vetted discoveries. The pipeline omits this term and reports the upper bound.
 
-## 4. Calibration, Seven-Pillar Verification, and Adversarial Stress Test
+## 4. Calibration and Verification
 
-- **Empirical false-alarm rate**: `0 / 40` false positives across single-star low-jitter, high-jitter, pure-acceleration, and pure-jerk nulls (`FAR < 7.2%` at 95% CL).
-- **Injection-recovery completeness**: `46 / 90` (`51.1%`) across `P in [30, 3200] d`, `e in [0.05, 0.85]`, and `a0 / sigma_al in [3, 6, 12]`.
-- **Reference benchmarks**: `7` published Gaia DR4 NSS orbits validated.
-- **Current catalog**: `31` vetted orbital discoveries exported.
+- Astrometric orbit vetting with acceleration fallback flagged 0 of 40 synthetic null trials on repeated cadences. Fit completion counts are unavailable. No failure-adjusted bound is reported. These trials exclude residual, eclipse and joint radial-velocity searches.
+- Orbit vetting alone recovered 46/90 injections.
+- Verification rejected 6/6 synthetic adversarial cases.
+- 7/7 reference benchmarks had zero verification failures.
+- Published parameter comparisons were available for 7/7 fitted benchmarks. The largest reported discrepancy was 0.85 standard deviations.
+- **Current catalog**: `50` vetted orbit candidates exported.
 
-The ten-pillar verification engine (`starnoodle/verify.py`) tests each candidate against Gaia 63-day precession and 0.5/1-year aliases, scan-angle `cos(2*psi)` PSF ellipticity and Rayleigh `R_2psi` coverage uniformity, odd/even out-of-sample transit cross-validation, Shapiro-Wilk normality and Durbin-Watson residual autocorrelation, dark-companion luminosity exclusion from SB1 dilution, Gaia 10-arcsec neighbor blend risk and full DR4 NSS status, LOTO plus posterior ESS stability, multi-wavelength UV/IR/X-ray/variability follow-up (GALEX, 2MASS, AllWISE, eRASS1, 2RXS, TESS EB, ASAS-SN, SB9, APOGEE, LAMOST), RV/SB1 orbital consistency, and CMD binary-sequence lift plus parallax-orbit degeneracy.
-- **Adversarial false-positive rejection**: `6 / 6` synthetic adversarial artifacts rejected (`FP pass rate = 0.0%`).
-- **Real NSS benchmark verification**: `7 / 7` real Gaia DR4 NSS benchmarks pass with zero pillar failures.
+The ten-pillar verification engine (`starnoodle/verify.py`) tests each candidate against Gaia 63-day precession and 0.5/1-year aliases, scan-angle `cos(2*psi)` PSF ellipticity and Rayleigh `R_2psi` coverage uniformity, odd/even out-of-sample transit cross-validation, Shapiro-Wilk normality and Durbin-Watson residual autocorrelation, dark-companion luminosity exclusion from SB1 dilution, Gaia 10-arcsec neighbor blend risk and publication status in five Gaia DR4 NSS tables, LOTO plus posterior ESS stability, multi-wavelength UV/IR/X-ray/variability follow-up (GALEX, 2MASS, AllWISE, eRASS1, 2RXS, TESS EB, ASAS-SN, SB9, APOGEE, LAMOST), RV/SB1 orbital consistency, and CMD binary-sequence lift plus parallax-orbit degeneracy.
