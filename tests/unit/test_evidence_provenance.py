@@ -12,6 +12,8 @@ import pandas as pd
 
 from starnoodle import catalog, evidence
 from starnoodle.gaia import load_epoch_astrometry, load_epoch_rv
+from starnoodle.hunt import VettingCriteria
+from starnoodle.integrity import fingerprint, posterior_signature
 from starnoodle.solvers.astrometry import fit_orbit
 from starnoodle.solvers.radial_velocity import fit_joint_orbit, radial_velocity_model
 from starnoodle.sources.datalink import NS_PER_YEAR
@@ -55,8 +57,39 @@ class ProvenanceTests(unittest.TestCase):
         self.cat = self.root / "catalog.json"
         self.cat.write_text('{"sources":{}}')
         self.external = evidence.external_files({"catalogs": self.cat})
+        self.stamp_fit()
         self.bind()
         self.assertEqual(evidence.assess_provenance(self.row)["status"], "PASS")
+
+    def stamp_fit(self):
+        metadata = self.row.get("metadata") or {}
+        job = {
+            key: metadata.get(key)
+            for key in (
+                "m1",
+                "phot_g_mean_mag",
+                "parallax",
+                "bp_rp",
+                "sb1_period",
+                "sb1_eccentricity",
+                "sb1_t_periastron",
+                "sb1_k1",
+                "ipd_harmonic",
+            )
+        }
+        job.update(
+            source_id=self.row["source_id"],
+            astro_path=self.row["astro_path"],
+            rv_path=self.row.get("rv_path"),
+            use_rv=True,
+            check_triples=True,
+            run_loto=True,
+            criteria=VettingCriteria(),
+        )
+        self.row["fit_inputs"] = catalog._fit_inputs(job)
+        self.row["data_signature"] = fingerprint(self.row["fit_inputs"])
+        self.row["fit_result_sha256"] = fingerprint(self.fit.to_dict())
+        self.row["posterior"] = {"status": "COMPLETE", "input_signature": posterior_signature(self.row)}
 
     def bind(self) -> None:
         self.row["verification"] = evidence.bind_verification(
@@ -69,6 +102,7 @@ class ProvenanceTests(unittest.TestCase):
         self.assertTrue(changed["astrometry_mask_valid"])
         self.assertFalse(changed["verification_current"])
         self.assertEqual(changed["status"], "ERROR")
+        self.stamp_fit()
         self.bind()
         self.assertEqual(evidence.assess_provenance(self.row)["status"], "PASS")
 
@@ -126,6 +160,7 @@ class ProvenanceTests(unittest.TestCase):
             load_epoch_astrometry(self.path), load_epoch_rv(rv_path), min_period=52, max_period=62, top_k=2
         )
         self.row.update(**joint.to_dict(), mode="joint", rv_path=str(rv_path))
+        self.stamp_fit()
         self.bind()
         self.assertEqual(evidence.assess_provenance(self.row)["status"], "PASS")
         rv.loc[1, "radial_velocity"] += 0.25
@@ -235,7 +270,8 @@ class ProvenanceTests(unittest.TestCase):
         saved = {r["source_id"]: r for r in db.query_results()}
         self.assertEqual(saved[7]["verification"]["overall_status"], "ERROR")
         self.assertEqual(saved[7]["verification"]["checks"], [])
-        self.assertEqual(evidence.assess_provenance(saved[8])["status"], "PASS")
+        self.assertTrue(evidence.assess_provenance(saved[8])["verification_current"])
+        self.assertFalse(evidence.assess_provenance(saved[8])["posterior_current"])
         self.cat.unlink()
         self.assertEqual(evidence.assess_provenance(saved[8])["status"], "ERROR")
 

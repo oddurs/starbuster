@@ -1,12 +1,15 @@
 {
-  "generated_at_utc": "2026-12-13T00:13:19Z",
+  "status": "DRAFT_UNSUBMITTED",
+  "scope": "Current written dossiers passing additional catalog checks. No publication approval.",
+  "included": [],
+  "generated_at_utc": "2026-12-13T00:57:41Z",
   "software": "stjarna",
-  "n_total_vetted": 50,
-  "n_publishable": 12,
-  "n_excluded": 38,
+  "n_total_vetted": 48,
+  "n_publishable": 0,
+  "n_excluded": 48,
   "excluded": [
     {
-      "source_id": 2019208922116329856,
+      "source_id": "2019208922116329856",
       "designation": "BH-039",
       "custom_name": null,
       "simbad_id": "HD 344394",
@@ -14,15 +17,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 132.24777540216584,
       "eccentricity": 0.24304453485836305,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3044593881103275392,
+      "source_id": "3044593881103275392",
       "designation": "BH-040",
       "custom_name": null,
       "simbad_id": "HD  54859",
@@ -30,15 +34,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 362.37832718135104,
       "eccentricity": 0.0385202789720998,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2919620228391326464,
+      "source_id": "2919620228391326464",
       "designation": "BH-029",
       "custom_name": null,
       "simbad_id": "HD  48338",
@@ -46,15 +51,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 416.5892125076029,
       "eccentricity": 0.00229754831672265,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 5409048316153889792,
+      "source_id": "5409048316153889792",
       "designation": "BH-002",
       "custom_name": null,
       "simbad_id": "TYC 8176-619-1",
@@ -62,15 +68,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 215.11896997158414,
       "eccentricity": 0.936259343527027,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2072349281162946176,
+      "source_id": "2072349281162946176",
       "designation": "BH-041",
       "custom_name": null,
       "simbad_id": "HD 189280",
@@ -78,15 +85,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 150.62231581858993,
       "eccentricity": 0.3032616553248403,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 4003416983143535104,
+      "source_id": "4003416983143535104",
       "designation": "BH-032",
       "custom_name": null,
       "simbad_id": "HD 106398",
@@ -94,15 +102,33 @@
       "classification": "stellar_or_wd_binary",
       "period": 631.5868920497738,
       "eccentricity": 0.02187470730117757,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3552871134222794880,
+      "source_id": "2923950964174723584",
+      "designation": "BH-003",
+      "custom_name": null,
+      "simbad_id": "HD  47579",
+      "tier": "GOLD",
+      "classification": "stellar_or_wd_binary",
+      "period": 140.77464666604865,
+      "eccentricity": 0.036643584502303185,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0314,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "3552871134222794880",
       "designation": "BH-020",
       "custom_name": null,
       "simbad_id": "",
@@ -115,11 +141,45 @@
       "e_astro_sb1_delta": 0.7504,
       "exclusion_reasons": [
         "verification_fail:rv_astro_consistency",
+        "incomplete_verification_coverage",
         "eccentricity_discrepancy_pending_rv(|de|=0.750)"
       ]
     },
     {
-      "source_id": 1906892022602372480,
+      "source_id": "4883510895115548928",
+      "designation": "BH-018",
+      "custom_name": null,
+      "simbad_id": "Gaia DR3 4883510895115548928",
+      "tier": "GOLD",
+      "classification": "stellar_or_wd_binary",
+      "period": 1775.7778507875187,
+      "eccentricity": 0.4024334483384754,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0257,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "2282249624284239232",
+      "designation": "BH-001",
+      "custom_name": null,
+      "simbad_id": "",
+      "tier": "GOLD",
+      "classification": "hierarchical_triple",
+      "period": 432.7098629495142,
+      "eccentricity": 0.23115465965040027,
+      "verification_status": "PASS",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0829,
+      "exclusion_reasons": [
+        "missing_or_stale_written_draft"
+      ]
+    },
+    {
+      "source_id": "1906892022602372480",
       "designation": "BH-004",
       "custom_name": null,
       "simbad_id": "TYC 2746-2233-1",
@@ -131,11 +191,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 5033362304072191872,
+      "source_id": "5033362304072191872",
       "designation": "BH-021",
       "custom_name": null,
       "simbad_id": "",
@@ -148,11 +209,12 @@
       "e_astro_sb1_delta": 0.6758,
       "exclusion_reasons": [
         "verification_fail:rv_astro_consistency",
+        "incomplete_verification_coverage",
         "eccentricity_discrepancy_pending_rv(|de|=0.676)"
       ]
     },
     {
-      "source_id": 2106240558825758336,
+      "source_id": "2106240558825758336",
       "designation": "BH-005",
       "custom_name": null,
       "simbad_id": "BD+45  2833",
@@ -164,11 +226,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3044496711763420288,
+      "source_id": "3044496711763420288",
       "designation": "BH-042",
       "custom_name": null,
       "simbad_id": "HD  54621",
@@ -176,15 +239,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 362.9189400978183,
       "eccentricity": 0.6522309013998985,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 4520630207806279168,
+      "source_id": "4520630207806279168",
       "designation": "BH-033",
       "custom_name": null,
       "simbad_id": "HD 177597",
@@ -192,15 +256,50 @@
       "classification": "stellar_or_wd_binary",
       "period": 137.31197020104435,
       "eccentricity": 0.4615157030935558,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3559055818409932800,
+      "source_id": "5383315827036173696",
+      "designation": "BH-050",
+      "custom_name": null,
+      "simbad_id": "CD-41  6462",
+      "tier": "VERIFIED",
+      "classification": "stellar_or_wd_binary",
+      "period": 142.02152143559636,
+      "eccentricity": 0.9363848988421505,
+      "verification_status": "FAIL",
+      "publication_status": "UNMODELED",
+      "e_astro_sb1_delta": null,
+      "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "843829411442724864",
+      "designation": "BH-011",
+      "custom_name": null,
+      "simbad_id": "TYC 3827-349-1",
+      "tier": "VERIFIED",
+      "classification": "dark_compact_candidate",
+      "period": 32.144075419203105,
+      "eccentricity": 0.020934326870434155,
+      "verification_status": "FAIL",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0001,
+      "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "3559055818409932800",
       "designation": "BH-043",
       "custom_name": null,
       "simbad_id": "BD-16  3194",
@@ -208,15 +307,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 96.83410955975395,
       "eccentricity": 0.3567381764609749,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 5406865785567348480,
+      "source_id": "5406865785567348480",
       "designation": "BH-006",
       "custom_name": null,
       "simbad_id": "",
@@ -224,15 +324,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 529.8549776914211,
       "eccentricity": 0.9781736512352093,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3019496566120733568,
+      "source_id": "3019496566120733568",
       "designation": "BH-044",
       "custom_name": null,
       "simbad_id": "HD  40351",
@@ -240,15 +341,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 226.485371740269,
       "eccentricity": 0.5703239726443279,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3090447639143533952,
+      "source_id": "3090447639143533952",
       "designation": "BH-046",
       "custom_name": null,
       "simbad_id": "HD  69608",
@@ -256,15 +358,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 436.63585803184435,
       "eccentricity": 0.14117231503798536,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2061024551888440064,
+      "source_id": "2061024551888440064",
       "designation": "BH-047",
       "custom_name": null,
       "simbad_id": "HD 194153",
@@ -272,15 +375,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 1286.9246297745733,
       "eccentricity": 0.054614649387334444,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 4911326821311168768,
+      "source_id": "4911326821311168768",
       "designation": "BH-009",
       "custom_name": null,
       "simbad_id": "HD  10923",
@@ -288,15 +392,16 @@
       "classification": "stellar_or_wd_binary",
       "period": 2724.1490286607977,
       "eccentricity": 0.6951147579984852,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "ACCEL_UPGRADED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2572477297664367360,
+      "source_id": "2572477297664367360",
       "designation": "BH-048",
       "custom_name": null,
       "simbad_id": "TYC  622-1301-1",
@@ -304,15 +409,17 @@
       "classification": "stellar_or_wd_binary",
       "period": 110.03043579664858,
       "eccentricity": 0.7711758727302865,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
+        "verification_error",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 4806196806567227008,
+      "source_id": "4806196806567227008",
       "designation": "BH-035",
       "custom_name": null,
       "simbad_id": "",
@@ -320,15 +427,67 @@
       "classification": "stellar_or_wd_binary",
       "period": 2665.8895250464093,
       "eccentricity": 0.859460426042037,
-      "verification_status": "WARN",
+      "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_fail:loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2167341760020320128,
+      "source_id": "1949386600828819968",
+      "designation": "BH-022",
+      "custom_name": null,
+      "simbad_id": "",
+      "tier": "VERIFIED",
+      "classification": "stellar_or_wd_binary",
+      "period": 345.43934009382895,
+      "eccentricity": 0.15335941485897542,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.1435,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "1864682733293254016",
+      "designation": "BH-023",
+      "custom_name": null,
+      "simbad_id": "Gaia DR3 1864682733293254016",
+      "tier": "VERIFIED",
+      "classification": "stellar_or_wd_binary",
+      "period": 211.41455263045484,
+      "eccentricity": 0.3920711223525574,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0311,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "1293857493467063168",
+      "designation": "BH-024",
+      "custom_name": null,
+      "simbad_id": "TYC 2560-1313-1",
+      "tier": "VERIFIED",
+      "classification": "stellar_or_wd_binary",
+      "period": 188.15107279383645,
+      "eccentricity": 0.490028151865745,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0188,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "2167341760020320128",
       "designation": "BH-049",
       "custom_name": null,
       "simbad_id": "TYC 3583-690-1",
@@ -340,12 +499,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
-        "verification_fail:cmd_and_degeneracy",
+        "verification_fail:loto_and_posterior,cmd_and_degeneracy",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 1741667001544338176,
+      "source_id": "1741667001544338176",
       "designation": "BH-034",
       "custom_name": null,
       "simbad_id": "TYC 1124-824-1",
@@ -357,11 +516,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 1422607311486149760,
+      "source_id": "1422607311486149760",
       "designation": "BH-030",
       "custom_name": null,
       "simbad_id": "AG+58 1091",
@@ -373,11 +533,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 6569742852554137088,
+      "source_id": "6569742852554137088",
       "designation": "BH-026",
       "custom_name": null,
       "simbad_id": "",
@@ -389,27 +550,12 @@
       "publication_status": "SB1_UPGRADED",
       "e_astro_sb1_delta": 0.104,
       "exclusion_reasons": [
-        "verification_fail:residual_diagnostics"
-      ]
-    },
-    {
-      "source_id": 5383818303849948544,
-      "designation": "BH-045",
-      "custom_name": null,
-      "simbad_id": "HD  99409",
-      "tier": "VERIFIED",
-      "classification": "hierarchical_triple",
-      "period": 39.798433432199786,
-      "eccentricity": 0.11200403177443412,
-      "verification_status": "WARN",
-      "publication_status": "UNMODELED",
-      "e_astro_sb1_delta": null,
-      "exclusion_reasons": [
+        "verification_fail:residual_diagnostics",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 3316078695157768448,
+      "source_id": "3316078695157768448",
       "designation": "BH-007",
       "custom_name": null,
       "simbad_id": "BD+01  1148",
@@ -421,11 +567,12 @@
       "publication_status": "SB1_UPGRADED",
       "e_astro_sb1_delta": 0.0075,
       "exclusion_reasons": [
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 620063608185118464,
+      "source_id": "620063608185118464",
       "designation": "BH-031",
       "custom_name": null,
       "simbad_id": "HD  85747",
@@ -443,7 +590,40 @@
       ]
     },
     {
-      "source_id": 1092115045554263296,
+      "source_id": "180245178822473344",
+      "designation": "BH-008",
+      "custom_name": null,
+      "simbad_id": "Gaia DR3 180245178822473344",
+      "tier": "VERIFIED",
+      "classification": "stellar_or_wd_binary",
+      "period": 132.92335372018522,
+      "eccentricity": 0.24460029672945655,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.2316,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "2259369440143024128",
+      "designation": "BH-025",
+      "custom_name": null,
+      "simbad_id": "",
+      "tier": "VERIFIED",
+      "classification": "dark_compact_candidate",
+      "period": 52.93569987058376,
+      "eccentricity": 0.5651482662696033,
+      "verification_status": "PASS",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0988,
+      "exclusion_reasons": [
+        "missing_or_stale_written_draft"
+      ]
+    },
+    {
+      "source_id": "1092115045554263296",
       "designation": "BH-012",
       "custom_name": null,
       "simbad_id": "V* KO UMa",
@@ -460,7 +640,40 @@
       ]
     },
     {
-      "source_id": 106051542927008128,
+      "source_id": "236674348946904192",
+      "designation": "BH-013",
+      "custom_name": null,
+      "simbad_id": "HD 275461",
+      "tier": "VERIFIED",
+      "classification": "hierarchical_triple",
+      "period": 342.98058213439583,
+      "eccentricity": 0.19385932167985126,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.1127,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "2085303692775557120",
+      "designation": "BH-010",
+      "custom_name": null,
+      "simbad_id": "TYC 3558-1365-1",
+      "tier": "VERIFIED",
+      "classification": "hierarchical_triple",
+      "period": 38.05371899167875,
+      "eccentricity": 0.3316176225021346,
+      "verification_status": "PASS",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.1082,
+      "exclusion_reasons": [
+        "missing_or_stale_written_draft"
+      ]
+    },
+    {
+      "source_id": "106051542927008128",
       "designation": "BH-036",
       "custom_name": null,
       "simbad_id": "*  20 Ari",
@@ -472,19 +685,19 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
-        "verification_fail:rv_astro_consistency",
+        "verification_fail:loto_and_posterior,rv_astro_consistency",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 5383315827036173696,
-      "designation": "BH-050",
+      "source_id": "4009121799224513280",
+      "designation": "BH-017",
       "custom_name": null,
-      "simbad_id": "CD-41  6462",
+      "simbad_id": "",
       "tier": "PROVISIONAL",
       "classification": "stellar_or_wd_binary",
-      "period": 142.02152143559636,
-      "eccentricity": 0.9363848988421505,
+      "period": 3246.795471441026,
+      "eccentricity": 0.5810610745045144,
       "verification_status": "FAIL",
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
@@ -494,23 +707,7 @@
       ]
     },
     {
-      "source_id": 4009121799224513280,
-      "designation": "BH-017",
-      "custom_name": null,
-      "simbad_id": "",
-      "tier": "PROVISIONAL",
-      "classification": "stellar_or_wd_binary",
-      "period": 3246.795471441026,
-      "eccentricity": 0.5810610745045144,
-      "verification_status": "WARN",
-      "publication_status": "UNMODELED",
-      "e_astro_sb1_delta": null,
-      "exclusion_reasons": [
-        "incomplete_verification_coverage"
-      ]
-    },
-    {
-      "source_id": 1409536042377187072,
+      "source_id": "1409536042377187072",
       "designation": "BH-038",
       "custom_name": null,
       "simbad_id": "TYC 3507-2088-1",
@@ -522,12 +719,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
-        "verification_fail:scan_angle_psf,residual_diagnostics",
+        "verification_fail:scan_angle_psf,residual_diagnostics,loto_and_posterior",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 5308601194447335296,
+      "source_id": "5308601194447335296",
       "designation": "BH-014",
       "custom_name": null,
       "simbad_id": "TYC 8598-126-1",
@@ -539,28 +736,46 @@
       "publication_status": "PUBLISHED_ASTRO",
       "e_astro_sb1_delta": 0.0875,
       "exclusion_reasons": [
+        "verification_warn",
         "published_in_gaia_dr4_nss"
       ]
     },
     {
-      "source_id": 4883510895115548928,
-      "designation": "BH-018",
+      "source_id": "5257513176953227648",
+      "designation": "BH-027",
       "custom_name": null,
-      "simbad_id": "Gaia DR3 4883510895115548928",
+      "simbad_id": "HD  85655",
       "tier": "PROVISIONAL",
       "classification": "stellar_or_wd_binary",
-      "period": 1775.7778507875187,
-      "eccentricity": 0.4024334483384754,
-      "verification_status": "FAIL",
+      "period": 1170.896326711372,
+      "eccentricity": 0.6776095285268926,
+      "verification_status": "WARN",
       "publication_status": "SB1_UPGRADED",
-      "e_astro_sb1_delta": 0.0257,
+      "e_astro_sb1_delta": 0.0013,
       "exclusion_reasons": [
-        "verification_fail:scan_angle_psf,loto_and_posterior",
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2633584305645296768,
+      "source_id": "4478420918484111360",
+      "designation": "BH-015",
+      "custom_name": null,
+      "simbad_id": "HD 169689",
+      "tier": "PROVISIONAL",
+      "classification": "stellar_or_wd_binary",
+      "period": 385.62561303328124,
+      "eccentricity": 0.3917300521606898,
+      "verification_status": "WARN",
+      "publication_status": "SB1_UPGRADED",
+      "e_astro_sb1_delta": 0.0821,
+      "exclusion_reasons": [
+        "verification_warn",
+        "incomplete_verification_coverage"
+      ]
+    },
+    {
+      "source_id": "2633584305645296768",
       "designation": "BH-016",
       "custom_name": null,
       "simbad_id": "*  96 Aqr",
@@ -572,11 +787,12 @@
       "publication_status": "UNMODELED",
       "e_astro_sb1_delta": null,
       "exclusion_reasons": [
+        "verification_warn",
         "incomplete_verification_coverage"
       ]
     },
     {
-      "source_id": 2106590508461039232,
+      "source_id": "2106590508461039232",
       "designation": "BH-037",
       "custom_name": null,
       "simbad_id": "ROTSE1 J185620.49+440136.0",
@@ -593,7 +809,7 @@
       ]
     },
     {
-      "source_id": 1977099276019785984,
+      "source_id": "1977099276019785984",
       "designation": "BH-019",
       "custom_name": null,
       "simbad_id": "Gaia DR3 1977099276019785984",
@@ -606,23 +822,8 @@
       "e_astro_sb1_delta": 0.0623,
       "exclusion_reasons": [
         "verification_fail:residual_diagnostics",
+        "incomplete_verification_coverage",
         "published_in_gaia_dr4_nss"
-      ]
-    },
-    {
-      "source_id": 5518145394599285248,
-      "designation": "BH-028",
-      "custom_name": null,
-      "simbad_id": "CD-48  3202",
-      "tier": "PROVISIONAL",
-      "classification": "hierarchical_triple",
-      "period": 54.15611844962391,
-      "eccentricity": 0.11235209260763004,
-      "verification_status": "FAIL",
-      "publication_status": "SB1_UPGRADED",
-      "e_astro_sb1_delta": 0.104,
-      "exclusion_reasons": [
-        "verification_fail:residual_diagnostics"
       ]
     }
   ]

@@ -19,12 +19,12 @@ export const metadata: Metadata = {
 };
 
 function readNavTelemetry(): NavTelemetry {
-  let passed = 0;
-  let screened = 0;
-  let totalTargets = 0;
+  let passed: number | null = null;
+  let screened: number | null = null;
+  let totalTargets: number | null = null;
   let latestFittedAt: string | null = null;
-  let documentCount = 0;
-  let draftCount = 0;
+  let documentCount: number | null = null;
+  let draftCount: number | null = null;
 
   try {
     const catalog = loadLiveCatalog();
@@ -39,7 +39,7 @@ function readNavTelemetry(): NavTelemetry {
   try {
     const docs = listResearchDocuments();
     documentCount = docs.length;
-    draftCount = docs.filter((doc) => doc.category === "draft").length;
+    draftCount = docs.filter((doc) => doc.currentDraft).length;
   } catch {
     // Fallback cleanly if docs directory is absent in a standalone bundle.
   }

@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from starnoodle import gaia
-from starnoodle.evidence import bind_verification, external_files, verification_snapshot
+from starnoodle.evidence import bind_verification, check_file_identity, external_files, verification_snapshot
 from starnoodle.gaia import DEFAULT_RAW_DIR, GaiaServiceError, load_epoch_astrometry, load_epoch_rv
 from starnoodle.hunt import (
     SOLAR_TO_JUPITER_MASS,
@@ -32,6 +32,7 @@ from starnoodle.hunt import (
     is_white_dwarf,
     vet_orbit,
 )
+from starnoodle.integrity import atomic_write, fingerprint, posterior_signature, software_manifest
 from starnoodle.orbit import (
     JointOrbitResult,
     OrbitResult,
@@ -49,6 +50,7 @@ from starnoodle.plots import save_discovery_svg
 from starnoodle.solvers.astrometry import transit_normal_points
 from starnoodle.solvers.eclipse import EclipseLightCurve, compare_eclipse_motion
 from starnoodle.solvers.rv_modes import search_rv_modes, validate_search_config
+from starnoodle.sources.provenance import exact_source_id
 from starnoodle.verify import check_original_scan_context, verify_discovery
 
 _SCHEMA = """
@@ -165,18 +167,32 @@ def _result_from_dict(mode: str, data: dict[str, Any]) -> OrbitResult:
     return cls(**kwargs)
 
 
-_SCREEN_MODEL_VERSION = 6
+_SCREEN_MODEL_VERSION = 7
 _MAX_FIT_ATTEMPTS = 3
 
 
-def _data_signature(job: dict[str, Any]) -> str:
+def _fit_inputs(job: dict[str, Any]) -> dict[str, Any]:
     """Fingerprint the worker inputs independently of file locations and timestamps."""
-    inputs = {**job, "criteria": asdict(job["criteria"]), "model": _SCREEN_MODEL_VERSION}
+    inputs = {
+        **{
+            k: v
+            for k, v in job.items()
+            if k not in {"data_signature", "fit_attempts", "input_error", "previous_result"}
+        },
+        "criteria": asdict(job["criteria"]),
+        "model": _SCREEN_MODEL_VERSION,
+        "software": software_manifest(),
+    }
     for key in ("astro_path", "rv_path"):
         if inputs[key]:
             with Path(inputs[key]).open("rb") as stream:
                 inputs[key] = hashlib.file_digest(stream, "sha256").hexdigest()
-    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+    inputs["source_id"] = str(inputs["source_id"])
+    return inputs
+
+
+def _data_signature(job: dict[str, Any]) -> str:
+    return fingerprint(_fit_inputs(job))
 
 
 def _public_catalog_value(value: Any, key: str = "") -> Any:
@@ -215,19 +231,26 @@ def _public_catalog_value(value: Any, key: str = "") -> Any:
     return value
 
 
-def _current_rv_modes(raw_result: str | None, rv_path: str | None) -> dict[str, Any] | None:
-    """Do not export saved RV evidence as current after its observations change."""
+def _current_secondary(raw_result: str | None, rv_path: str | None) -> dict[str, Any] | None:
+    """Do not export branch evidence as current after its observations or code change."""
     if raw_result is None:
         return None
     saved = json.loads(raw_result)
+    if saved.get("software") != software_manifest():
+        return {"status": "error", "reason": "implementation_changed_since_search", "stale": True, "promoted": False}
     raw_hash = None
     if rv_path is not None:
         try:
             raw_hash = hashlib.sha256(Path(rv_path).read_bytes()).hexdigest()
         except OSError:
-            return {"status": "error", "reason": "rv_input_unavailable_since_search", "stale": True, "promoted": False}
+            return {
+                "status": "error",
+                "reason": "observations_unavailable_since_search",
+                "stale": True,
+                "promoted": False,
+            }
     if raw_hash != saved.get("raw_sha256"):
-        return {"status": "error", "reason": "rv_input_changed_since_search", "stale": True, "promoted": False}
+        return {"status": "error", "reason": "observations_changed_since_search", "stale": True, "promoted": False}
     return saved
 
 
@@ -268,7 +291,7 @@ def _float_or_none(val: Any) -> float | None:
     return f if np.isfinite(f) else None
 
 
-def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
+def _fit_one_job_unchecked(job: dict[str, Any]) -> dict[str, Any]:
     """Pickleable worker function for parallel ProcessPoolExecutor screening."""
     sid = int(job["source_id"])
     astro_path = job["astro_path"]
@@ -365,17 +388,19 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
 
         passed, reasons = vet_orbit(res, criteria)
 
+        branch_diagnostics: dict[str, Any] = {}
         if not passed and check_triples and res.n_transits > 14:
             try:
                 res14 = fit_orbit_with_acceleration(df_astro, orbit12=res)
                 passed14, _ = vet_orbit(res14, criteria)
+                branch_diagnostics["acceleration"] = {"status": "scored", "passed": passed14}
                 if passed14:
                     res = res14
                     mode = "triple"
                     passed = True
                     reasons = ()
-            except (ValueError, RuntimeError, np.linalg.LinAlgError):
-                pass
+            except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+                branch_diagnostics["acceleration"] = {"status": "error", "error_type": type(exc).__name__}
 
         # Mode C: If known SB1 orbital elements are present, also run SB1-seeded linear astrometry.
         sb1_metadata_json = None
@@ -394,8 +419,9 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
                 sb1_metadata_json = json.dumps(sb1_res.to_dict())
                 dilution_ratio = sb1_res.dilution_ratio
                 m2_dyn_msun = sb1_res.m2_dyn_msun
-            except (ValueError, RuntimeError, np.linalg.LinAlgError):
-                pass
+                branch_diagnostics["sb1"] = {"status": "scored"}
+            except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+                branch_diagnostics["sb1"] = {"status": "error", "error_type": type(exc).__name__}
 
         rv_confirmed = isinstance(res, JointOrbitResult) and res.rv_dbic_vs_const >= criteria.rv_confirm_dbic
         m2 = None
@@ -436,6 +462,7 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
 
         # A second signal can cause the primary to fail single-orbit vetting.
         res_out: dict[str, Any] = dict(res.to_dict())
+        res_out["branch_diagnostics"] = branch_diagnostics
         residual_2nd_dbic = None
         try:
             secondary, dbic_2nd = screen_residual_orbit(df_astro, res)
@@ -509,19 +536,57 @@ def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
         }
 
 
+def _fit_one_job(job: dict[str, Any]) -> dict[str, Any]:
+    """Reject changed or misidentified observations before publishing a worker result."""
+    checked = dict(job)
+    try:
+        if not job.get("input_error"):
+            for key in ("astro_path", "rv_path"):
+                if job.get(key):
+                    check_file_identity(job[key], str(job["source_id"]))
+            if _data_signature(job) != job["data_signature"]:
+                raise ValueError("fit inputs changed before execution")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        checked["input_error"] = type(exc).__name__
+    output = _fit_one_job_unchecked(checked)
+    if not output["failed"]:
+        try:
+            if _data_signature(job) != job["data_signature"]:
+                raise ValueError("fit inputs changed during execution")
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            return _fit_one_job_unchecked({**job, "input_error": type(exc).__name__})
+        result = json.loads(output["result_json"])
+        result["fit_inputs"] = _fit_inputs(job)
+        output["result_json"] = json.dumps(result)
+    return output
+
+
+def _posterior_job(row: dict[str, Any]) -> dict[str, Any]:
+    fit = json.loads(row["result_json"])
+    return {**row, "m1": fit.get("m1", row["m1"]), "fit_result_sha256": fingerprint(fit)}
+
+
 def _sample_one_posterior(job: dict[str, Any]) -> tuple[int, str]:
-    """Pickleable worker for parallel posterior sampling."""
+    """Checkpoint each target's posterior, including explicit computation failures."""
     sid = int(job["source_id"])
-    df_astro = load_epoch_astrometry(str(job["astro_path"]))
-    df_rv = None
-    if job["mode"] == "joint" and job["rv_path"] and Path(str(job["rv_path"])).exists():
-        loaded = load_epoch_rv(str(job["rv_path"]))
-        if len(loaded) > 0:
-            df_rv = loaded
-    res_obj = _result_from_dict(str(job["mode"]), json.loads(str(job["result_json"])))
-    m1 = float(job["m1"]) if job["m1"] is not None else None
-    summary = sample_orbit_posterior(df_astro, res_obj, df_rv=df_rv, m1=m1)
-    return sid, json.dumps(summary.to_dict())
+    try:
+        signature = posterior_signature(job)
+        check_file_identity(job["astro_path"], str(sid))
+        df_astro = load_epoch_astrometry(str(job["astro_path"]))
+        df_rv = None
+        if job["mode"] == "joint":
+            check_file_identity(job["rv_path"], str(sid))
+            df_rv = load_epoch_rv(str(job["rv_path"]))
+        res_obj = _result_from_dict(str(job["mode"]), json.loads(str(job["result_json"])))
+        m1 = float(job["m1"]) if job["m1"] is not None else None
+        summary = sample_orbit_posterior(df_astro, res_obj, df_rv=df_rv, m1=m1).to_dict()
+        if signature != posterior_signature(job):
+            raise ValueError("posterior inputs changed during evaluation")
+        summary.update(status="COMPLETE", input_signature=signature)
+        json.dumps(summary, allow_nan=False)
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        summary = {"status": "ERROR", "error_type": type(exc).__name__, "input_signature": None}
+    return sid, json.dumps(summary, allow_nan=False)
 
 
 class DiscoveryCatalog:
@@ -533,6 +598,7 @@ class DiscoveryCatalog:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            conn.execute("BEGIN IMMEDIATE")
             self._migrate_schema(conn)
 
     @staticmethod
@@ -584,7 +650,7 @@ class DiscoveryCatalog:
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=30.0, isolation_level="DEFERRED")
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA foreign_keys=ON")
@@ -605,7 +671,7 @@ class DiscoveryCatalog:
                 sid_val = row.get("source_id")
                 if pd.isna(sid_val):
                     continue
-                sid = int(sid_val)
+                sid = exact_source_id(sid_val)
                 meta = {col: _float_or_none(row.get(col)) for col in _META_COLS}
                 conn.execute(
                     """
@@ -653,19 +719,19 @@ class DiscoveryCatalog:
 
         manifest_path = root / "manifest.csv"
         if manifest_path.exists():
-            self.enqueue(niche, pd.read_csv(manifest_path))
+            self.enqueue(niche, pd.read_csv(manifest_path, dtype={"source_id": "string"}))
 
         astro_by_sid: dict[int, Path] = {}
         for p in sorted(root.glob("*.epoch_astrometry.csv")):
             stem = p.name.split(".")[0]
             if stem.isdigit():
-                astro_by_sid[int(stem)] = p
+                astro_by_sid[exact_source_id(stem)] = p
 
         rv_by_sid: dict[int, Path] = {}
         for p in sorted(root.glob("*.epoch_rv.csv")):
             stem = p.name.split(".")[0]
             if stem.isdigit():
-                rv_by_sid[int(stem)] = p
+                rv_by_sid[exact_source_id(stem)] = p
 
         all_sids = sorted(set(astro_by_sid) | set(rv_by_sid))
         now = _utc_now()
@@ -869,7 +935,7 @@ class DiscoveryCatalog:
                 SELECT t.source_id, t.astro_path, t.rv_path, t.m1, t.phot_g_mean_mag, t.parallax, t.bp_rp,
                        t.ipd_gof_harmonic_amplitude,
                        t.sb1_period, t.sb1_eccentricity, t.sb1_t_periastron, t.sb1_k1,
-                       f.data_signature AS prev_sig, f.mode AS prev_mode, f.fit_attempts
+                       f.data_signature AS prev_sig, f.mode AS prev_mode, f.fit_attempts, f.result_json AS previous_result
                 FROM targets t
                 LEFT JOIN fits f ON f.source_id = t.source_id
                 {where}
@@ -923,11 +989,50 @@ class DiscoveryCatalog:
                 if unchanged and (r["prev_mode"] != "error" or attempts >= _MAX_FIT_ATTEMPTS):
                     skipped += 1
                     continue
-                jobs.append({**job, "data_signature": sig, "fit_attempts": attempts + 1})
+                jobs.append(
+                    {
+                        **job,
+                        "data_signature": sig,
+                        "fit_attempts": attempts + 1,
+                        "previous_result": r["previous_result"],
+                    }
+                )
 
         failed = 0
+        superseded = 0
+        by_id = {j["source_id"]: j for j in jobs}
         with self._connect() as conn:
             for o in _screen_jobs(jobs, workers):
+                conn.execute("BEGIN IMMEDIATE")
+                job = by_id[o["source_id"]]
+                old = conn.execute("SELECT result_json FROM fits WHERE source_id=?", (o["source_id"],)).fetchone()
+                target = conn.execute("SELECT * FROM targets WHERE source_id=?", (o["source_id"],)).fetchone()
+                changed = target is None or (old[0] if old else None) != job["previous_result"]
+                if target is not None:
+                    for key in (
+                        "m1",
+                        "phot_g_mean_mag",
+                        "parallax",
+                        "bp_rp",
+                        "sb1_period",
+                        "sb1_eccentricity",
+                        "sb1_t_periastron",
+                        "sb1_k1",
+                        "ipd_harmonic",
+                    ):
+                        column = "ipd_gof_harmonic_amplitude" if key == "ipd_harmonic" else key
+                        changed |= job[key] != target[column]
+                    changed |= job["astro_path"] != (
+                        target["astro_path"] if target["astro_path"] and Path(target["astro_path"]).exists() else None
+                    )
+                    if job["use_rv"]:
+                        changed |= job["rv_path"] != (
+                            target["rv_path"] if target["rv_path"] and Path(target["rv_path"]).exists() else None
+                        )
+                if changed:
+                    superseded += 1
+                    conn.commit()
+                    continue
                 previous_fit = None
                 if o["failed"]:
                     failed += 1
@@ -994,7 +1099,13 @@ class DiscoveryCatalog:
                 params,
             ).fetchone()
 
-        return {"fitted": len(jobs), "skipped": skipped, "passed": int(passed_row["n"]), "failed": failed}
+        return {
+            "fitted": len(jobs) - superseded,
+            "skipped": skipped,
+            "passed": int(passed_row["n"]),
+            "failed": failed,
+            "superseded": superseded,
+        }
 
     def verify_unmodeled(self, source_ids: list[int] | None = None, *, timeout: float = 30.0) -> dict[int, bool]:
         """Batch-verify via ESA TAP that passed discoveries are absent from Gaia DR4 NSS/BH tables."""
@@ -1021,10 +1132,10 @@ class DiscoveryCatalog:
         with self._connect() as conn:
             for sid in sids:
                 flags = status_map.get(sid, {})
-                if "unmodeled" in flags:
-                    is_unmodeled = bool(flags["unmodeled"])
-                else:
-                    is_unmodeled = not any(bool(v) for v in flags.values())
+                if type(flags.get("unmodeled")) is not bool:
+                    conn.execute("UPDATE targets SET nss_verified=NULL,updated_at=? WHERE source_id=?", (now, sid))
+                    continue
+                is_unmodeled = flags["unmodeled"]
                 verified[sid] = is_unmodeled
                 conn.execute(
                     "UPDATE targets SET nss_verified=?, updated_at=? WHERE source_id=?",
@@ -1140,45 +1251,63 @@ class DiscoveryCatalog:
 
     def sample_posteriors(self, *, workers: int = 4, force: bool = False) -> dict[str, int]:
         """Compute and persist asymmetric posteriors + correlation matrices for passed discoveries."""
-        clause = "WHERE f.passed = 1 AND t.astro_path IS NOT NULL AND f.mode != 'rv_only'"
-        if not force:
-            clause += " AND f.posterior_json IS NULL"
+        if type(workers) is not int or workers < 1:
+            raise ValueError("workers must be a positive integer")
+        select = """SELECT t.source_id,t.astro_path,t.rv_path,t.m1,f.mode,f.result_json,f.posterior_json
+                    FROM targets t JOIN fits f ON f.source_id=t.source_id
+                    WHERE f.passed=1 AND f.mode NOT IN ('rv_only','error')"""
         with self._connect() as conn:
-            rows = conn.execute(
-                f"""
-                SELECT t.source_id, t.astro_path, t.rv_path, t.m1, f.mode, f.result_json
-                FROM targets t
-                JOIN fits f ON f.source_id = t.source_id
-                {clause}
-                ORDER BY t.source_id ASC
-                """
-            ).fetchall()
+            rows = conn.execute(select + " ORDER BY t.source_id").fetchall()
+        jobs = []
+        cached = 0
+        for r in rows:
+            job = _posterior_job(dict(r))
+            old = json.loads(r["posterior_json"]) if r["posterior_json"] else {}
+            try:
+                current = old.get("status") == "COMPLETE" and old.get("input_signature") == posterior_signature(job)
+            except (OSError, ValueError, KeyError, TypeError):
+                current = False
+            if not force and current:
+                cached += 1
+            else:
+                jobs.append(job)
+        by_id = {j["source_id"]: j for j in jobs}
+        counts = {"sampled": 0, "cached": cached, "failed": 0, "superseded": 0}
 
-        jobs = [
-            {
-                "source_id": int(r["source_id"]),
-                "astro_path": str(r["astro_path"]),
-                "rv_path": str(r["rv_path"]) if r["rv_path"] else None,
-                "m1": r["m1"],
-                "mode": str(r["mode"]),
-                "result_json": str(r["result_json"]),
-            }
-            for r in rows
-            if r["astro_path"] and Path(str(r["astro_path"])).exists()
-        ]
-        if not jobs:
-            return {"sampled": 0}
+        def persist(output: tuple[int, str]) -> None:
+            sid, payload = output
+            with self._connect() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                current_row = conn.execute(select + " AND t.source_id=?", (sid,)).fetchone()
+                if current_row is None or any(
+                    current_row[k] != by_id[sid][k]
+                    for k in ("result_json", "mode", "astro_path", "rv_path", "posterior_json")
+                ):
+                    counts["superseded"] += 1
+                    return
+                summary = json.loads(payload)
+                if summary["status"] == "COMPLETE":
+                    try:
+                        if summary["input_signature"] != posterior_signature(_posterior_job(dict(current_row))):
+                            counts["superseded"] += 1
+                            return
+                    except (OSError, ValueError, KeyError, TypeError):
+                        counts["superseded"] += 1
+                        return
+                conn.execute(
+                    "UPDATE fits SET posterior_json=?, verification_json=NULL WHERE source_id=?", (payload, sid)
+                )
+                counts["sampled"] += 1
+                counts["failed"] += summary["status"] == "ERROR"
 
-        if workers <= 1 or len(jobs) == 1:
-            results = [_sample_one_posterior(j) for j in jobs]
+        if workers == 1 or len(jobs) < 2:
+            for job in jobs:
+                persist(_sample_one_posterior(job))
         else:
             with ProcessPoolExecutor(max_workers=min(workers, len(jobs))) as pool:
-                results = list(pool.map(_sample_one_posterior, jobs))
-
-        with self._connect() as conn:
-            for sid, post_json in results:
-                conn.execute("UPDATE fits SET posterior_json = ? WHERE source_id = ?", (post_json, sid))
-        return {"sampled": len(results)}
+                for future in as_completed([pool.submit(_sample_one_posterior, job) for job in jobs]):
+                    persist(future.result())
+        return counts
 
     def verify_all(
         self,
@@ -1330,6 +1459,22 @@ class DiscoveryCatalog:
                         "checks": [],
                         "error_type": type(exc).__name__,
                     }
+                conn.execute("BEGIN IMMEDIATE")
+                current_row = next((item for item in self.query_results() if item["source_id"] == sid), None)
+                try:
+                    stale = (
+                        current_row is None
+                        or current_row.get("fit_result_sha256") != r.get("fit_result_sha256")
+                        or current_row.get("classification") != r.get("classification")
+                        or current_row.get("posterior") != r.get("posterior")
+                        or current_row.get("metadata") != r.get("metadata")
+                    )
+                except (KeyError, TypeError):
+                    stale = True
+                if stale:
+                    counts["SUPERSEDED"] = counts.get("SUPERSEDED", 0) + 1
+                    conn.commit()
+                    continue
                 status = report["overall_status"]
                 counts[status] = counts.get(status, 0) + 1
                 per_source[str(sid)] = {
@@ -1524,6 +1669,7 @@ class DiscoveryCatalog:
         ):
             raise ValueError("eclipse cache keys must be exact decimal Gaia source IDs")
         summary = {"scored": 0, "excluded": 0, "error": 0, "cached": 0}
+        software = software_manifest()
         with self._connect() as conn:
             targets = conn.execute("SELECT * FROM targets ORDER BY source_id").fetchall()
             for target in targets:
@@ -1541,6 +1687,7 @@ class DiscoveryCatalog:
                     json.dumps(
                         {
                             "model_version": 2,
+                            "software": software,
                             "photometry": _public_catalog_value(photo),
                             "raw_sha256": raw_hash,
                             "input_error": input_error,
@@ -1571,6 +1718,7 @@ class DiscoveryCatalog:
                             if "source_id" in photo and str(photo["source_id"]) != sid:
                                 raise ValueError("eclipse source ID does not match target")
                             light = EclipseLightCurve.from_catalog(photo)
+                            check_file_identity(path, sid)
                             points = transit_normal_points(load_epoch_astrometry(path), clip_sigma=None)
                             baseline = float(np.ptp(points.t.to_numpy()) * 365.25)
                             starts = [
@@ -1595,7 +1743,7 @@ class DiscoveryCatalog:
                             np.linalg.LinAlgError,
                         ) as exc:
                             result.update(status="error", error_type=type(exc).__name__)
-                    result.update(input_signature=signature, raw_sha256=raw_hash)
+                    result.update(input_signature=signature, raw_sha256=raw_hash, software=software)
                     conn.execute(
                         "INSERT OR REPLACE INTO eclipse_results VALUES (?, ?, ?, ?)",
                         (sid, signature, json.dumps(result, allow_nan=False), _utc_now()),
@@ -1612,6 +1760,7 @@ class DiscoveryCatalog:
         """
         config = validate_search_config(**options)
         summary = {"scored": 0, "excluded": 0, "error": 0, "cached": 0}
+        software = software_manifest()
         with self._connect() as conn:
             targets = conn.execute("SELECT source_id, rv_path FROM targets ORDER BY source_id").fetchall()
             for target in targets:
@@ -1626,7 +1775,13 @@ class DiscoveryCatalog:
                         input_error = type(exc).__name__
                 signature = hashlib.sha256(
                     json.dumps(
-                        {"model_version": 1, "config": config, "raw_sha256": raw_hash, "input_error": input_error},
+                        {
+                            "model_version": 1,
+                            "config": config,
+                            "raw_sha256": raw_hash,
+                            "input_error": input_error,
+                            "software": software,
+                        },
                         sort_keys=True,
                         allow_nan=False,
                     ).encode()
@@ -1683,7 +1838,11 @@ class DiscoveryCatalog:
                             }
                     attempts += 1
                     result.update(
-                        input_signature=signature, raw_sha256=raw_hash, requested_config=config, attempts=attempts
+                        input_signature=signature,
+                        raw_sha256=raw_hash,
+                        requested_config=config,
+                        attempts=attempts,
+                        software=software,
                     )
                     if result["status"] == "error" and previous:
                         historical = previous if previous["status"] == "scored" else previous.get("previous_success")
@@ -1752,8 +1911,8 @@ class DiscoveryCatalog:
                 "residual_2nd_dbic": r["residual_2nd_dbic"],
                 "posterior": json.loads(r["posterior_json"]) if r["posterior_json"] else None,
                 "verification": json.loads(r["verification_json"]) if r["verification_json"] else None,
-                "eclipse_motion": json.loads(r["eclipse_json"]) if r["eclipse_json"] else None,
-                "rv_modes": _current_rv_modes(r["rv_modes_json"], r["rv_path"]),
+                "eclipse_motion": _current_secondary(r["eclipse_json"], r["astro_path"]),
+                "rv_modes": _current_secondary(r["rv_modes_json"], r["rv_path"]),
                 "stellar_params": json.loads(r["stellar_params_json"]) if r["stellar_params_json"] else None,
                 "reasons": json.loads(r["reasons_json"]) if r["reasons_json"] else [],
                 "metadata": {c: r[c] for c in _META_COLS if r[c] is not None},
@@ -1763,6 +1922,7 @@ class DiscoveryCatalog:
                 "data_signature": r["data_signature"],
                 "fitted_at": str(r["fitted_at"]),
                 **res_data,
+                "fit_result_sha256": fingerprint(res_data),
             }
             out.append(entry)
 
@@ -1845,9 +2005,7 @@ class DiscoveryCatalog:
         if json_path is not None:
             jp = Path(json_path)
             jp.parent.mkdir(parents=True, exist_ok=True)
-            jp_tmp = jp.with_name(f".{jp.name}.tmp")
-            jp_tmp.write_text(json.dumps(_public_catalog_value(payload), indent=2, allow_nan=False), encoding="utf-8")
-            jp_tmp.replace(jp)
+            atomic_write(jp, json.dumps(_public_catalog_value(payload), indent=2, allow_nan=False))
 
         if md_path is not None:
             mp = Path(md_path)
@@ -1969,7 +2127,7 @@ class DiscoveryCatalog:
                     )
                 lines.append("")
 
-            mp.write_text("\n".join(lines), encoding="utf-8")
+            atomic_write(mp, "\n".join(lines))
 
         return payload
 

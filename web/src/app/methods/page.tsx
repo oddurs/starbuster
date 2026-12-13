@@ -6,7 +6,8 @@ import {
   loadProvenanceJson,
 } from "@/lib/paper";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
-import { StatusPill } from "@/components/StatusPill";
+import { benchmarkStatus, stressOutcome } from "@/lib/format";
+import { StatusPill, verificationTone, formatStatusLabel } from "@/components/StatusPill";
 
 export const dynamic = "force-dynamic";
 
@@ -132,8 +133,9 @@ export default function MethodsPage() {
               Gaia DR4 NSS benchmarks ({benchmarks.length} orbits)
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500">
-              Pull z-scores between blind solver recoveries and published Gaia
-              DR4 non-single-star orbital parameters.
+              Pull z-scores between local fits and published Gaia
+              DR4 non-single-star orbital parameters. A verification pass requires
+              complete check coverage. Older reports may omit coverage.
             </p>
           </div>
           {calibration?.generated_at_utc ? (
@@ -166,7 +168,7 @@ export default function MethodsPage() {
                     RMS (mas)
                   </th>
                   <th className="px-3.5 py-2.5 text-right font-medium">
-                    Status
+                    Verification
                   </th>
                 </tr>
               </thead>
@@ -174,7 +176,7 @@ export default function MethodsPage() {
                 {benchmarks.map((b, idx) => {
                   const pulls = (b.pulls ?? {}) as Record<string, unknown>;
                   const maxZ = b.max_pull_sigma;
-                  const passed = typeof maxZ === "number" ? maxZ < 3.0 : true;
+                  const status = benchmarkStatus(b);
                   return (
                     <tr
                       key={String(b.source_id ?? b.key ?? idx)}
@@ -208,8 +210,8 @@ export default function MethodsPage() {
                         {num(b.rms_mas, 3)}
                       </td>
                       <td className="px-3.5 py-2.5 text-right">
-                        <StatusPill tone={passed ? "pass" : "warn"}>
-                          {passed ? "Pass" : "Check"}
+                        <StatusPill tone={verificationTone(status)}>
+                          {formatStatusLabel(status)}
                         </StatusPill>
                       </td>
                     </tr>
@@ -232,7 +234,7 @@ export default function MethodsPage() {
               <p className="mt-0.5 text-xs text-zinc-500 tnum">
                 Rejected {String(adversarial.n_rejected ?? 0)} of{" "}
                 {String(adversarial.n_adversarial ?? adversarialCases.length)}{" "}
-                synthetic Gaia DR4 failure modes.
+                synthetic Gaia DR4 failure modes. {String(adversarial.n_failed ?? "Unknown")} fit errors.
               </p>
             </div>
             <div className="overflow-x-auto rounded-md border border-zinc-200">
@@ -246,9 +248,9 @@ export default function MethodsPage() {
                 </thead>
                 <tbody className="divide-y divide-zinc-200 bg-white">
                   {adversarialCases.map((c, idx) => {
-                    const rejected = Boolean(c.rejected ?? c.overall_status === "FAIL");
-                    const failedChecks = Array.isArray(c.failed_checks)
-                      ? (c.failed_checks as string[]).join(", ")
+                    const verdict = stressOutcome(c);
+                    const failedChecks = Array.isArray(c.failed_pillars)
+                      ? (c.failed_pillars as string[]).join(", ") || String(c.error_type ?? "—")
                       : String(c.trigger ?? c.detail ?? "—");
                     return (
                       <tr key={idx}>
@@ -256,8 +258,8 @@ export default function MethodsPage() {
                           {String(c.name ?? c.case ?? `Case ${idx + 1}`)}
                         </td>
                         <td className="px-3 py-2">
-                          <StatusPill tone={rejected ? "pass" : "fail"}>
-                            {rejected ? "Rejected" : "Missed"}
+                          <StatusPill tone={verdict.tone}>
+                            {verdict.label}
                           </StatusPill>
                         </td>
                         <td className="font-code px-3 py-2 text-[11px] text-zinc-600">
@@ -279,10 +281,13 @@ export default function MethodsPage() {
                 Null false-alarm rate
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500 tnum">
-                {String(far.n_false_positives ?? 0)} false positives across{" "}
-                {String(far.n_null ?? 0)} null trials (95% upper bound{" "}
-                {pct(far.far_upper_95 ?? far.upper_bound_95)}). Repeated-cadence
-                small sample; does not establish survey-wide purity.
+                {String(far.n_false_positives ?? "—")} false positives across{" "}
+                {String(far.n_null ?? "—")} null trials (95% upper bound{" "}
+                {pct(far.far_upper_95cl ?? far.far_upper_95 ?? far.upper_bound_95)}).{" "}
+                {typeof far.n_failed === "number"
+                  ? `${far.n_failed} failed trials count as alerts in the bound.`
+                  : "Failure counts were not recorded in this archive."}{" "}
+                Repeated scan cadences limit the result to this simulation.
               </p>
             </div>
             {farByClass.length > 0 ? (
@@ -309,7 +314,7 @@ export default function MethodsPage() {
                           {String(info.n_trials ?? info.n ?? "—")}
                         </td>
                         <td className="px-3 py-2 text-right text-zinc-700">
-                          {String(info.n_false_positives ?? info.fp ?? 0)}
+                          {String(info.n_false_positives ?? info.fp ?? "—")}
                         </td>
                       </tr>
                     ))}
@@ -329,10 +334,10 @@ export default function MethodsPage() {
               Injection-recovery completeness
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500 tnum">
-              Recovered {String(completeness.n_recovered ?? 0)} of{" "}
-              {String(completeness.n_injected ?? 0)} synthetic orbits injected
+              Recovered {String(completeness.n_recovered ?? "—")} of{" "}
+              {String(completeness.n_injections ?? completeness.n_injected ?? "—")} synthetic orbits injected
               into real Gaia DR4 scan cadences (
-              {pct(completeness.overall_rate ?? completeness.recovery_rate)}).
+              {pct(completeness.overall ?? completeness.overall_rate ?? completeness.recovery_rate)}).
             </p>
           </div>
 
@@ -383,13 +388,14 @@ export default function MethodsPage() {
           {completenessCells.length > 0 ? (
             <details>
               <summary className="cursor-pointer text-xs font-medium text-zinc-600 hover:text-zinc-950">
-                Inspect full period × SNR grid ({completenessCells.length} cells)
+                Inspect full period × eccentricity × SNR grid ({completenessCells.length} cells)
               </summary>
               <div className="mt-3 overflow-x-auto rounded-md border border-zinc-200">
                 <table className="w-full border-collapse text-left text-xs tnum">
                   <thead>
                     <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
                       <th className="px-3 py-2 font-medium">Period (d)</th>
+                      <th className="px-3 py-2 font-medium">Eccentricity</th>
                       <th className="px-3 py-2 font-medium">SNR</th>
                       <th className="px-3 py-2 text-right font-medium">
                         Recovered
@@ -404,6 +410,9 @@ export default function MethodsPage() {
                           {String(cell.period_d ?? "—")}
                         </td>
                         <td className="px-3 py-2 text-zinc-800">
+                          {String(cell.eccentricity ?? "—")}
+                        </td>
+                        <td className="px-3 py-2 text-zinc-800">
                           {String(cell.snr ?? "—")}
                         </td>
                         <td className="px-3 py-2 text-right text-zinc-700">
@@ -411,7 +420,7 @@ export default function MethodsPage() {
                           {String(cell.n_trials ?? "—")}
                         </td>
                         <td className="px-3 py-2 text-right font-medium text-zinc-900">
-                          {pct(cell.rate)}
+                          {pct(cell.completeness ?? cell.rate)}
                         </td>
                       </tr>
                     ))}
@@ -433,28 +442,14 @@ export default function MethodsPage() {
               </h2>
               <dl className="mt-3 divide-y divide-zinc-200 text-xs tnum">
                 <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-zinc-500">Parallax zero-point</dt>
-                  <dd className="text-zinc-900">
-                    {num(systematics.parallax_zero_point_mas, 3)} ±{" "}
-                    {num(systematics.parallax_sys_sigma_mas, 3)} mas
-                  </dd>
+                  <dt className="text-zinc-500">Parallax sensitivity scale</dt>
+                  <dd>{num(systematics.parallax_sys_sigma_mas, 3)} mas</dd>
                 </div>
-                <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-zinc-500">
-                    Max perspective accel (benchmarks)
-                  </dt>
-                  <dd className="text-zinc-900">
-                    {num(systematics.perspective_accel_max_displacement_uas_benchmarks, 2)}{" "}
-                    μas
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-zinc-500">
-                    Max perspective accel (catalog)
-                  </dt>
-                  <dd className="text-zinc-900">
-                    {num(systematics.perspective_accel_max_displacement_uas_discoveries, 2)}{" "}
-                    μas
+                <div className="py-2">
+                  <dt>Limitations</dt>
+                  <dd className="mt-1 text-zinc-600">
+                    The EDR3 reference scale gives no DR4 zero-point correction.
+                    No source-specific bound on perspective acceleration is available.
                   </dd>
                 </div>
               </dl>

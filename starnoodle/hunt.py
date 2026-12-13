@@ -21,6 +21,8 @@ from starnoodle.orbit import (
     fit_orbit_with_acceleration,
     loto_stability,
 )
+from starnoodle.sources.datalink import validate_epoch_file
+from starnoodle.sources.provenance import exact_source_id
 
 SOLAR_TO_JUPITER_MASS = 1047.348644
 
@@ -286,14 +288,15 @@ def vet_orbit(result: OrbitResult, criteria: VettingCriteria | None = None) -> t
 def _load_manifest(manifest_path: Path | None) -> dict[int, dict[str, object]]:
     if manifest_path is None or not manifest_path.exists():
         return {}
-    df = pd.read_csv(manifest_path)
+    df = pd.read_csv(manifest_path, dtype={"source_id": str})
     if "source_id" not in df.columns:
-        return {}
+        raise ValueError("Manifest requires a source_id column")
     out: dict[int, dict[str, object]] = {}
     for row in df.to_dict(orient="records"):
-        sid = row.get("source_id")
-        if pd.notna(sid):
-            out[int(sid)] = {k: v for k, v in row.items() if k != "source_id" and pd.notna(v)}
+        sid = exact_source_id(row.get("source_id"))
+        if sid in out:
+            raise ValueError(f"Duplicate manifest source ID {sid}")
+        out[sid] = {k: v for k, v in row.items() if k != "source_id" and pd.notna(v)}
     return out
 
 
@@ -338,11 +341,14 @@ def hunt_directory(
 
         t0 = time.perf_counter()
         try:
+            if sid is not None:
+                validate_epoch_file(path, sid, rv=False)
             df = load_epoch_astrometry(path)
             df_rv = None
             if use_rv and sid is not None:
                 rv_path = root / f"{sid}.epoch_rv.csv"
                 if rv_path.exists():
+                    validate_epoch_file(rv_path, sid, rv=True)
                     loaded_rv = load_epoch_rv(rv_path)
                     if len(loaded_rv) > 0:
                         df_rv = loaded_rv
@@ -400,8 +406,8 @@ def hunt_directory(
                     res = res14
                     passed = True
                     reasons = ()
-            except (ValueError, RuntimeError, np.linalg.LinAlgError):
-                pass
+            except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+                reasons = (*reasons, f"acceleration_fit_failed={type(exc).__name__}")
 
         rv_confirmed = isinstance(res, JointOrbitResult) and res.rv_dbic_vs_const >= crit.rv_confirm_dbic
         m1_val = meta.get("m1")

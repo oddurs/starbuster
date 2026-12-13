@@ -43,7 +43,7 @@ class TestAcademicPublicationUnit(unittest.TestCase):
         self.assertIn("goodman_weare2010", BIBTEX_ENTRIES)
 
         bib = format_bibtex(["gaia_dr4", "simbad_wenger2000"])
-        self.assertIn("@article{gaia_dr4,", bib)
+        self.assertIn("@misc{gaia_dr4,", bib)
         self.assertIn("@article{simbad_wenger2000,", bib)
 
         prov = build_provenance_record(
@@ -196,7 +196,7 @@ class TestAcademicPublicationUnit(unittest.TestCase):
 
             # BibTeX and Provenance JSON
             bib_txt = Path(paths["bibtex"]).read_text()
-            self.assertIn("@article{gaia_dr4,", bib_txt)
+            self.assertIn("@misc{gaia_dr4,", bib_txt)
             self.assertIn("@article{golub_pereyra1973,", bib_txt)
             prov = json.loads(Path(paths["provenance"]).read_text())
             self.assertEqual(prov["data_release"]["release"], "Gaia DR4")
@@ -208,8 +208,9 @@ class TestAcademicPublicationUnit(unittest.TestCase):
 
     @unittest.skipUnless(_HAS_LOCAL_RAW, "requires local Gaia DR4 data/raw cache")
     def test_benchmark_systematics_and_mini_calibration(self):
-        self.assertAlmostEqual(SYSTEMATICS_SUMMARY["parallax_zero_point_mas"], -0.017, places=4)
-        self.assertLess(SYSTEMATICS_SUMMARY["perspective_accel_max_displacement_uas_discoveries"], 1.0)
+        self.assertIsNone(SYSTEMATICS_SUMMARY["parallax_zero_point_mas"])
+        self.assertAlmostEqual(SYSTEMATICS_SUMMARY["parallax_sys_sigma_mas"], 0.017, places=4)
+        self.assertIsNone(SYSTEMATICS_SUMMARY["perspective_accel_max_displacement_uas_discoveries"])
 
         with tempfile.TemporaryDirectory() as tmp:
             out_path = Path(tmp) / "cal.json"

@@ -17,10 +17,10 @@ export const dynamic = "force-dynamic";
 
 function JobList({
   jobs,
-  draftHrefBySource,
+  draftHrefByHash,
 }: {
   jobs: WriterJob[];
-  draftHrefBySource: Map<string, string>;
+  draftHrefByHash: Map<string, string>;
 }) {
   return (
     <div className="overflow-x-auto rounded-md border border-zinc-200">
@@ -37,7 +37,7 @@ function JobList({
         </thead>
         <tbody className="divide-y divide-zinc-200 bg-white">
           {jobs.map((job) => {
-            const draftHref = draftHrefBySource.get(job.source_id);
+            const draftHref = draftHrefByHash.get(job.dossier_sha256);
             return (
               <tr key={job.dossier_sha256} className="hover:bg-zinc-50/70">
                 <td className="px-3.5 py-2.5">
@@ -212,10 +212,10 @@ function SourceRow({
 
 function Snapshot({
   report,
-  draftHrefBySource,
+  draftHrefByHash,
 }: {
   report: Report;
-  draftHrefBySource: Map<string, string>;
+  draftHrefByHash: Map<string, string>;
 }) {
   const active = report.rows.filter((row) => row.current);
   const stale = report.rows.filter((row) => !row.current);
@@ -291,7 +291,7 @@ function Snapshot({
               <SourceRow
                 row={row}
                 key={row.source_id}
-                draftHref={draftHrefBySource.get(row.source_id)}
+                draftHref={draftHrefByHash.get(row.dossier_sha256 ?? "")}
               />
             ))}
           </div>
@@ -312,7 +312,7 @@ function Snapshot({
         {currentJobs.length > 0 ? (
           <JobList
             jobs={currentJobs}
-            draftHrefBySource={draftHrefBySource}
+            draftHrefByHash={draftHrefByHash}
           />
         ) : (
           <p className="text-xs text-zinc-500">
@@ -327,7 +327,7 @@ function Snapshot({
             <div className="mt-2">
               <JobList
                 jobs={historyJobs}
-                draftHrefBySource={draftHrefBySource}
+                draftHrefByHash={draftHrefByHash}
               />
             </div>
           </details>
@@ -361,7 +361,7 @@ function Snapshot({
                 <SourceRow
                   row={row}
                   key={row.source_id}
-                  draftHref={draftHrefBySource.get(row.source_id)}
+                  draftHref={draftHrefByHash.get(row.dossier_sha256 ?? "")}
                 />
               ))}
             </div>
@@ -379,7 +379,7 @@ function Snapshot({
               <SourceRow
                 row={row}
                 key={row.source_id}
-                draftHref={draftHrefBySource.get(row.source_id)}
+                draftHref={draftHrefByHash.get(row.dossier_sha256 ?? "")}
               />
             ))}
           </div>
@@ -392,10 +392,10 @@ function Snapshot({
 export default function VerificationPage() {
   const report = readVerification();
   const docs = listResearchDocuments();
-  const draftHrefBySource = new Map<string, string>();
+  const draftHrefByHash = new Map<string, string>();
   for (const doc of docs) {
-    if (doc.category === "draft" && doc.sourceId) {
-      draftHrefBySource.set(doc.sourceId, doc.href);
+    if (doc.currentDraft && doc.dossierHash) {
+      draftHrefByHash.set(doc.dossierHash, doc.href);
     }
   }
 
@@ -424,7 +424,7 @@ export default function VerificationPage() {
           report before using its decisions.
         </p>
       ) : (
-        <Snapshot report={report} draftHrefBySource={draftHrefBySource} />
+        <Snapshot report={report} draftHrefByHash={draftHrefByHash} />
       )}
     </div>
   );

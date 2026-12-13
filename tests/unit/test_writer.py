@@ -127,6 +127,7 @@ class WriterTests(unittest.TestCase):
             ("candidate", "passed", False),
             ("validation", "status", "FAIL"),
             ("provenance", "verification_current", False),
+            ("provenance", "posterior_current", False),
             ("qualification", "allowed_claims", ["Unrestricted"]),
             ("qualification", "status", "BLOCKED"),
             ("qualification", "checks", []),

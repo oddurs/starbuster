@@ -104,7 +104,7 @@ export function formatNssBadge(d: Discovery): {
   isUnmodeled: boolean;
 } {
   const pub = d.verification?.nss_status?.publication_status;
-  if (pub) {
+  if (pub && (pub !== "UNMODELED" || d.verification?.nss_status?.coverage_status === "COMPLETE")) {
     const map: Record<string, { label: string; isUnmodeled: boolean }> = {
       UNMODELED: { label: "No orbit in checked tables", isUnmodeled: true },
       SB1_UPGRADED: { label: "SB1→ASTRO", isUnmodeled: false },
@@ -114,9 +114,6 @@ export function formatNssBadge(d: Discovery): {
     };
     if (map[pub]) return map[pub];
     return { label: "Catalog coverage unknown", isUnmodeled: false };
-  }
-  if (d.nss_verified) {
-    return { label: "No orbit in checked tables", isUnmodeled: true };
   }
   return { label: "Catalog coverage unknown", isUnmodeled: false };
 }
@@ -139,7 +136,7 @@ export function getSimbadUrl(d: Discovery): { url: string; label: string } {
     };
   }
   return {
-    url: `https://simbad.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(`Gaia DR3 ${d.source_id}`)}`,
+    url: `https://simbad.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(`Gaia DR4 ${d.source_id}`)}`,
     label: "SIMBAD Lookup",
   };
 }
@@ -219,3 +216,25 @@ export const NICHE_DESCRIPTIONS: Record<string, string> = {
   hunt_halo_bh: "Metal-poor halo dark-companion search sample",
   hunt_dark: "High-mass-function dark remnant search sample",
 };
+
+export function benchmarkStatus(result: Record<string, unknown>): string {
+  const status = result.verification_status;
+  if (status === "PASS" && result.verification_coverage !== "COMPLETE") {
+    return "Coverage unknown";
+  }
+  return typeof status === "string" ? status : "UNAVAILABLE";
+}
+
+export function stressOutcome(result: Record<string, unknown>): {
+  label: string; tone: "pass" | "fail" | "warn" | "neutral";
+} {
+  if (result.overall_status === "ERROR") return { label: "Fit error", tone: "fail" };
+  if (result.overall_status === "FAIL") return { label: "Rejected", tone: "pass" };
+  if (result.overall_status === "PASS" && result.coverage_status === "COMPLETE") {
+    return { label: "Passed", tone: "fail" };
+  }
+  if (result.overall_status === "WARN" || result.overall_status === "PASS") {
+    return { label: "Incomplete", tone: "warn" };
+  }
+  return { label: "Unavailable", tone: "neutral" };
+}

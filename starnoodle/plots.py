@@ -1,4 +1,4 @@
-"""Publication-grade zero-dependency pure-Python SVG diagnostic plots for Gaia DR4 orbits."""
+"""SVG SVG diagnostic plots for Gaia DR4 orbits."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import pandas as pd
 from starnoodle.solvers.astrometry import (
     OrbitResult,
     OrbitWithAccelResult,
+    _restore_observations,
     acceleration_columns,
     design,
     linear_fit,
@@ -161,7 +162,9 @@ def render_discovery_svg(
     clip_sigma: float | None = 3.0,
     transit_clip_sigma: float | None = 3.0,
 ) -> str:
-    """Render a publication-grade 2-panel (or 3-panel with RV) SVG with normalized sigma residual strips."""
+    """Render a 2-panel (or 3-panel with RV) SVG with normalized sigma residual strips."""
+    if isinstance(result, JointOrbitResult) and result.rv_mask is not None and df_rv is not None:
+        df_rv = _restore_observations(df_rv, result.rv_mask, rv=True)
     has_rv = df_rv is not None and len(df_rv) > 0
     n_panels = 3 if has_rv else 2
     panel_w = 310.0
@@ -266,7 +269,11 @@ def render_discovery_svg(
     # --- Panel 2: Phase-folded along-scan orbital signal + normalized sigma residual strip ---
     p2_x = p1_x + panel_w + gap
     p2_y = margin_t
-    dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
+    if result.astrometry_mask is not None:
+        retained = _restore_observations(df_astro, result.astrometry_mask, rv=False)
+        dt = transit_normal_points(retained, clip_sigma=None) if "transit_id" in retained else retained
+    else:
+        dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
     is_triple = isinstance(result, OrbitWithAccelResult)
     base = acceleration_columns(dt) if is_triple else single_star_columns(dt)
     w = dt.w.values
@@ -290,7 +297,7 @@ def render_discovery_svg(
     w_orb_mod = mat[:, n_base:] @ coef[n_base:]
     resid = w_orb_obs - w_orb_mod
     sigma = np.hypot(err, result.jitter)
-    if transit_clip_sigma is not None and len(dt) > result.n_transits:
+    if result.astrometry_mask is None and transit_clip_sigma is not None and len(dt) > result.n_transits:
         keep = np.abs(resid) <= transit_clip_sigma * sigma
         if int(np.sum(keep)) >= 12:
             t_days, w_orb_obs, w_orb_mod, resid, sigma = (

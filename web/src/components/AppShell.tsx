@@ -18,11 +18,11 @@ import {
 } from "lucide-react";
 
 export interface NavTelemetry {
-  passed: number;
-  screened: number;
-  totalTargets: number;
-  documentCount: number;
-  draftCount: number;
+  passed: number | null;
+  screened: number | null;
+  totalTargets: number | null;
+  documentCount: number | null;
+  draftCount: number | null;
   latestFittedAt: string | null;
 }
 
@@ -57,7 +57,7 @@ export function AppShell({
           href: "/",
           label: "Catalog",
           icon: Orbit,
-          count: telemetry.passed || undefined,
+          count: telemetry.passed ?? undefined,
         },
         {
           href: "/velocities",
@@ -79,7 +79,7 @@ export function AppShell({
           label: "Library",
           icon: BookOpen,
           matchPrefix: "/papers",
-          count: telemetry.documentCount || undefined,
+          count: telemetry.documentCount ?? undefined,
         },
         {
           href: "/paper",
@@ -88,7 +88,7 @@ export function AppShell({
         },
         {
           href: "/submission",
-          label: "Submission bundle",
+          label: "Draft bundle",
           icon: FileArchive,
         },
       ],
@@ -198,11 +198,11 @@ export function AppShell({
         <div className="flex items-center gap-1.5 font-medium text-zinc-700">
           <Layers strokeWidth={1.6} className="h-3.5 w-3.5 text-zinc-400" />
           <span className="tnum">
-            {telemetry.passed} passed · {telemetry.screened} screened
+            {telemetry.passed ?? "—"} passed · {telemetry.screened ?? "—"} screened
           </span>
         </div>
         <div className="mt-1 tnum text-zinc-500">
-          {telemetry.totalTargets} targets · {telemetry.draftCount}{" "}
+          {telemetry.totalTargets ?? "—"} targets · {telemetry.draftCount ?? "—"} current{" "}
           {telemetry.draftCount === 1 ? "draft" : "drafts"}
         </div>
         {telemetry.latestFittedAt ? (
@@ -239,7 +239,7 @@ export function AppShell({
           </Link>
         </div>
         <span className="text-xs text-zinc-500 tnum">
-          {telemetry.passed}/{telemetry.screened}
+          {telemetry.passed ?? "—"}/{telemetry.screened ?? "—"}
         </span>
       </header>
 

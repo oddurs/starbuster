@@ -9,6 +9,8 @@ import pandas as pd
 
 from starnoodle.solvers.astrometry import (
     _profile_neg2ll,
+    _require_rank,
+    _rms,
     design,
     linear_fit,
     single_star_columns,
@@ -119,8 +121,8 @@ def fit_astrometry_for_sb1(
     sigma = np.hypot(err, jitter)
     a_w = mat / sigma[:, None]
     _, sv, vt = np.linalg.svd(a_w, full_matrices=False)
-    keep = sv > 1e-10 * sv[0]
-    cov = (vt.T * np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)) @ vt
+    _require_rank(sv, 9)
+    cov = (vt.T / sv**2) @ vt
 
     best, jac_c = _campbell_jacobian(*coef[5:9])
     cov_c = jac_c @ cov[5:9, 5:9] @ jac_c.T
@@ -190,7 +192,7 @@ def fit_astrometry_for_sb1(
         companion_mass_msun=m2_val,
         companion_mass_error=m2_err,
         jitter=float(jitter),
-        rms_mas=float(np.std(w - mat @ coef)),
+        rms_mas=_rms(w - mat @ coef),
         n_transits=n_transits,
         tuwe_single=tuwe_single,
         tuwe_orbit=tuwe_orbit,

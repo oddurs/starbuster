@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
+import json
+import re
 import time
 import zipfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, overload
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request
 
 import numpy as np
 import pandas as pd
 
 from starnoodle.sources.http import GaiaServiceError, http_fetch
+from starnoodle.sources.provenance import exact_source_id, utc_now_iso
 
 DEFAULT_RAW_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "raw"
 DATALINK_URL = "https://gea.esac.esa.int/data-server/data"
@@ -44,7 +49,10 @@ def _parse_tuple(cell: object, cast: Callable[[str], Any] = float) -> list[Any]:
 def _parse_bool(value: object) -> bool:
     if isinstance(value, (bool, np.bool_)):
         return bool(value)
-    return str(value).strip().lower() in {"true", "1", "t"}
+    text = str(value).strip().lower()
+    if text not in {"true", "1", "t", "false", "0", "f"}:
+        raise ValueError("Invalid Gaia boolean flag")
+    return text in {"true", "1", "t"}
 
 
 def _resolve_csv_path(
@@ -75,6 +83,38 @@ def list_local_sources(raw_dir: Path | str = DEFAULT_RAW_DIR) -> list[int]:
     return sorted(source_ids)
 
 
+def _epoch_frame(path: Path, requested: str | int | Path, *, rv: bool) -> pd.DataFrame:
+    raw = path.read_bytes()
+    frame = pd.read_csv(io.BytesIO(raw), comment="#", dtype={"source_id": str, "transit_id": str})
+    receipt = path.with_suffix(".csv.json")
+    if receipt.exists():
+        meta = json.loads(receipt.read_bytes())
+        if (
+            not isinstance(meta, dict)
+            or meta.get("sha256") != hashlib.sha256(raw).hexdigest()
+            or meta.get("product") != ("EPOCH_PARAMETERS_RVS_SINGLE" if rv else "EPOCH_ASTROMETRY")
+            or meta.get("release") != "Gaia DR4"
+        ):
+            raise ValueError("Inconsistent Gaia cache receipt")
+        _check_source(frame, exact_source_id(meta.get("source_id")))
+    if str(requested).isdigit():
+        _check_source(frame, exact_source_id(requested))
+    if not frame.empty:
+        ids = frame["transit_id"]
+        if not ids.str.fullmatch("[0-9]+", na=False).all():
+            raise ValueError("Invalid Gaia transit ID")
+        integers = ids.map(int)
+        if (integers > 2**63 - 1).any():
+            raise ValueError("Gaia transit ID exceeds signed 64-bit range")
+        frame["transit_id"] = integers.astype("int64")
+    return frame
+
+
+def _check_source(frame: pd.DataFrame, sid: int) -> None:
+    if frame.empty or "source_id" not in frame or not frame["source_id"].eq(str(sid)).fillna(False).all():
+        raise ValueError(f"Missing or mismatched epoch source ID for {sid}")
+
+
 def load_epoch_astrometry(
     path_or_source_id: str | int | Path,
     raw_dir: Path | str = DEFAULT_RAW_DIR,
@@ -93,7 +133,7 @@ def load_epoch_astrometry(
     if not path.is_file():
         raise FileNotFoundError(f"Epoch astrometry CSV not found: {path}")
 
-    transits = pd.read_csv(path, comment="#")
+    transits = _epoch_frame(path, path_or_source_id, rv=False)
     base_cols = ["t", "theta", "f_al", "w", "err", "transit_id"]
     flag_cols = [
         "used_by_agis_al",
@@ -126,9 +166,9 @@ def load_epoch_astrometry(
                 ipd_vals = _parse_tuple(tr.ipd_error_al, float) if has_ipd else [np.nan] * len(t_vals)
                 ccd_vals = _parse_tuple(tr.ccd_proc_flags, int) if has_ccd_flags else [0] * len(t_vals)
                 t_proc = int(getattr(tr, "transit_proc_flags", 0))
-                blended = bool(getattr(tr, "blended", False))
-                multipeak = bool(getattr(tr, "multipeak", False))
-                iterable = zip(used_vals, t_vals, theta_vals, w_vals, err_vals, ipd_vals, ccd_vals, strict=False)
+                blended = _parse_bool(getattr(tr, "blended", False))
+                multipeak = _parse_bool(getattr(tr, "multipeak", False))
+                iterable = zip(used_vals, t_vals, theta_vals, w_vals, err_vals, ipd_vals, ccd_vals, strict=True)
                 for used, t_ns, theta_deg, w, err, ipd_err, ccd_flag in iterable:
                     if (not only_agis_used or used) and np.isfinite(w) and np.isfinite(err) and err > 0:
                         t = (t_ns + tr.obs_time_bary_corr) / NS_PER_YEAR - REF_EPOCH_YEARS_AFTER_J2010
@@ -149,7 +189,7 @@ def load_epoch_astrometry(
                             )
                         )
             else:
-                for used, t_ns, theta_deg, w, err in zip(used_vals, t_vals, theta_vals, w_vals, err_vals, strict=False):
+                for used, t_ns, theta_deg, w, err in zip(used_vals, t_vals, theta_vals, w_vals, err_vals, strict=True):
                     if (not only_agis_used or used) and np.isfinite(w) and np.isfinite(err) and err > 0:
                         t = (t_ns + tr.obs_time_bary_corr) / NS_PER_YEAR - REF_EPOCH_YEARS_AFTER_J2010
                         rows.append(
@@ -200,14 +240,20 @@ def load_epoch_astrometry(
                 else 0
             )
             df_flat["blended"] = (
-                transits.loc[mask, "blended"].astype(bool).values if "blended" in transits.columns else False
+                transits.loc[mask, "blended"].map(_parse_bool).values if "blended" in transits.columns else False
             )
             df_flat["multipeak"] = (
-                transits.loc[mask, "multipeak"].astype(bool).values if "multipeak" in transits.columns else False
+                transits.loc[mask, "multipeak"].map(_parse_bool).values if "multipeak" in transits.columns else False
             )
-        return df_flat.sort_values("t", ignore_index=True)
+        return _finite_geometry(df_flat.sort_values("t", ignore_index=True))
 
-    return pd.DataFrame(rows, columns=out_cols).sort_values("t", ignore_index=True)
+    return _finite_geometry(pd.DataFrame(rows, columns=out_cols).sort_values("t", ignore_index=True))
+
+
+def _finite_geometry(frame: pd.DataFrame) -> pd.DataFrame:
+    if not frame.empty and not np.isfinite(frame[["t", "theta", "f_al"]].to_numpy(dtype=float)).all():
+        raise ValueError("Non-finite time, scan angle or parallax factor on a retained CCD")
+    return frame
 
 
 def load_epoch_rv(
@@ -225,7 +271,7 @@ def load_epoch_rv(
     if not path.is_file():
         raise FileNotFoundError(f"Epoch RV CSV not found: {path}")
 
-    df = pd.read_csv(path, comment="#")
+    df = _epoch_frame(path, path_or_source_id, rv=True)
     out_cols = ["t", "rv", "rv_err", "transit_id"]
     if df.empty:
         return pd.DataFrame(columns=out_cols)
@@ -245,6 +291,25 @@ def load_epoch_rv(
             "transit_id": df.loc[mask, "transit_id"].astype(np.int64),
         }
     ).sort_values("t", ignore_index=True)
+
+
+def validate_epoch_file(path: Path, sid: int, *, rv: bool) -> None:
+    """Check identity before pairing measurements, including rows rejected by quality cuts."""
+    frame = _epoch_frame(path, path, rv=rv)
+    _check_source(frame, sid)
+    if rv:
+        if "rv_validity_flag" not in frame or frame["transit_id"].duplicated().any():
+            raise ValueError("Expected a validity flag and one RV row per transit")
+        load_epoch_rv(path)
+    else:
+        load_epoch_astrometry(path, include_flags=True)
+
+
+def _validate_product(path: Path, sid: int, suffix: str) -> None:
+    try:
+        validate_epoch_file(path, sid, rv=suffix == ".epoch_rv.csv")
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError, OSError) as exc:
+        raise GaiaServiceError(f"Invalid {suffix} product for Gaia source {sid}", transient=False) from exc
 
 
 def _fetch_datalink_csv_batch(
@@ -277,12 +342,18 @@ def _fetch_datalink_csv_batch(
     if not urls:
         raise ValueError("datalink_urls must contain at least one URL")
 
-    normalized = [int(sid) for sid in source_ids]
+    normalized = [exact_source_id(sid) for sid in source_ids]
     result: dict[int, Path] = {}
     to_fetch: list[int] = []
     for sid in normalized:
         target_path = out_dir / f"{sid}{suffix}"
         if target_path.is_file() and not overwrite:
+            try:
+                _validate_product(target_path, sid, suffix)
+            except GaiaServiceError:
+                if not ignore_errors:
+                    raise
+                continue
             result[sid] = target_path
         elif sid not in to_fetch:
             to_fetch.append(sid)
@@ -325,18 +396,19 @@ def _fetch_datalink_csv_batch(
                     label=f"Gaia DR4 DataLink {retrieval_type} ({len(chunk)} source(s))",
                 )
                 if not zipfile.is_zipfile(io.BytesIO(raw)):
-                    snippet = raw[:200].decode("utf-8", errors="replace").strip()
-                    raise GaiaServiceError(f"Unexpected non-ZIP DataLink response: {snippet!r}")
+                    raise GaiaServiceError("Unexpected non-ZIP DataLink response", transient=True)
 
                 extracted: dict[int, bytes] = {}
                 with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-                    for member in zf.namelist():
-                        if not member.endswith(".csv"):
+                    for member in zf.infolist():
+                        name = Path(member.filename).name
+                        match = re.fullmatch(rf"{retrieval_type}[-_]Gaia[ _]DR4[ _]([0-9]+)\.csv", name)
+                        if not match:
                             continue
-                        matched_sid = next((sid for sid in chunk if str(sid) in member), None)
-                        if matched_sid is not None:
-                            extracted[matched_sid] = zf.read(member)
-
+                        sid = int(match[1])
+                        if sid not in chunk or sid in extracted:
+                            raise GaiaServiceError("Unexpected or duplicate source in DataLink bundle", transient=False)
+                        extracted[sid] = zf.read(member)
                 missing = [sid for sid in chunk if sid not in extracted]
                 if missing:
                     raise GaiaServiceError(
@@ -344,14 +416,37 @@ def _fetch_datalink_csv_batch(
                         transient=False,
                     )
 
-                for sid, content in extracted.items():
-                    target_path = out_dir / f"{sid}{suffix}"
-                    target_path.write_bytes(content)
-                    result[sid] = target_path
+                # Verify the complete chunk before replacing any existing CSV.
+                with TemporaryDirectory(dir=out_dir) as staging:
+                    for sid, content in extracted.items():
+                        candidate = Path(staging) / f"{sid}{suffix}"
+                        candidate.write_bytes(content)
+                        _validate_product(candidate, sid, suffix)
+                        endpoint = urlsplit(backend_url)
+                        receipt = {
+                            "release": "Gaia DR4",
+                            "source_id": str(sid),
+                            "product": retrieval_type,
+                            "data_structure": data_structure,
+                            "retrieved_utc": utc_now_iso(),
+                            "endpoint": f"{endpoint.scheme}://{endpoint.hostname}{endpoint.path}",
+                            "sha256": hashlib.sha256(content).hexdigest(),
+                        }
+                        candidate.with_suffix(".csv.json").write_text(json.dumps(receipt, sort_keys=True) + "\n")
+                    for sid in extracted:
+                        candidate = Path(staging) / f"{sid}{suffix}"
+                        target_path = out_dir / candidate.name
+                        candidate.replace(target_path)
+                        candidate.with_suffix(".csv.json").replace(target_path.with_suffix(".csv.json"))
+                        result[sid] = target_path
                 last_err = None
                 break
-            except GaiaServiceError as exc:
-                last_err = exc
+            except (zipfile.BadZipFile, RuntimeError) as exc:
+                last_err = (
+                    exc
+                    if isinstance(exc, GaiaServiceError)
+                    else GaiaServiceError("Unreadable DataLink archive", transient=True)
+                )
 
         if last_err is not None and not ignore_errors:
             raise last_err
@@ -403,7 +498,7 @@ def fetch_epoch_astrometry(
     datalink_urls: Sequence[str] | None = None,
 ) -> Path:
     """Download a single Gaia DR4 epoch astrometry CSV into dest_dir via ESA DataLink."""
-    sid = int(source_id)
+    sid = exact_source_id(source_id)
     paths = fetch_epoch_astrometry_batch(
         [sid],
         dest_dir=dest_dir,
@@ -461,7 +556,7 @@ def fetch_epoch_rv(
     datalink_urls: Sequence[str] | None = None,
 ) -> Path:
     """Download a single Gaia DR4 epoch RV CSV into dest_dir via ESA DataLink."""
-    sid = int(source_id)
+    sid = exact_source_id(source_id)
     paths = fetch_epoch_rv_batch(
         [sid],
         dest_dir=dest_dir,

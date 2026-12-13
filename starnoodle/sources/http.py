@@ -10,6 +10,7 @@ import random
 import sys
 import threading
 import time
+from http.client import IncompleteRead
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -207,8 +208,8 @@ def _fetch_via_session(
                     raise err
             else:
                 return resp.content
-        except GaiaServiceError:
-            if attempt + 1 >= attempts:
+        except GaiaServiceError as exc:
+            if not exc.transient or attempt + 1 >= attempts:
                 raise
         except (requests.RequestException, TimeoutError, OSError) as exc:
             last_err = exc
@@ -258,7 +259,7 @@ def http_fetch(
                     f"{label} failed with HTTP {exc.code}: {exc.reason}",
                     transient=is_retryable,
                 ) from exc
-        except (URLError, TimeoutError, OSError) as exc:
+        except (IncompleteRead, URLError, TimeoutError, OSError) as exc:
             last_err = exc
             if attempt + 1 >= attempts:
                 raise GaiaServiceError(

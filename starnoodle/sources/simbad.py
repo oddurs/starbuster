@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import sys
 from collections.abc import Mapping, Sequence
 from urllib.parse import urlencode
@@ -11,7 +10,9 @@ from urllib.request import Request
 import numpy as np
 import pandas as pd
 
+from starnoodle.sources.gaia_tap import parse_tap_csv
 from starnoodle.sources.http import GaiaServiceError, finite_float, http_fetch
+from starnoodle.sources.provenance import exact_source_id
 
 SIMBAD_TAP_URL = "https://simbad.harvard.edu/simbad/sim-tap/sync"
 SIMBAD_TAP_MIRRORS: tuple[str, ...] = (
@@ -53,12 +54,10 @@ def _simbad_tap_query(
         )
         try:
             payload = http_fetch(req, timeout=timeout, retries=retries, backoff=1.5, label="SIMBAD TAP query")
-            if not payload.strip():
-                return pd.DataFrame()
-            try:
-                return pd.read_csv(io.BytesIO(payload))
-            except pd.errors.EmptyDataError:
-                return pd.DataFrame()
+            table = parse_tap_csv(payload)
+            if not {"main_id", "otype_txt", "sp_type"}.issubset(table.columns):
+                raise GaiaServiceError("Invalid SIMBAD table schema", transient=False)
+            return table
         except GaiaServiceError as exc:
             last_err = exc
     assert last_err is not None
@@ -89,7 +88,7 @@ def crossmatch_simbad_batch(
 ) -> dict[int, dict[str, object]]:
     """Cross-match Gaia source IDs (and optional RA/Dec coordinates) against SIMBAD TAP.
 
-    Matches first by ``Gaia DR3 <source_id>`` / ``Gaia DR2 <source_id>`` identifier in
+    Matches first by ``Gaia DR4 <source_id>`` identifier in
     ``ident JOIN basic``, then falls back to an ICRS cone search within ``radius_arcsec``
     for any unmatched target with finite ``(ra, dec)``.
     Returns ``{source_id: {"main_id": str | None, "otype": str | None, "sp_type": str | None,
@@ -110,19 +109,19 @@ def crossmatch_simbad_batch(
     coords: dict[int, tuple[float | None, float | None]] = {}
     if isinstance(targets, pd.DataFrame):
         for row in targets.to_dict(orient="records"):
-            sid = int(row["source_id"])
+            sid = exact_source_id(row["source_id"])
             coords[sid] = _valid_coords(row.get("ra"), row.get("dec"))
     else:
         for item in targets:
             if isinstance(item, (int, np.integer, str)):
                 coords[int(item)] = (None, None)
             elif isinstance(item, Mapping):
-                sid = int(str(item["source_id"]))
+                sid = exact_source_id(item["source_id"])
                 coords[sid] = _valid_coords(item.get("ra"), item.get("dec"))
             elif isinstance(item, tuple) and len(item) >= 3:
-                coords[int(item[0])] = _valid_coords(item[1], item[2])
+                coords[exact_source_id(item[0])] = _valid_coords(item[1], item[2])
             else:
-                sid = int(item.source_id)
+                sid = exact_source_id(item.source_id)
                 coords[sid] = _valid_coords(getattr(item, "ra", None), getattr(item, "dec", None))
 
     if not coords:
@@ -140,9 +139,9 @@ def crossmatch_simbad_batch(
 
     query_fn = _active_simbad_tap_query()
 
-    # Step 1: exact batched Gaia DR3 / DR2 identifier lookup.
+    # Source IDs are release-specific. Equal DR2/DR3 numbers do not establish identity.
     sids = list(coords.keys())
-    id_literals = [f"'Gaia DR3 {sid}'" for sid in sids] + [f"'Gaia DR2 {sid}'" for sid in sids]
+    id_literals = [f"'Gaia DR4 {sid}'" for sid in sids]
     in_list = ",".join(id_literals)
     adql_id = (
         "SELECT i.id AS query_id, b.main_id, b.otype_txt, b.sp_type "
@@ -154,11 +153,12 @@ def crossmatch_simbad_batch(
         for row in df_id.to_dict(orient="records"):
             qid = str(row.get("query_id", "")).strip()
             parts = qid.split()
-            if parts and parts[-1].isdigit():
+            if len(parts) == 3 and parts[:2] == ["Gaia", "DR4"] and parts[-1].isdigit():
                 sid = int(parts[-1])
                 if sid in result and result[sid]["main_id"] is None:
                     otype = _clean_str(row.get("otype_txt"))
                     result[sid] = {
+                        "match_method": "Gaia DR4 identifier",
                         "main_id": _clean_str(row.get("main_id")),
                         "otype": otype,
                         "sp_type": _clean_str(row.get("sp_type")),
@@ -191,6 +191,8 @@ def crossmatch_simbad_batch(
                     row = df_cone.iloc[best_idx]
                     otype = _clean_str(row.get("otype_txt"))
                     result[sid] = {
+                        "match_method": "positional candidate",
+                        "sep_arcsec": float(sep_deg[best_idx] * 3600),
                         "main_id": _clean_str(row.get("main_id")),
                         "otype": otype,
                         "sp_type": _clean_str(row.get("sp_type")),

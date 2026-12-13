@@ -12,9 +12,12 @@ from starnoodle.solvers.astrometry import (
     ObservationMask,
     OrbitResult,
     _astrometry_mask,
+    _converged,
     _observation_mask,
     _period_grid,
     _profile_neg2ll,
+    _require_rank,
+    _rms,
     _transit_points_and_rows,
     acceleration_columns,
     design,
@@ -76,8 +79,12 @@ class RVOrbitResult:
     alias_dbic: float
     n_cycles: float
     max_phase_gap: float
+    n_starts: int | None = field(default=None, kw_only=True)
+    n_failed_starts: int | None = field(default=None, kw_only=True)
+    alias_search_complete: bool | None = field(default=None, kw_only=True)
+    alias_search_scope: str | None = field(default=None, kw_only=True)
 
-    def to_dict(self) -> dict[str, float | int]:
+    def to_dict(self) -> dict[str, object]:
         return asdict(self)
 
 
@@ -234,23 +241,27 @@ def fit_rv_orbit(
             bounds=bounds,
             x_scale=[cand[0], 0.1, cand[0]],
         )
+        if not _converged(trial):
+            continue
         trial_params.append(trial.x.copy())
         if best_sol is None or trial.cost < best_sol.cost:
             best_sol = trial
 
-    assert best_sol is not None
+    if best_sol is None:
+        raise RuntimeError("no radial velocity orbit start converged")
     p = best_sol.x.copy()
     rv_jitter = 0.0
 
-    def _refine_rv(p_in: np.ndarray, j_in: float) -> tuple[np.ndarray, np.ndarray, float]:
+    def _refine_rv(p_in: np.ndarray, j_in: float, *, clipped: bool = False) -> tuple[np.ndarray, np.ndarray, float]:
         p_cur = p_in.copy()
         j_cur = j_in
         dof = max(len(v_obs) - 6, 1)
-        for _ in range(6):
+        for iteration in range(6):
             mat = _rv_design(t_days, float(p_cur[0]), float(p_cur[1]), float(p_cur[2]))
             coef, _ = linear_fit(mat, v_obs, v_err, j_cur)
             new_j = solve_jitter(v_obs - mat @ coef, v_err, dof)
-            if abs(new_j - j_cur) < 1e-4:
+            # A changed row set requires a nonlinear refit even at zero jitter.
+            if abs(new_j - j_cur) < 1e-4 and not (clipped and iteration == 0):
                 j_cur = new_j
                 break
             j_cur = new_j
@@ -262,6 +273,8 @@ def fit_rv_orbit(
                 bounds=bounds,
                 x_scale=[p_cur[0], 0.1, p_cur[0]],
             )
+            if not _converged(sol):
+                raise RuntimeError("radial velocity refit did not converge")
             p_cur = sol.x.copy()
         mat = _rv_design(t_days, float(p_cur[0]), float(p_cur[1]), float(p_cur[2]))
         coef, _ = linear_fit(mat, v_obs, v_err, j_cur)
@@ -280,7 +293,7 @@ def fit_rv_orbit(
             t_days = t_days[inlier]
             v_obs = v_obs[inlier]
             v_err = v_err[inlier]
-            p, coef, rv_jitter = _refine_rv(p, 0.0)
+            p, coef, rv_jitter = _refine_rv(p, 0.0, clipped=True)
 
     n_rv = len(v_obs)
     per, ecc, tp = float(p[0]), float(p[1]), float(p[2])
@@ -309,8 +322,8 @@ def fit_rv_orbit(
         step[k] = h
         jac6[:, k] = (_rv_res6(p6 + step) - _rv_res6(p6 - step)) / (2.0 * h)
     _, sv, vt = np.linalg.svd(jac6, full_matrices=False)
-    keep = sv > 1e-10 * sv[0]
-    cov6 = (vt.T * np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)) @ vt
+    _require_rank(sv, 6)
+    cov6 = (vt.T / sv**2) @ vt
     se6 = np.sqrt(np.maximum(0.0, np.diag(cov6)))
 
     fm_spec = float((per * 86400.0) * (k1**3) * ((1.0 - ecc**2) ** 1.5) / (2.0 * np.pi * GM_SUN_KM3_S2))
@@ -359,12 +372,16 @@ def fit_rv_orbit(
         gamma_kms_error=float(se6[3]),
         mass_function_spec=fm_spec,
         mass_function_spec_error=fm_spec_err,
-        rv_rms_kms=float(np.std(resid_final)),
+        rv_rms_kms=_rms(resid_final),
         rv_jitter_kms=float(rv_jitter),
         n_rv=n_rv,
         n_rv_total=n_rv_total,
         rv_dbic_vs_const=rv_dbic_vs_const,
         alias_dbic=alias_dbic,
+        n_starts=len(starts),
+        n_failed_starts=len(starts) - len(trial_params),
+        alias_search_complete=len(starts) == len(trial_params),
+        alias_search_scope="radial velocity grid starts",
         n_cycles=n_cycles,
         max_phase_gap=max_phase_gap,
     )
@@ -489,6 +506,7 @@ def fit_joint_orbit(
         )
 
     best_sol = None
+    failed_joint = 0
     for per_c, ecc_c, tp_c in candidate_pool:
         p_init = _init_params(per_c, ecc_c, tp_c)
 
@@ -497,10 +515,14 @@ def fit_joint_orbit(
             return np.concatenate([(w - w_mod) / err, (v_obs - v_mod) / v_err])
 
         trial = least_squares(_trial_res, p_init, bounds=(lo, hi), x_scale="jac")
+        if not _converged(trial):
+            failed_joint += 1
+            continue
         if best_sol is None or trial.cost < best_sol.cost:
             best_sol = trial
 
-    assert best_sol is not None
+    if best_sol is None:
+        raise RuntimeError("no joint orbit start converged")
     p = best_sol.x
     jitter = 0.0
     rv_jitter = 0.0
@@ -528,6 +550,8 @@ def fit_joint_orbit(
                 return np.concatenate([(w - w_mod) / _sa, (v_obs - v_mod) / _sv])
 
             sol_cur = least_squares(residuals, p_cur, bounds=(lo, hi), x_scale="jac")
+            if not _converged(sol_cur):
+                raise RuntimeError("joint orbit refit did not converge")
             p_cur = sol_cur.x
             w_mod, v_mod = _model_eval(p_cur, base, sin_th, cos_th, t_days)
             new_j_a = solve_jitter(w - w_mod, err, dof_a)
@@ -571,9 +595,8 @@ def fit_joint_orbit(
             p, jitter, rv_jitter, sol = _refine_joint(p, jitter, 0.0)
 
     _, sv, vt = np.linalg.svd(sol.jac, full_matrices=False)  # type: ignore[attr-defined]
-    keep = sv > 1e-10 * sv[0]
-    inv_sv2 = np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)
-    cov = (vt.T * inv_sv2) @ vt
+    _require_rank(sv, 13)
+    cov = (vt.T / sv**2) @ vt
     se = np.sqrt(np.maximum(0.0, np.diag(cov)))
 
     per, ecc, tp, _, _, plx, pma, pmd, a0, inc_r, wr, or_, gam = p
@@ -596,7 +619,7 @@ def fit_joint_orbit(
     coef0, resid0 = linear_fit(base, w, err, 0.0)
     chi2_single = float(resid0 @ resid0)
     tuwe_single = float(np.sqrt(chi2_single / (n_transits - 5)))
-    single_star_rms_mas = float(np.std(w - base @ coef0))
+    single_star_rms_mas = _rms(w - base @ coef0)
     chi2_orbit_formal = float(np.sum((resid_astro / err) ** 2))
     tuwe_orbit = float(np.sqrt(chi2_orbit_formal / dof_astro))
     log_n = float(np.log(n_transits))
@@ -647,7 +670,7 @@ def fit_joint_orbit(
         mass_function=fm_best,
         mass_function_error=fm_err,
         jitter=float(jitter),
-        rms_mas=float(np.std(resid_astro)),
+        rms_mas=_rms(resid_astro),
         single_star_rms_mas=single_star_rms_mas,
         n_transits=n_transits,
         n_ccd_kept=int(dt["n_ccd"].sum()),
@@ -662,6 +685,13 @@ def fit_joint_orbit(
         n_cycles=n_cycles,
         significance=float(a0 / se[8]) if se[8] > 0.0 else float("inf"),
         alias_dbic=astro.alias_dbic,
+        n_starts=len(candidate_pool) + (astro.n_starts or 0),
+        n_failed_starts=failed_joint + (astro.n_failed_starts or 0),
+        # A different RV-selected period cannot inherit astrometric alias clearance.
+        alias_search_complete=astro.alias_search_complete is True
+        and failed_joint == 0
+        and abs(1.0 / float(per) - 1.0 / astro.period) * baseline_days <= 0.5,
+        alias_search_scope="astrometric precursor gap, starts count includes joint fits",
         astrometry_mask=_astrometry_mask(df_astro, ccd_positions, dt),
         rv_mask=_observation_mask(df_rv, rv_positions, rv=True),
         gamma_kms=float(gam),
@@ -669,6 +699,6 @@ def fit_joint_orbit(
         semi_amplitude_kms=k1_kms,
         rv_dbic_vs_const=rv_dbic_vs_const,
         rv_jitter_kms=float(rv_jitter),
-        rv_rms_kms=float(np.std(resid_rv)),
+        rv_rms_kms=_rms(resid_rv),
         n_rv=n_rv,
     )

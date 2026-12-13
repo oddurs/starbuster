@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
+import math
 import signal
 import threading
 import time
@@ -13,6 +15,7 @@ from typing import Any
 from starnoodle import gaia
 from starnoodle.catalog import DiscoveryCatalog
 from starnoodle.export import export_paper_bundle
+from starnoodle.integrity import atomic_write
 from starnoodle.pipeline import dispatch_writer, evaluate_candidates, write_pipeline_report
 from starnoodle.sources.provenance import utc_now_iso
 
@@ -39,10 +42,7 @@ class DaemonConfig:
 
 def _write_heartbeat(path: Path, payload: dict[str, Any]) -> None:
     """Atomically write daemon heartbeat JSON so readers never see a truncated file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    atomic_write(path, json.dumps(payload, indent=2, allow_nan=False))
 
 
 def run_daemon_cycle(
@@ -135,7 +135,7 @@ def run_daemon_cycle(
     return cycle_summary
 
 
-def run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
+def _run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
     """Run polite, resumable, signal-safe continuous discovery cycles with live JSON heartbeat."""
     stop_event = threading.Event()
     started_at = utc_now_iso()
@@ -182,7 +182,7 @@ def run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
                 history.append(summary)
                 last_error = None
             except Exception as exc:
-                last_error = f"{type(exc).__name__}: {exc}"
+                last_error = type(exc).__name__
                 _write_heartbeat(
                     status_path,
                     {
@@ -241,3 +241,24 @@ def run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
             },
         )
     return history
+
+
+def run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
+    """One daemon may own a database at a time; processes release the lock on exit."""
+    if type(cfg.workers) is not int or cfg.workers < 1:
+        raise ValueError("workers must be a positive integer")
+    if any(not math.isfinite(value) or value < 0 for value in (cfg.budget_seconds, cfg.sleep_seconds)):
+        raise ValueError("budgets and sleep intervals must be finite and nonnegative")
+    if cfg.max_cycles is not None and (type(cfg.max_cycles) is not int or cfg.max_cycles < 1):
+        raise ValueError("max_cycles must be a positive integer")
+    lock = cfg.db_path.resolve().with_suffix(cfg.db_path.suffix + ".daemon.lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as stream:
+        try:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError("a daemon already owns this catalog") from exc
+        try:
+            return _run_daemon(cfg)
+        finally:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)

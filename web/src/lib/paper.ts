@@ -1,3 +1,4 @@
+import { matchesHash, readSubmission, regularText } from "./integrity";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -8,6 +9,7 @@ export type ExportFormat =
   | "votable"
   | "provenance"
   | "calibration"
+  | "submission-bibtex"
   | "rnaas"
   | "zenodo"
   | "publishable-ecsv"
@@ -65,6 +67,13 @@ export const EXPORT_ALLOWLIST: Record<ExportFormat, ExportSpec> = {
     filename: "calibration.json",
     downloadName: "stjarna_calibration.json",
     contentType: "application/json; charset=utf-8",
+  },
+  "submission-bibtex": {
+    format: "submission-bibtex",
+    subdir: "submission",
+    filename: "references.bib",
+    downloadName: "references.bib",
+    contentType: "application/x-bibtex; charset=utf-8",
   },
   rnaas: {
     format: "rnaas",
@@ -141,18 +150,25 @@ export function readPaperArtifact(
   const spec = EXPORT_ALLOWLIST[format];
   const baseDir =
     spec.subdir === "submission" ? resolveSubmissionDir() : resolvePaperDir();
-  const targetPath = path.resolve(baseDir, spec.filename);
+  const content = spec.subdir === "submission"
+    ? readSubmission(baseDir, spec.filename)
+    : readScreeningFile(baseDir, spec.filename);
+  return content === null ? null : { spec, content };
+}
 
-  if (!targetPath.startsWith(baseDir + path.sep)) {
-    return null;
+function readScreeningFile(dir: string, name: string): string | null {
+  const content = regularText(dir, name);
+  if (content === null || name === "provenance.json" || name === "calibration.json") return content;
+  const provenance = regularText(dir, "provenance.json");
+  if (!provenance) return null;
+  try {
+    const hashes = JSON.parse(provenance)?.metadata?.artifact_sha256;
+    // Older screening archives predate the digest index.
+    return hashes === undefined || matchesHash(content, hashes?.[name]) ? content : null;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
   }
-  if (!fs.existsSync(targetPath)) {
-    return null;
-  }
-  return {
-    spec,
-    content: fs.readFileSync(targetPath, "utf8"),
-  };
 }
 
 function parsePythonJsonSafe(rawText: string): Record<string, unknown> {
@@ -183,20 +199,23 @@ export function loadProvenanceJson(): Record<string, unknown> | null {
 }
 
 export function loadMethodsSummaryMd(): string | null {
-  const paperDir = resolvePaperDir();
-  const targetPath = path.resolve(paperDir, "methods_summary.md");
-  if (!targetPath.startsWith(paperDir + path.sep)) return null;
-  if (!fs.existsSync(targetPath)) return null;
-  return fs.readFileSync(targetPath, "utf8");
+  return readScreeningFile(resolvePaperDir(), "methods_summary.md");
 }
 
 export function loadExcludedSystemsJson(): Record<string, unknown> | null {
   const artifact = readPaperArtifact("excluded");
   if (!artifact) return null;
   try {
-    return parsePythonJsonSafe(artifact.content);
-  } catch {
-    return null;
+    const payload = parsePythonJsonSafe(artifact.content);
+    const { n_total_vetted: total, n_excluded: rejected, n_publishable: kept, excluded } = payload;
+    if (![total, rejected, kept].every((n) => Number.isSafeInteger(n) && Number(n) >= 0) ||
+        total !== Number(rejected) + Number(kept) || !Array.isArray(excluded) ||
+        excluded.length !== rejected || !excluded.every((row) =>
+          typeof row?.source_id === "string" && /^\d+$/.test(row.source_id))) return null;
+    return payload;
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof TypeError) return null;
+    throw error;
   }
 }
 
@@ -205,18 +224,6 @@ export function loadZenodoJson(): Record<string, unknown> | null {
   if (!artifact) return null;
   try {
     return parsePythonJsonSafe(artifact.content);
-  } catch {
-    return null;
-  }
-}
-
-export function loadFollowupAuditJson(): Record<string, unknown> | null {
-  const rawDir = resolveRepoDir(["data", "raw"]);
-  const targetPath = path.resolve(rawDir, "followup_audit.json");
-  if (!targetPath.startsWith(rawDir + path.sep)) return null;
-  if (!fs.existsSync(targetPath)) return null;
-  try {
-    return parsePythonJsonSafe(fs.readFileSync(targetPath, "utf8"));
   } catch {
     return null;
   }

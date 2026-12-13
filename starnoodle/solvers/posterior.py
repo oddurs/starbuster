@@ -16,6 +16,7 @@ from scipy.special import gammaln
 from starnoodle.solvers.astrometry import (
     OrbitResult,
     OrbitWithAccelResult,
+    _require_rank,
     _restore_observations,
     acceleration_columns,
     design,
@@ -108,7 +109,12 @@ def _weighted_corr_matrix(samples: np.ndarray, weights: np.ndarray) -> list[list
 
 
 def _sokal_ess(chain: np.ndarray) -> float:
-    """Estimate effective sample size from a (n_steps, n_walkers, n_dim) MCMC chain."""
+    """Conservative autocorrelation ESS for an ensemble, with zero for unresolved tails.
+
+    Pool same-walker lag products about the ensemble mean. Apply Geyer's
+    initial monotone sequence to adjacent lag pairs. This is a local mixing
+    diagnostic, not a convergence test with independent chains.
+    """
     n_steps, n_walkers, n_dim = chain.shape
     if n_steps < 4 or not n_walkers or not n_dim or not np.isfinite(chain).all():
         return 0.0
@@ -123,13 +129,20 @@ def _sokal_ess(chain: np.ndarray) -> float:
         var = float(np.mean(xc**2))
         if var <= 1e-30:
             return 0.0
-        max_lag = min(n_steps // 2, 50)
-        tau = 1.0
-        for lag in range(1, max_lag):
-            ac = float(np.mean(xc[:-lag] * xc[lag:])) / var
-            if ac <= 0.0:
+        tau = -1.0
+        previous = float("inf")
+        for lag in range(0, n_steps // 2, 2):
+            even = 1.0 if lag == 0 else float(np.mean(xc[:-lag] * xc[lag:])) / var
+            odd = float(np.mean(xc[: -(lag + 1)] * xc[lag + 1 :])) / var
+            pair = min(previous, even + odd)
+            if pair <= 0:
                 break
-            tau += 2.0 * ac
+            tau += 2 * pair
+            previous = pair
+        else:
+            # A fixed lag cap can manufacture high ESS for walkers stuck in
+            # separate basins. Do not extrapolate an unresolved positive tail.
+            return 0.0
         ess_list.append((n_steps * n_walkers) / max(tau, 1.0))
     return float(min(ess_list))
 
@@ -146,8 +159,15 @@ def _goodman_weare_mcmc(
     """Vectorized Goodman & Weare (2010) affine-invariant stretch-move ensemble sampler."""
     n_walkers, n_dim = init_pos.shape
     half = n_walkers // 2
+    if not 0 <= burn < n_steps:
+        raise ValueError("MCMC requires 0 <= burn < n_steps")
+    # Stretch moves cannot leave the affine span of the starting walkers.
+    if not np.isfinite(init_pos).all() or np.linalg.matrix_rank(init_pos - init_pos[0]) != n_dim:
+        raise ValueError("MCMC initial ensemble does not span parameter space")
     pos = init_pos.copy()
     lp = np.array([log_prob_fn(pos[i]) for i in range(n_walkers)], dtype=float)
+    if not np.isfinite(lp).all():
+        raise ValueError("MCMC initial ensemble outside posterior support")
     chain = np.empty((n_steps, n_walkers, n_dim), dtype=float)
     n_accept = 0
     n_total = 0
@@ -269,8 +289,8 @@ def _sample_marginalized_is(
     full0 = np.concatenate([[result.period, result.eccentricity, result.t_periastron], coef0])
     jac = full_jacobian(base, sin_th, cos_th, t_days, sigma, full0)
     _, sv, vt = np.linalg.svd(jac, full_matrices=False)
-    keep = sv > 1e-10 * sv[0]
-    cov = (vt.T * np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)) @ vt
+    _require_rank(sv, jac.shape[1])
+    cov = (vt.T / sv**2) @ vt
 
     mu3 = np.array([result.period, result.eccentricity, result.t_periastron], dtype=float)
     base_cov3 = 0.5 * (cov[:3, :3] + cov[:3, :3].T)
@@ -378,7 +398,7 @@ def _sample_marginalized_is(
             lp_val, _, _ = _eval_marginalized_3d(float(theta3[0]), float(theta3[1]), float(theta3[2]))
             return lp_val
 
-        chain3, chain_ess, chain_accept = _goodman_weare_mcmc(_log_prob_3d, init3, n_steps=200, burn=60, rng=rng)
+        chain3, chain_ess, chain_accept = _goodman_weare_mcmc(_log_prob_3d, init3, n_steps=1200, burn=200, rng=rng)
         n_m = len(chain3)
         z_m = rng.standard_normal((n_m, n_lin))
         lin_m = np.empty((n_m, n_lin), dtype=float)
@@ -519,8 +539,8 @@ def _sample_joint_mcmc(
         step[k] = h
         jac13[:, k] = (_resid13(p_map + step) - _resid13(p_map - step)) / (2.0 * h)
     _, sv, vt = np.linalg.svd(jac13, full_matrices=False)
-    keep = sv > 1e-10 * sv[0]
-    cov13 = (vt.T * np.where(keep, 1.0 / np.where(keep, sv**2, 1.0), 0.0)) @ vt
+    _require_rank(sv, jac13.shape[1])
+    cov13 = (vt.T / sv**2) @ vt
     cov13 = 0.5 * (cov13 + cov13.T) + np.eye(13) * 1e-14
     chol13 = np.linalg.cholesky(cov13)
 
@@ -593,8 +613,8 @@ def sample_orbit_posterior(
     max_period: float = 20000.0,
     n_samples: int = 4000,
     n_walkers: int = 32,
-    n_steps: int = 300,
-    burn: int = 100,
+    n_steps: int = 1200,
+    burn: int = 200,
     seed: int = 0,
 ) -> PosteriorSummary:
     """Compute local intervals at fixed fit jitter on the fitted measurements.
@@ -669,6 +689,9 @@ def sample_orbit_posterior(
         assumptions={
             "scope": "local to fitted solution, competing modes not assessed",
             "noise": "fixed fitted jitter per channel",
+            "ess": "Local ensemble lag-pair estimate. Zero indicates frozen coordinates or unresolved autocorrelation. Independent-chain convergence untested."
+            if summary.method.endswith("mcmc")
+            else "Inverse sum of squared normalized importance weights. Competing modes untested.",
             "mask": "exact retained fit observations"
             if exact
             else "legacy residual reconstruction, exact fit membership unverified",

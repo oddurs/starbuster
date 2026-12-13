@@ -46,6 +46,16 @@ class RVModeCatalogTests(unittest.TestCase):
             self.assertEqual(points.transit_id.tolist(), list(range(100, 109)))
         self.assertEqual(self.outcomes()["2"]["reason"], "no_epoch_rv")
 
+    def test_implementation_change_invalidates_branch_cache_and_export(self):
+        with patch.object(catalog, "search_rv_modes", return_value={"status": "scored", "promoted": False}) as fit:
+            self.cat.score_rv_modes()
+            stored = json.dumps(self.outcomes()["1"])
+            with patch.object(catalog, "software_manifest", return_value={"revision": "changed"}):
+                stale = catalog._current_secondary(stored, str(self.path))
+                self.assertEqual(stale["reason"], "implementation_changed_since_search")
+                self.assertEqual(self.cat.score_rv_modes()["cached"], 0)
+            self.assertEqual(fit.call_count, 2)
+
     def test_invalid_config_cannot_replace_or_create_results(self):
         self.cat.score_rv_modes(max_nfev=1)
         before = self.outcomes()
@@ -164,7 +174,7 @@ class RVModeCatalogTests(unittest.TestCase):
         self.assertNotIn("modes", stale)
         self.assertEqual(self.outcomes()["1"]["status"], "scored")
         self.path.unlink()
-        self.assertEqual(self.cat.query_results()[0]["rv_modes"]["reason"], "rv_input_unavailable_since_search")
+        self.assertEqual(self.cat.query_results()[0]["rv_modes"]["reason"], "observations_unavailable_since_search")
         self.write_rows()
         other = self.root / "2.epoch_rv.csv"
         other.write_text(self.path.read_text().replace("\n1,", "\n2,"))

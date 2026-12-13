@@ -20,7 +20,7 @@ const CATEGORY_SECTIONS: Array<{
     key: "draft",
     title: "Generated research drafts",
     description:
-      "Immutable per-source candidate manuscripts paired with machine-checked claim ledgers and references.",
+      "Current and archived manuscripts with their claim ledgers and references.",
   },
   {
     key: "run",
@@ -171,7 +171,7 @@ export function PapersBrowser({
                               </Link>
                               {doc.category === "draft" ? (
                                 <StatusPill tone="accent">
-                                  Unsubmitted draft
+                                  {doc.categoryLabel}
                                 </StatusPill>
                               ) : null}
                             </div>

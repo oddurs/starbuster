@@ -14,8 +14,9 @@ from astropy.table import Column, Table
 
 from starnoodle.benchmark import SYSTEMATICS_SUMMARY
 from starnoodle.catalog import DiscoveryCatalog
+from starnoodle.pipeline import current_draft_dossier
 from starnoodle.sources.provenance import build_provenance_record, format_bibtex, utc_now_iso
-from starnoodle.writer import DEFAULT_AFFILIATION, DEFAULT_AUTHOR, tex_text
+from starnoodle.writer import DEFAULT_AFFILIATION, DEFAULT_AUTHOR, dossier_sha256, tex_text
 
 SIGMA_PLX_SYS_MAS = float(SYSTEMATICS_SUMMARY["parallax_sys_sigma_mas"])
 
@@ -41,11 +42,11 @@ def _fmt_asym_tex(
     q_key = post_key or key
     if isinstance(post, dict):
         q = (post.get("quantiles") or {}).get(q_key)
-        if isinstance(q, dict) and all(k in q for k in ("p50", "plus", "minus")):
+        if isinstance(q, dict) and all(q.get(k) is not None for k in ("p16", "p50", "p84")):
             p50 = float(q["p50"])
-            hi = float(q["plus"])
-            lo = float(q["minus"])
-            if np.isfinite(p50) and np.isfinite(hi) and np.isfinite(lo):
+            hi = float(q["p84"]) - p50
+            lo = p50 - float(q["p16"])
+            if np.isfinite(p50) and np.isfinite(hi) and np.isfinite(lo) and min(hi, lo) >= 0:
                 return f"${p50:.{decimals}f}^{{+{hi:.{decimals}f}}}_{{-{lo:.{decimals}f}}}$"
 
     val = row.get(key)
@@ -57,27 +58,17 @@ def _fmt_asym_tex(
     return f"${float(val):.{decimals}f} \\pm {float(err):.{decimals}f}$"
 
 
-def _tex_escape(text: str) -> str:
-    return (
-        text.replace("\\", "\\textbackslash{}")
-        .replace("_", "\\_")
-        .replace("&", "\\&")
-        .replace("%", "\\%")
-        .replace("#", "\\#")
-    )
-
-
 def render_aastex_table(discoveries: list[dict[str, Any]]) -> str:
-    """Render an AASTeX 6.31 deluxetable* of vetted Gaia DR4 orbit candidates."""
+    """Render an AASTeX 6.31 deluxetable* of screened Gaia DR4 orbit candidates."""
     lines = [
-        "% AASTeX 6.31 table of vetted Gaia DR4 orbit candidates",
+        "% AASTeX 6.31 table of screened Gaia DR4 orbit candidates",
         "\\begin{deluxetable*}{lllrrrrrrrrll}",
         "\\tabletypesize{\\scriptsize}",
-        "\\tablecaption{Vetted Gaia DR4 Orbit Candidates\\label{tab:discoveries}}",
+        "\\tablecaption{Screened Gaia DR4 Orbit Candidates\\label{tab:discoveries}}",
         "\\tablehead{",
         "  \\colhead{Desig.} & \\colhead{Gaia DR4 Source ID} & \\colhead{Class} & \\colhead{$P$} & \\colhead{$e$} & "
         "\\colhead{$a_0$} & \\colhead{$i$} & \\colhead{$K_1$} & \\colhead{$f_M$} & "
-        "\\colhead{$M_2$} & \\colhead{$\\Delta\\mathrm{BIC}_j$} & \\colhead{Tier} & \\colhead{Literature} \\\\",
+        "\\colhead{$M_2$} & \\colhead{$\\Delta\\mathrm{BIC}_j$} & \\colhead{Tier} & \\colhead{SIMBAD ID} \\\\",
         "  \\colhead{} & \\colhead{} & \\colhead{} & \\colhead{(d)} & \\colhead{} & "
         "\\colhead{(mas)} & \\colhead{(deg)} & \\colhead{(km\\,s$^{-1}$)} & \\colhead{($M_\\odot$)} & "
         "\\colhead{($M_\\odot$)} & \\colhead{} & \\colhead{} & \\colhead{}",
@@ -88,15 +79,15 @@ def render_aastex_table(discoveries: list[dict[str, Any]]) -> str:
         des = str(r.get("designation") or "").strip()
         cname = str(r.get("custom_name") or "").strip()
         if des and cname:
-            des_tex = f"{_tex_escape(des)} ({_tex_escape(cname)})"
+            des_tex = f"{tex_text(des)} ({tex_text(cname)})"
         elif des:
-            des_tex = _tex_escape(des)
+            des_tex = tex_text(des)
         elif cname:
-            des_tex = _tex_escape(cname)
+            des_tex = tex_text(cname)
         else:
             des_tex = "\\nodata"
-        sid = str(r["source_id"])
-        cls = _tex_escape(str(r.get("classification") or r.get("mode") or "-"))
+        sid = tex_text(str(r["source_id"]))
+        cls = tex_text(str(r.get("classification") or r.get("mode") or "-"))
         p_s = _fmt_asym_tex(r, "period", "period_error", decimals=2)
         e_s = _fmt_asym_tex(r, "eccentricity", "eccentricity_error", decimals=3)
         a0_s = _fmt_asym_tex(r, "semi_major_axis", "semi_major_axis_error", decimals=3)
@@ -108,9 +99,9 @@ def render_aastex_table(discoveries: list[dict[str, Any]]) -> str:
         m2_s = _fmt_asym_tex(r, "m2", "m2_error", decimals=3, post_key="m2")
         dj = r.get("dbic_vs_jerk")
         dj_s = f"${float(dj):.1f}$" if dj is not None and np.isfinite(float(dj)) else "\\nodata"
-        tier = _tex_escape(str(r.get("tier") or "-"))
+        tier = tex_text(str(r.get("tier") or "-"))
         s_id = r.get("simbad_id")
-        lit = _tex_escape(str(s_id)) if s_id and r.get("simbad_known_binary") else "New"
+        lit = tex_text(str(s_id)) if s_id else "\\nodata"
         lines.append(
             f"{des_tex} & {sid} & {cls} & {p_s} & {e_s} & {a0_s} & {i_s} & {k1_s} & {fm_s} & {m2_s} & {dj_s} & {tier} & {lit} \\\\"
         )
@@ -118,14 +109,11 @@ def render_aastex_table(discoveries: list[dict[str, Any]]) -> str:
     lines.extend(
         [
             "\\enddata",
-            "\\tablecomments{Quoted intervals are 16th/50th/84th posterior percentiles from 3D marginalized "
-            "Student-$t$ importance sampling (12- and 14-parameter astrometric fits) or Goodman \\& Weare (2010) "
-            "ensemble MCMC (13-parameter joint astrometry+RV fits). A global Gaia parallax zero-point systematic "
-            "of $\\sigma_{\\varpi,\\mathrm{sys}} = 0.017\\,\\mathrm{mas}$ (Lindegren et al. 2021) contributes "
-            "$\\sigma_{f_M,\\mathrm{sys}} / f_M = 3 \\sigma_{\\varpi,\\mathrm{sys}} / \\varpi$. Perspective "
-            "acceleration displacements remain below $0.22\\,\\mu\\mathrm{as}$ across all discoveries. "
-            "Long-period systems with $P > T_{\\mathrm{baseline}}$ (e.g., BH-012) have broad upper-period "
-            "posterior tails and represent partial-orbit constraints.}",
+            "\\tablecomments{Screening candidates only. Tiers and classes describe model outputs. "
+            "A missing SIMBAD identifier does not establish novelty. "
+            "Asymmetric intervals use conditional posterior percentiles (16, 50, 84). "
+            "Symmetric errors come from the primary fit. Companion masses depend on the assumed stellar mass "
+            "and light distribution. A fitted acceleration does not establish a hierarchical system.}",
             "\\end{deluxetable*}",
             "",
         ]
@@ -154,7 +142,7 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
         for r in discoveries:
             post = r.get("posterior")
             q = (post.get("quantiles") or {}).get(key) if isinstance(post, dict) else None
-            if isinstance(q, dict) and field in q and np.isfinite(float(q[field])):
+            if isinstance(q, dict) and q.get(field) is not None and np.isfinite(float(q[field])):
                 out.append(float(q[field]))
             else:
                 out.append(np.nan)
@@ -180,6 +168,14 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
                     return float(val)
         return np.nan
 
+    def _flag(key: str, name: str) -> Column:
+        values = []
+        for row in discoveries:
+            mw = (row.get("verification") or {}).get("multiwavelength") or {}
+            value = (mw.get("flags") or {}).get(key)
+            values.append(float(value) if isinstance(value, bool) and not mw.get("error_type") else np.nan)
+        return Column(np.array(values, dtype=float), name=name, meta={"ucd": "meta.code"})
+
     table = Table(
         [
             _col_str([str(r["source_id"]) for r in discoveries], name="source_id", ucd="meta.id;meta.main"),
@@ -189,6 +185,18 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
             _col_str([str(r.get("tier") or "") for r in discoveries], name="tier", ucd="meta.code.qual"),
             _col_str([str(r.get("classification") or "") for r in discoveries], name="classification", ucd="src.class"),
             _col_str([str(r.get("mode") or "") for r in discoveries], name="mode", ucd="meta.code"),
+            _col_str([str(r.get("dossier_sha256") or "") for r in discoveries], name="dossier_sha256", ucd="meta.id"),
+            _col_str(
+                [str((r.get("posterior") or {}).get("method") or "") for r in discoveries],
+                name="posterior_method",
+                ucd="meta.code",
+            ),
+            Column(
+                np.array(_post_delta("period", "p50"), dtype=float),
+                name="period_median",
+                unit=u.day,
+                meta={"ucd": "stat.median;time.period"},
+            ),
             _col_float("period", unit=u.day, ucd="time.period"),
             _col_float("period_error", unit=u.day, ucd="stat.error;time.period"),
             Column(
@@ -220,9 +228,9 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
             _col_float("mass_function_error", unit=u.Msun, ucd="stat.error;phys.mass"),
             Column(
                 np.array(fm_sys, dtype=float),
-                name="mass_function_sys_error",
+                name="mass_function_parallax_sensitivity",
                 unit=u.Msun,
-                meta={"ucd": "stat.error.sys;phys.mass"},
+                meta={"ucd": "phys.mass"},
             ),
             _col_float("m1", unit=u.Msun, ucd="phys.mass"),
             _col_float("m2", unit=u.Msun, ucd="phys.mass"),
@@ -233,6 +241,11 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
             _col_float("dbic_vs_jerk", ucd="stat.likelihood"),
             _col_float("loto_max_sigma", ucd="stat.stdev"),
             _col_float("residual_2nd_dbic", ucd="stat.likelihood"),
+            _col_str(
+                [str((r.get("verification") or {}).get("coverage_status") or "UNKNOWN") for r in discoveries],
+                name="verify_coverage",
+                ucd="meta.code.qual",
+            ),
             _col_str([str(r.get("simbad_id") or "") for r in discoveries], name="simbad_id", ucd="meta.id.cross"),
             _col_str(
                 [str((r.get("verification") or {}).get("overall_status") or "") for r in discoveries],
@@ -304,40 +317,8 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
                 name="sed_interpretation",
                 ucd="src.class",
             ),
-            Column(
-                np.array(
-                    [
-                        int(
-                            bool(
-                                (((r.get("verification") or {}).get("multiwavelength") or {}).get("flags") or {}).get(
-                                    "xray_detected"
-                                )
-                            )
-                        )
-                        for r in discoveries
-                    ],
-                    dtype=int,
-                ),
-                name="xray_detected",
-                meta={"ucd": "meta.code"},
-            ),
-            Column(
-                np.array(
-                    [
-                        int(
-                            bool(
-                                (((r.get("verification") or {}).get("multiwavelength") or {}).get("flags") or {}).get(
-                                    "is_eclipsing_binary"
-                                )
-                            )
-                        )
-                        for r in discoveries
-                    ],
-                    dtype=int,
-                ),
-                name="is_eb",
-                meta={"ucd": "meta.code"},
-            ),
+            _flag("xray_detected", "xray_detected"),
+            _flag("is_eclipsing_binary", "is_eb"),
             Column(
                 np.array([_check_metric(r, "scan_angle_psf", "rayleigh_r2psi") for r in discoveries], dtype=float),
                 name="rayleigh_r2psi",
@@ -361,9 +342,9 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
             ),
         ]
     )
-    table.meta["description"] = "Vetted Gaia DR4 astrometric and joint astrometry+RV orbit candidates."
+    table.meta["description"] = "Screened Gaia DR4 astrometric and joint astrometry+RV orbit candidates."
     table.meta["generated_at_utc"] = utc_now_iso()
-    table.meta["parallax_zero_point_sys_mas"] = SIGMA_PLX_SYS_MAS
+    table.meta["parallax_reference_scale_mas"] = SIGMA_PLX_SYS_MAS
     return table
 
 
@@ -396,9 +377,15 @@ def _calibration_notes(calibration: dict[str, Any]) -> list[str]:
     if adv.get("n_adversarial"):
         notes.append(f"Verification rejected {adv['n_rejected']}/{adv['n_adversarial']} synthetic adversarial cases.")
     if adv.get("n_real_benchmarks"):
-        notes.append(
-            f"{adv['n_real_benchmarks_passed']}/{adv['n_real_benchmarks']} reference benchmarks had zero verification failures."
-        )
+        without_failures = adv.get("n_real_benchmarks_without_failures", adv.get("n_real_benchmarks_passed"))
+        if without_failures is not None:
+            notes.append(
+                f"{without_failures}/{adv['n_real_benchmarks']} reference benchmarks had no recorded failure. This can include incomplete checks."
+            )
+        if "n_real_benchmarks_without_failures" in adv and "n_real_benchmarks_passed" in adv:
+            notes.append(
+                f"{adv['n_real_benchmarks_passed']}/{adv['n_real_benchmarks']} benchmarks passed verification."
+            )
     benches = calibration.get("benchmarks") or []
     if benches:
         pulls = [float(b["max_pull_sigma"]) for b in benches if b.get("max_pull_sigma") is not None]
@@ -413,61 +400,37 @@ def render_methods_summary(
     discoveries: list[dict[str, Any]],
     calibration: dict[str, Any] | None = None,
 ) -> str:
-    """Write a concise technical methods and systematics summary (~80% ASD-STE100)."""
+    """Describe the screening archive without asserting per-row checks that may not have run."""
     lines = [
-        "# Methods and Validation Summary",
+        "# Screening methods and limitations",
         "",
-        "## 1. Astrometric and Joint Radial-Velocity Model",
+        f"The archive contains {len(discoveries)} Gaia DR4 primary screening passes. "
+        "It includes sources that may fail verification or lack follow-up. "
+        "The archive does not establish novelty, independent confirmation or publication readiness.",
         "",
-        "Each Gaia DR4 field-of-view transit contains up to nine astrometric field CCD observations.",
-        "The pipeline rejects CCD glitches that deviate by more than 3 sigma from the within-transit median.",
-        "The pipeline collapses the remaining CCD measurements into one inverse-variance transit normal point.",
-        "The 12-parameter Keplerian model combines five single-star astrometric parameters with four linear Thiele-Innes constants and three nonlinear orbital elements (`P`, `e`, `T_p`).",
-        "A vectorized QR-projected periodogram searches an adaptive frequency and geometric period grid from 10 d to three times the observation baseline.",
-        "Variable projection with the exact Golub & Pereyra (1973) Jacobian refines the top six distinct period peaks.",
-        "An iterative loop solves for per-transit excess noise (`jitter`) that sets reduced chi-square to unity and clips transit-level outliers beyond 3 sigma.",
+        "## Orbit models",
         "",
-        "When Gaia DR4 epoch radial velocities exist, `fit_joint_orbit` combines an RV periodogram with the astrometric starts.",
-        "Joint refinement fits 13 parameters simultaneously, resolves the 180-degree ascending-node ambiguity, and applies iterative MAD-scaled RV clipping at 4 sigma.",
-        "When a 12-parameter fit fails vetting, `fit_orbit_with_acceleration` tests a 14-parameter inner-orbit plus outer-acceleration model for hierarchical triples.",
+        "The astrometric model fits a Keplerian photocentre orbit with position, proper motion and parallax. "
+        "Joint fits also use radial velocities. The acceleration model allows additional sky-plane curvature. "
+        "Curvature alone does not identify another companion.",
         "",
-        "## 2. Posterior Uncertainty and Vetting",
+        "The period column gives the primary fit. Asymmetric errors refer to period_median. "
+        "Posterior intervals are conditional on the model and retained observations. "
+        "They can miss aliases. The posterior_method column identifies the sampler where available.",
         "",
-        "For 12- and 14-parameter astrometric fits, the pipeline draws 4000 samples via 3D marginalized Student-t importance sampling (`df = 5`) with exact conditional Gaussian draws of the linear parameters.",
-        "For 13-parameter joint fits, the pipeline runs Goodman & Weare (2010) affine-invariant ensemble MCMC (32 walkers, 300 steps, 100 burn-in steps).",
-        "The catalog stores 16th, 50th, and 84th percentiles, effective sample size, and the full parameter correlation matrix.",
+        "## Systematics",
         "",
-        "False-positive vetting compares the orbital profile likelihood against 5-parameter single-star, 7-parameter acceleration, and 9-parameter jerk nulls with independent free excess jitter.",
-        "A passing orbit requires `dbic_vs_single >= 25`, `dbic_vs_accel >= 20`, `dbic_vs_jerk >= 20`, `a0 / sigma_a0 >= 5`, `e < 0.985`, `tuwe_orbit <= 3.0`, `n_cycles >= 0.4`, and `max_phase_gap <= 0.65`.",
-        "Each passed orbit receives hybrid Leave-One-Transit-Out (LOTO) stability testing via Sherman-Morrison-Woodbury rank-1 influence screening and warm-start nonlinear refits on the 12 highest-leverage transits.",
-        "The catalog attempts a second-orbit residual screen for every usable primary fit, including rejected fits. The residual score leaves the primary verdict unchanged.",
+        f"The mass_function_parallax_sensitivity column gives the first-order change in mass function "
+        f"for a reference shift of {SIGMA_PLX_SYS_MAS:.3f} mas, using three times the fractional parallax change. "
+        "This sensitivity is neither a calibrated DR4 uncertainty nor a correction. "
+        "Perspective acceleration is unmodeled. No source-specific upper bound is established here.",
         "",
-        "## 3. Systematics Budget",
+        "## Calibration",
         "",
-        f"- **Gaia parallax zero-point**: Fits retain raw Gaia DR4 parallax for direct parity with `gaiadr4.nss_two_body_orbit`. A systematic offset of `sigma_plx_sys = {SIGMA_PLX_SYS_MAS:.3f} mas` (Lindegren et al. 2021) adds a fractional systematic mass-function uncertainty `sigma_fM_sys / f_M = 3 * sigma_plx_sys / plx` (2.3% to 6.5% for distant discoveries).",
-        "- **Perspective acceleration**: Maximum astrometric displacement from secular radial-velocity perspective acceleration over the 5.5-year DR4 baseline is `< 0.72 uas` across the 7 benchmarks and `< 0.22 uas` across all vetted discoveries. The pipeline omits this term and reports the upper bound.",
-        "",
+        "Synthetic results apply to the simulated cases and selection steps only. "
+        "They do not estimate the purity of this catalog or the research draft selection.",
+        *[f"- {note}" for note in _calibration_notes(calibration or {})],
     ]
-
-    if calibration is not None:
-        lines.extend(
-            [
-                "## 4. Calibration and Verification",
-                "",
-                *(f"- {note}" for note in _calibration_notes(calibration)),
-                f"- **Current catalog**: `{len(discoveries)}` vetted orbit candidates exported.",
-                "",
-            ]
-        )
-        adv = calibration.get("adversarial")
-        if isinstance(adv, dict):
-            lines.extend(
-                [
-                    "The ten-pillar verification engine (`starnoodle/verify.py`) tests each candidate against Gaia 63-day precession and 0.5/1-year aliases, scan-angle `cos(2*psi)` PSF ellipticity and Rayleigh `R_2psi` coverage uniformity, odd/even out-of-sample transit cross-validation, Shapiro-Wilk normality and Durbin-Watson residual autocorrelation, dark-companion luminosity exclusion from SB1 dilution, Gaia 10-arcsec neighbor blend risk and publication status in five Gaia DR4 NSS tables, LOTO plus posterior ESS stability, multi-wavelength UV/IR/X-ray/variability follow-up (GALEX, 2MASS, AllWISE, eRASS1, 2RXS, TESS EB, ASAS-SN, SB9, APOGEE, LAMOST), RV/SB1 orbital consistency, and CMD binary-sequence lift plus parallax-orbit degeneracy.",
-                    "",
-                ]
-            )
-
     return "\n".join(lines)
 
 
@@ -504,17 +467,32 @@ def export_paper_bundle(
 
     methods_path.write_text(render_methods_summary(discoveries, calibration=calibration), encoding="utf-8")
 
-    v_counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
+    v_counts = {"PASS": 0, "WARN": 0, "FAIL": 0, "ERROR": 0, "UNKNOWN": 0}
     for r in discoveries:
         ver_obj = r.get("verification")
         vst = ver_obj.get("overall_status") if isinstance(ver_obj, dict) else None
         if isinstance(vst, str) and vst in v_counts:
             v_counts[vst] += 1
+        else:
+            v_counts["UNKNOWN"] += 1
 
     prov = build_provenance_record(
         extra={
             "software": "stjarna",
-            "catalog_db": str(catalog.db_path),
+            "catalog_db": Path(catalog.db_path).name,
+            "scope": "Primary screening passes only. No submission or discovery claim.",
+            "input_hashes": {
+                str(r["source_id"]): {
+                    "fit_signature": r.get("data_signature"),
+                    "astrometry": (r.get("astrometry_mask") or {}).get("input_sha256"),
+                    "rv": (r.get("rv_mask") or {}).get("input_sha256"),
+                }
+                for r in discoveries
+            },
+            "artifact_sha256": {
+                f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+                for f in (tex_path, bib_path, ecsv_path, vot_path, methods_path)
+            },
             "n_discoveries": len(discoveries),
             "verification_summary": v_counts,
             "systematics": SYSTEMATICS_SUMMARY,
@@ -558,8 +536,10 @@ def _compute_e_sb1_delta(row: dict[str, Any]) -> float | None:
 
 def filter_publishable_discoveries(
     discoveries: list[dict[str, Any]],
+    *,
+    catalog: DiscoveryCatalog | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Split vetted discoveries into strictly publishable systems and transparently excluded systems."""
+    """Require a current written research draft and the extra catalog cuts. No submission is authorized."""
     publishable: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
 
@@ -573,7 +553,9 @@ def filter_publishable_discoveries(
             reasons.append("missing_verification")
         elif v_status == "FAIL" or ver.get("n_fail") or failed_names:
             reasons.append("verification_fail:" + ",".join(failed_names) if failed_names else "verification_fail")
-        elif v_status not in {"PASS", "WARN"}:
+        elif v_status == "WARN":
+            reasons.append("verification_warn")
+        elif v_status != "PASS":
             reasons.append("unknown_verification_status")
 
         if ver.get("n_error") or any(c.get("status") == "ERROR" for c in checks):
@@ -624,10 +606,13 @@ def filter_publishable_discoveries(
         if not isinstance(r.get("stellar_params"), dict) or not r.get("stellar_params"):
             reasons.append("missing_stellar_params")
 
+        dossier = current_draft_dossier(catalog, r) if catalog is not None and not reasons else None
+        if not reasons and dossier is None:
+            reasons.append("missing_or_stale_written_draft")
         if reasons:
             excluded.append(
                 {
-                    "source_id": int(r["source_id"]),
+                    "source_id": str(r["source_id"]),
                     "designation": r.get("designation"),
                     "custom_name": r.get("custom_name"),
                     "simbad_id": r.get("simbad_id"),
@@ -642,7 +627,15 @@ def filter_publishable_discoveries(
                 }
             )
         else:
-            publishable.append(r)
+            assert dossier is not None
+            publishable.append(
+                {
+                    **r,
+                    "dossier_sha256": dossier_sha256(dossier),
+                    "policy_sha256": dossier["qualification"]["policy_sha256"],
+                    "draft_author": dossier["author"],
+                }
+            )
 
     return publishable, excluded
 
@@ -656,189 +649,62 @@ def render_rnaas_manuscript(
     calibration: dict[str, Any] | None = None,
     followup: dict[str, Any] | None = None,
 ) -> str:
-    """Render a compilable AASTeX 6.31 Research Note (RNAAS) LaTeX manuscript for the publishable catalog."""
-    n_pub = len(publishable)
-    n_exc = len(excluded)
-    n_tot = n_pub + n_exc
-    n_gold = sum(1 for r in publishable if r.get("tier") == "GOLD")
-    n_ver = sum(1 for r in publishable if r.get("tier") == "VERIFIED")
-    n_prov = sum(1 for r in publishable if r.get("tier") == "PROVISIONAL")
-    dark_cands = [r for r in publishable if r.get("classification") == "dark_compact_candidate"]
-    triples = [r for r in publishable if r.get("mode") == "triple"]
-
-    calibration_text = _tex_escape(" ".join(_calibration_notes(calibration or {})))
-
-    dark_sentences: list[str] = []
-    for dc in dark_cands:
-        des = _tex_escape(str(dc.get("designation") or f"Gaia DR4 {dc['source_id']}"))
-        sid = str(dc["source_id"])
-        per = float(dc.get("period") or 0.0)
-        ecc = float(dc.get("eccentricity") or 0.0)
-        a0 = float(dc.get("semi_major_axis") or 0.0)
-        inc = float(dc.get("inclination") or 0.0)
-        m2d = dc.get("m2_dyn_msun") or dc.get("m2")
-        m2_s = f"{float(m2d):.2f}\\,M_\\odot" if m2d is not None else "undetermined"
-        de = (dc.get("verification") or {}).get("dark_exclusion") or {}
-        dil = de.get("dilution_ratio")
-        s1 = de.get("dark_sigma_single")
-        s2 = de.get("dark_sigma_binary")
-        dil_s = f"{float(dil):.3f}" if dil is not None else "N/A"
-        s1_s = f"+{float(s1):.1f}\\sigma" if s1 is not None else "N/A"
-        s2_s = f"+{float(s2):.1f}\\sigma" if s2 is not None else "N/A"
-        dark_sentences.append(
-            f"{des} (Gaia DR4 {sid}) has orbital period $P = {per:.2f}$\\,d, eccentricity $e = {ecc:.3f}$, "
-            f"photocentric semi-major axis $a_0 = {a0:.3f}$\\,mas, inclination $i = {inc:.1f}^\\circ$, "
-            f"SB1-anchored dynamical companion mass $M_{{2,\\mathrm{{dyn}}}} = {m2_s}$ (distinct from the "
-            f"astrometry-only posterior median $M_2$ listed in Table~\\ref{{tab:discoveries}}), and photocentric "
-            f"dilution ratio $a_0 / a_1 = {dil_s}$, excluding a single main-sequence star at ${s1_s}$ and an "
-            f"equal-mass main-sequence inner binary at ${s2_s}$."
-        )
-
-    followup_block = ""
-    if isinstance(followup, dict) and followup:
-        fu_notes: list[str] = []
-        included_ids = {str(r["source_id"]) for r in publishable}
-        sources_fu = followup.get("targets") or followup.get("sources") or followup
-        if isinstance(sources_fu, dict):
-            for sid_k, entry in sources_fu.items():
-                if not isinstance(entry, dict) or str(entry.get("source_id", sid_k)) not in included_ids:
-                    continue
-                des = _tex_escape(str(entry.get("designation") or sid_k))
-                raw_arxiv = entry.get("arxiv")
-                arxiv_d: dict[str, Any] = raw_arxiv if isinstance(raw_arxiv, dict) else {}
-                arxiv_n = arxiv_d.get("n_matches", entry.get("arxiv_matches"))
-                raw_tic = entry.get("tic")
-                tic_d: dict[str, Any] = raw_tic if isinstance(raw_tic, dict) else {}
-                raw_near = tic_d.get("nearest")
-                tic_near: dict[str, Any] = raw_near if isinstance(raw_near, dict) else {}
-                tic_id = tic_near.get("TIC") or entry.get("tic_id")
-                tmag = tic_near.get("Tmag")
-                raw_rv = entry.get("gaia_epoch_rv")
-                rv_d: dict[str, Any] = raw_rv if isinstance(raw_rv, dict) else {}
-                parts = []
-                if arxiv_n is not None:
-                    parts.append(f"{int(arxiv_n)} arXiv matches")
-                if tic_id:
-                    t_str = f"TIC~{_tex_escape(str(tic_id))}"
-                    if tmag:
-                        t_str += f" ($T={float(tmag):.2f}$)"
-                    parts.append(t_str)
-                if rv_d.get("available"):
-                    parts.append("Gaia DR4 epoch RVs archived")
-                if parts:
-                    fu_notes.append(f"{des} ({', '.join(parts)})")
-        if fu_notes:
-            followup_block = (
-                "\nPre-submission archival follow-up checks cover "
-                + "; ".join(fu_notes)
-                + ". Dedicated multi-epoch high-resolution spectroscopy and photometry remain required to confirm "
-                "all compact-object candidates and exclude faint hierarchical inner binaries.\n"
-            )
-
-    table_tex = render_aastex_table(publishable)
-    dark_para = (
-        " ".join(dark_sentences)
-        if dark_sentences
-        else "No system in this subset passes all dark-compact-object luminosity exclusion thresholds."
-    )
-
-    dark_noun = "candidate" if len(dark_cands) == 1 else "candidates"
-    triple_noun = "system" if len(triples) == 1 else "systems"
-    overlap_triples = [
-        str(r.get("designation"))
-        for r in triples
-        if r.get("classification") == "dark_compact_candidate" and r.get("designation")
-    ]
-    triple_clause = (
-        f"{len(triples)} hierarchical triple {triple_noun} (including {', '.join(overlap_triples)}, also counted among the {len(dark_cands)} detached dark compact-object {dark_noun})"
-        if overlap_triples
-        else f"{len(triples)} hierarchical triple {triple_noun}"
-    )
-
+    """Render a local review note. The historical filename does not imply journal clearance."""
+    if any(
+        not r.get("dossier_sha256") or r.get("draft_author") != {"name": author_name, "affiliation": affiliation}
+        for r in publishable
+    ):
+        raise ValueError("a matching written dossier is required for every included candidate")
+    matched = sum(str(row["source_id"]) in (followup or {}).get("targets", {}) for row in publishable)
     lines = [
-        "\\documentclass[RNAAS]{aastex631}",
-        "",
-        "\\shorttitle{Gaia DR4 Orbit Candidates from Stjarna}",
-        rf"\shortauthors{{{tex_text(author_name)}}}",
-        "",
-        "\\begin{document}",
-        "",
-        "\\title{Astrometric and Joint Orbit Candidates in Gaia DR4 from the Stjarna Pipeline}",
-        "",
+        r"\documentclass{aastex702}",
+        r"\begin{document}",
+        r"\title{Unsubmitted research draft. Gaia DR4 candidate orbital solutions}",
         rf"\author{{{tex_text(author_name)}}}",
         rf"\affiliation{{{tex_text(affiliation)}}}",
+        r"% Author contact is required before AASTeX 7 compilation.",
+        r"\begin{abstract}",
+        f"I retained {len(publishable)} candidate orbits for author review and excluded {len(excluded)} other "
+        r"primary screening passes. These checks do not establish novelty, independent confirmation, "
+        r"a hierarchical system or the nature of any companion.",
+        r"\end{abstract}",
         "",
-        "\\begin{abstract}",
-        f"We present {n_pub} candidate astrometric and joint astrometry+radial-velocity orbital "
-        f"solutions extracted from Gaia DR4 epoch astrometry and radial velocities with the \\texttt{{stjarna}} pipeline "
-        f"({n_gold} GOLD, {n_ver} VERIFIED, {n_prov} PROVISIONAL; {n_exc} additional candidates are held in an explicit "
-        f"exclusion list pending follow-up). "
-        f"The publishable catalog includes {len(dark_cands)} detached main-sequence dark compact-object {dark_noun} "
-        f"and {triple_clause}. Dedicated spectroscopic and photometric follow-up is required "
-        f"before claiming definitive compact-object confirmations.",
-        "\\end{abstract}",
+        r"I used \texttt{stjarna} to assess Gaia DR4 orbital solutions \citep{gaia_dr4}. "
+        "The local selection requires a current written dossier, complete verification, "
+        "matching observation and posterior records, and a chronological prediction test. "
+        "Each held-out block must favor the orbit over acceleration alone in log score. "
+        "The pooled root mean square residual must also decrease. The comparison uses fitted "
+        "parameters and reuses the selected targets. It does not estimate survey purity.",
         "",
-        "\\keywords{Astrometry (80) --- Binary stars (154) --- Compact objects (288) --- Gaia (2360)}",
+        "Additional exclusions address previously cataloged astrometric solutions, "
+        "spectroscopic eccentricity discrepancies, possible annual aliases and missing stellar data. "
+        "The source identifiers and dossier digests link the included rows to their evidence. "
+        r"See \texttt{excluded\_systems.json} for the other decisions.",
         "",
-        "\\section{Introduction}",
-        "Gaia Data Release 4 (DR4) provides epoch along-scan astrometry and epoch radial velocities over a 5.5\\,yr "
-        "baseline \\citep{gaia_dr4}. Many binary and hierarchical triple systems remain absent from the published "
-        "astrometric \\texttt{nss\\_two\\_body\\_orbit} table because of outer-body acceleration, high eccentricity, "
-        "or spectroscopic-only modeling. We developed \\texttt{stjarna}, an open-source orbit discovery, ten-pillar "
-        "verification, and publication pipeline, to identify candidate orbits and flag dark compact-object "
-        "candidates for ground-based follow-up.",
-        "",
-        "\\section{Method and Ten-Pillar Verification}",
-        "Each Gaia field-of-view transit contains up to nine astrometric field CCD observations. The pipeline rejects "
-        "CCD glitches beyond $3\\sigma$ from the within-transit median and forms inverse-variance transit normal points. "
-        "A vectorized QR-projected periodogram searches periods from 10\\,d to three times the observation baseline. "
-        "Variable projection with the exact \\citet{golub_pereyra1973} Jacobian refines the top peaks for 12-parameter "
-        "astrometric, 13-parameter joint astrometry+RV, and 14-parameter inner-orbit plus outer-acceleration models. "
-        "Uncertainties come from 3D marginalized Student-$t$ ($\\nu = 5$) importance sampling with exact conditional "
-        "linear draws (falling back to 3D ensemble MCMC when $\\mathrm{ESS} < 200$) or 13D \\citet{goodman_weare2010} "
-        "affine-invariant ensemble MCMC for joint fits.",
-        "",
-        "The ten verification checks cover (1) Gaia 63\\,d precession and "
-        "0.5/1\\,yr aliases plus phase-gap coverage; (2) scan-angle $\\cos(2\\psi)/\\sin(2\\psi)$ PSF-ellipticity "
-        "modulation and Rayleigh $R_{2\\psi}$ scan-angle uniformity; (3) odd/even transit out-of-sample "
-        "cross-validation; (4) Shapiro-Wilk residual normality and Durbin-Watson temporal autocorrelation; "
-        "(5) main-sequence dark-companion luminosity exclusion from SB1 photocentric dilution (requiring "
-        "$a_0/a_1 \\ge 0.85$ and $\\log g \\ge 3.8$); (6) Gaia 10\\arcsec\\ neighbor cone search and five-table DR4 "
-        "NSS publication status; (7) Leave-One-Transit-Out (LOTO) stability and posterior ESS; (8) multi-wavelength "
-        "GALEX, 2MASS, AllWISE (with $W1 \\ge 8$, $W2 \\ge 7$ saturation guard), eRASS1, 2RXS, TESS EB, ASAS-SN, "
-        "SB9, APOGEE, and LAMOST archive cross-matches; (9) RV and SB1 orbital consistency; and (10) CMD "
-        "binary-sequence lift plus parallax--orbit degeneracy. "
-        f"{calibration_text}",
-        "",
-        "\\section{Publishable Catalog and Notable Systems}",
-        f"From {n_tot} vetted candidates, strict publication cuts retain {n_pub} systems and exclude {n_exc} systems "
-        "after requiring complete verification coverage and complete queries of the five selected Gaia DR4 NSS tables. "
-        "These checks do not establish novelty. We exclude verification errors, unknown publication status, "
-        "a pillar \\texttt{FAIL}, an existing DR4 \\texttt{PUBLISHED\\_ASTRO} solution, "
-        "or an unresolved $|e_{\\mathrm{astro}} - e_{\\mathrm{SB1}}| > 0.35$ eccentricity discrepancy. "
-        "The full exclusion manifest with quantitative reasons is distributed in \\texttt{excluded\\_systems.json}.",
-        "",
-        dark_para,
-        followup_block.strip(),
-        "",
-        "A global Gaia parallax zero-point systematic of $\\sigma_{\\varpi,\\mathrm{sys}} = 0.017$\\,mas "
-        "\\citep{lindegren2021} contributes $\\sigma_{f_M,\\mathrm{sys}}/f_M = 3\\sigma_{\\varpi,\\mathrm{sys}}/\\varpi$. "
-        "Perspective acceleration displacements remain below $0.22\\,\\mu$as across all systems.",
-        "",
-        table_tex.strip(),
-        "",
-        "\\section{Data Availability and Acknowledgments}",
-        "The \\texttt{stjarna} source code, machine-readable publishable catalogs (\\texttt{catalog\\_publishable.ecsv}, "
-        "\\texttt{catalog\\_publishable.vot}), exclusion manifest, and SHA-256 checksums are archived on Zenodo and "
-        "GitHub. This work uses data from the European Space Agency mission Gaia, the SIMBAD database, and the "
-        "VizieR catalogue access tool (CDS, Strasbourg, France).",
-        "",
-        "\\bibliography{references}",
-        "\\bibliographystyle{aasjournal}",
-        "",
-        "\\end{document}",
-        "",
+        *(tex_text(note) for note in _calibration_notes(calibration or {})),
     ]
+    if matched:
+        lines.append(
+            f"The supplied follow-up index lists {matched} retained sources. Its entries require individual review."
+        )
+    if publishable:
+        lines.append(render_aastex_table(publishable[:10]))
+        if len(publishable) > 10:
+            lines.append("The table shows the first ten rows. The machine-readable catalog contains all retained rows.")
+    else:
+        lines.append("No source qualifies for this draft.")
+    lines.extend(
+        [
+            "",
+            "This draft uses European Space Agency Gaia products processed by DPAC. "
+            "The author must verify data access and citations, supply contact and postal details, "
+            "complete disclosures and approve the scientific claims. No submission or deposit has been made by this export.",
+            r"\bibliographystyle{aasjournalv7.1}",
+            r"\bibliography{references}",
+            r"\end{document}",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -850,33 +716,20 @@ def build_zenodo_metadata(
     affiliation: str = DEFAULT_AFFILIATION,
     version: str = "0.1.0",
 ) -> dict[str, Any]:
-    """Build valid Zenodo .zenodo.json deposit metadata for the stjarna submission bundle."""
+    """Prepare local metadata for author review before any deposit."""
     return {
         "title": "Stjarna: Gaia DR4 Astrometric and Joint Orbit Candidates",
         "upload_type": "dataset",
         "version": version,
         "description": (
-            f"Gaia DR4 orbit candidate bundle produced by the stjarna pipeline. "
-            f"Contains {len(publishable)} candidate astrometric, joint astrometry+RV, and hierarchical "
-            f"triple orbits (with {len(excluded)} transparently excluded systems documented in excluded_systems.json), "
-            f"AASTeX 6.31 RNAAS manuscript draft, BibTeX references, Astropy ECSV and IVOA VOTable 1.4 catalogs, "
-            f"and SHA-256 integrity checksums. Candidates require spectroscopic and photometric follow-up."
+            f"Unsubmitted research draft with {len(publishable)} Gaia DR4 candidate orbital solutions. "
+            f"The exclusion manifest lists {len(excluded)} other primary screening passes. "
+            "These local analyses require independent follow-up and author review."
         ),
         "creators": [{"name": author_name, "affiliation": affiliation}],
         "license": "CC-BY-4.0",
-        "keywords": [
-            "Gaia DR4",
-            "astrometry",
-            "binary stars",
-            "hierarchical triples",
-            "compact objects",
-            "orbital elements",
-            "VOTable",
-        ],
-        "notes": (
-            "Uses public European Space Agency Gaia DR4 archive data, SIMBAD, and VizieR "
-            "(GALEX, 2MASS, AllWISE, eRASS1, 2RXS, TESS EB, ASAS-SN, SB9, APOGEE, LAMOST)."
-        ),
+        "keywords": ["Gaia DR4", "astrometry", "orbital elements", "VOTable"],
+        "notes": "Proposed metadata only. Confirm licensing, credit and data citations before deposit.",
     }
 
 
@@ -894,7 +747,7 @@ def export_submission_bundle(
     dest.mkdir(parents=True, exist_ok=True)
 
     discoveries = catalog.query_results(passed_only=True)
-    publishable, excluded = filter_publishable_discoveries(discoveries)
+    publishable, excluded = filter_publishable_discoveries(discoveries, catalog=catalog)
 
     calibration: dict[str, Any] | None = None
     if calibration_path is not None and Path(calibration_path).exists():
@@ -926,13 +779,23 @@ def export_submission_bundle(
     bib_path.write_text(format_bibtex(), encoding="utf-8")
 
     table = build_astropy_table(publishable)
-    table.meta["description"] = "Filtered Gaia DR4 orbit candidates from stjarna."
+    table.meta["description"] = "Unsubmitted candidate research draft. Dossier hashes identify the reviewed evidence."
     table.write(ecsv_path, format="ascii.ecsv", overwrite=True)
 
     vot = from_table(table)
     writeto(vot, str(vot_path))
 
     excluded_payload = {
+        "status": "DRAFT_UNSUBMITTED",
+        "scope": "Current written dossiers passing additional catalog checks. No publication approval.",
+        "included": [
+            {
+                "source_id": str(row["source_id"]),
+                "dossier_sha256": row["dossier_sha256"],
+                "policy_sha256": row["policy_sha256"],
+            }
+            for row in publishable
+        ],
         "generated_at_utc": utc_now_iso(),
         "software": "stjarna",
         "n_total_vetted": len(discoveries),
@@ -940,7 +803,7 @@ def export_submission_bundle(
         "n_excluded": len(excluded),
         "excluded": excluded,
     }
-    _atomic_write_text(excluded_path, json.dumps(excluded_payload, indent=2))
+    _atomic_write_text(excluded_path, json.dumps(excluded_payload, indent=2, allow_nan=False))
 
     zenodo_payload = build_zenodo_metadata(publishable, excluded, author_name=author_name, affiliation=affiliation)
     _atomic_write_text(zenodo_path, json.dumps(zenodo_payload, indent=2))
@@ -958,6 +821,7 @@ def export_submission_bundle(
 
     return {
         "out_dir": str(dest),
+        "status": "DRAFT_UNSUBMITTED",
         "n_total_vetted": len(discoveries),
         "n_publishable": len(publishable),
         "n_excluded": len(excluded),

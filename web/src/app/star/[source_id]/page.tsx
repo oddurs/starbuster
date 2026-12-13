@@ -19,7 +19,6 @@ import {
 } from "@/lib/format";
 import { CorrelationHeatmap } from "@/components/CorrelationHeatmap";
 import { StarCitationTools } from "@/components/StarCitationTools";
-import { StarNameEditor } from "@/components/StarNameEditor";
 import { VerificationScorecard } from "@/components/VerificationScorecard";
 import { EclipseMotionComparison } from "@/components/EclipseMotionComparison";
 import { RVModeComparison } from "@/components/RVModeComparison";
@@ -305,10 +304,7 @@ export default async function StarDetailPage(context: {
           ) : null}
         </div>
 
-        <StarNameEditor
-          sourceId={d.source_id}
-          initialName={d.custom_name ?? null}
-        />
+        {d.custom_name ? <p className="mt-2 text-sm text-zinc-700">{d.custom_name}</p> : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
           <span>{formatClassification(d.classification)}</span>

@@ -142,6 +142,7 @@ export interface NeighborBlend {
 }
 
 export interface NssStatus {
+  coverage_status?: string;
   nss_tables: string[];
   nss_solution_types: string[];
   publication_status:

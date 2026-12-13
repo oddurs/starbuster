@@ -14,6 +14,10 @@ GAIA_RELEASE_METADATA: dict[str, str] = {
     "reference_epoch": "J2017.5",
     "reference_frame": "Gaia-CRF4 (ICRS)",
     "time_scale": "TCB (barycentric)",
+    "documentation": "https://gea.esac.esa.int/archive/documentation/GDR4/",
+    "epoch_astrometry_time": "(obs_time_tcb + obs_time_bary_corr) in ns since JD 2455197.5 TCB",
+    "epoch_rv_time": "obs_time_rv in barycentric TCB days since JD 2455197.5, correction already applied",
+    "analysis_units": "Julian years from J2017.5, scan angle radians, AL position mas, RV km/s",
     "archive_url": "https://gea.esac.esa.int/archive/",
     "tap_endpoint": "https://gea.esac.esa.int/tap-server/tap/sync",
     "datalink_endpoint": "https://gea.esac.esa.int/data-server/data",
@@ -32,12 +36,13 @@ BIBTEX_ENTRIES: dict[str, dict[str, str]] = {
         "doi": "10.1051/0004-6361/201629272",
     },
     "gaia_dr4": {
-        "entry_type": "article",
-        "author": "{Gaia Collaboration} and Vallenari, A. and Brown, A. G. A. and Prusti, T. and others",
-        "title": "{Gaia Data Release 4: Summary of the content and survey properties}",
-        "journal": "Astronomy \\& Astrophysics",
+        "entry_type": "misc",
+        "author": "{Gaia Collaboration} and Brown, A. G. A. and Vallenari, A. and Sahlmann, J. and others",
+        "title": "{Gaia Data Release 4. Content and Properties}",
         "year": "2026",
-        "note": "ESA Gaia Archive DR4",
+        "archivePrefix": "arXiv",
+        "eprint": "2612.06191",
+        "url": "https://arxiv.org/abs/2612.06191",
     },
     "gaia_nss": {
         "entry_type": "article",
@@ -192,3 +197,11 @@ def build_provenance_record(
     if extra:
         record["metadata"] = dict(extra)
     return record
+
+
+def exact_source_id(value: object) -> int:
+    """Reject identifiers that could have lost digits through floating-point inference."""
+    text = str(value).strip()
+    if not (text.isascii() and text.isdecimal() and 0 < int(text) < 2**63):
+        raise ValueError("expected a positive signed 64-bit decimal Gaia source ID")
+    return int(text)

@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from starnoodle.sources.http import GaiaServiceError, finite_float, http_fetch
+from starnoodle.sources.provenance import exact_source_id
 
 _SQL_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -195,12 +196,22 @@ def tap_query(
     params = urlencode({"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": adql})
     req = Request(f"{tap_url}?{params}", headers={"User-Agent": "starnoodle/0.1"})
     payload = http_fetch(req, timeout=timeout, retries=retries, backoff=backoff, label="Gaia TAP query")
-    if not payload.strip():
-        return pd.DataFrame()
+    return parse_tap_csv(payload)
+
+
+def parse_tap_csv(payload: bytes) -> pd.DataFrame:
+    """An empty result still has column names. Parse Gaia IDs before any float inference."""
+    if not payload.strip() or payload.lstrip().startswith(b"<"):
+        raise GaiaServiceError("Expected a TAP CSV header", transient=True)
     try:
-        return pd.read_csv(io.BytesIO(payload))
-    except pd.errors.EmptyDataError:
-        return pd.DataFrame()
+        df = pd.read_csv(io.BytesIO(payload), dtype={"source_id": str})
+        if "source_id" in df and not df.empty:
+            df["source_id"] = df["source_id"].map(exact_source_id)
+        if not isinstance(df.index, pd.RangeIndex):
+            raise ValueError("Unexpected CSV row width")
+        return df
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise GaiaServiceError("Malformed TAP CSV response", transient=True) from exc
 
 
 _ORIG_TAP_QUERY = tap_query
@@ -227,9 +238,7 @@ def fetch_published_orbit(
     retries: int = 3,
 ) -> pd.Series:
     """Fetch published Gaia DR4 orbital elements and metadata for a source from TAP."""
-    sid = int(source_id)
-    if sid <= 0:
-        raise ValueError(f"source_id must be a positive integer, got {source_id!r}")
+    sid = exact_source_id(source_id)
     if not _SQL_IDENT_RE.fullmatch(table):
         raise ValueError(f"Invalid Gaia TAP table identifier: {table!r}")
     if columns is None:
@@ -310,7 +319,7 @@ def verify_unmodeled_batch(
     tap_url: str = TAP_URL,
 ) -> dict[int, dict[str, bool]]:
     """Batch-check whether Gaia DR4 source IDs are absent from NSS orbit, accel, and BH tables."""
-    unique_ids = list(dict.fromkeys(int(sid) for sid in source_ids))
+    unique_ids = list(dict.fromkeys(exact_source_id(sid) for sid in source_ids))
     if not unique_ids:
         return {}
 
@@ -322,7 +331,8 @@ def verify_unmodeled_batch(
     )
     hits: dict[str, set[int]] = {key: set() for key, _ in tables}
     for i in range(0, len(unique_ids), 200):
-        ids_sql = ",".join(str(sid) for sid in unique_ids[i : i + 200])
+        batch = unique_ids[i : i + 200]
+        ids_sql = ",".join(str(sid) for sid in batch)
         for key, table_name in tables:
             df = query_fn(
                 f"SELECT source_id FROM {table_name} WHERE source_id IN ({ids_sql})",
@@ -330,8 +340,12 @@ def verify_unmodeled_batch(
                 retries=retries,
                 tap_url=tap_url,
             )
-            if not df.empty:
-                hits[key].update(df["source_id"].astype(int))
+            if "source_id" not in df:
+                raise GaiaServiceError("Invalid NSS response schema", transient=False)
+            found = {exact_source_id(value) for value in df["source_id"]}
+            if not found.issubset(batch):
+                raise GaiaServiceError("Unexpected source in NSS query", transient=False)
+            hits[key].update(found)
 
     out: dict[int, dict[str, bool]] = {}
     for sid in unique_ids:
@@ -435,25 +449,15 @@ def query_unmodeled_candidates(
     if len(ranges) == 1:
         parts = [_query_slice(ranges[0])]
     else:
-
-        def _query_slice_safe(bounds: tuple[int, int]) -> pd.DataFrame | None:
-            try:
-                return _query_slice(bounds)
-            except GaiaServiceError:
-                return None
-
         with ThreadPoolExecutor(max_workers=min(5, len(ranges))) as pool:
-            raw_parts = list(pool.map(_query_slice_safe, ranges))
-        parts = [p for p in raw_parts if p is not None]
-        if not parts:
-            raise GaiaServiceError("All Gaia TAP candidate slice queries failed or timed out")
+            parts = list(pool.map(_query_slice, ranges))
 
     non_empty = [p for p in parts if not p.empty]
     if not non_empty:
         return pd.DataFrame(columns=out_cols)
 
     df = pd.concat(non_empty, ignore_index=True).drop_duplicates(subset=["source_id"])
-    ids_sql = ",".join(str(int(sid)) for sid in df["source_id"])
+    ids_sql = ",".join(str(exact_source_id(sid)) for sid in df["source_id"])
     nss = query_fn(
         f"SELECT source_id FROM gaiadr4.nss_two_body_orbit WHERE source_id IN ({ids_sql})",
         timeout=timeout,
@@ -472,7 +476,7 @@ def query_unmodeled_candidates(
     sort_col = sort_by if sort_by in df.columns else "ruwe"
     df = df.sort_values(sort_col, ascending=False, ignore_index=True).head(limit)
 
-    ids_sql = ",".join(str(int(sid)) for sid in df["source_id"])
+    ids_sql = ",".join(str(exact_source_id(sid)) for sid in df["source_id"])
     ap = query_fn(
         f"SELECT source_id, mass_flame, mass_gspphot, teff_gspphot FROM gaiadr4.ap_xp WHERE source_id IN ({ids_sql})",
         timeout=timeout,
@@ -634,18 +638,8 @@ def query_halo_bh_candidates(
     if len(ranges) == 1:
         parts = [_query_slice(ranges[0])]
     else:
-
-        def _query_slice_safe(bounds: tuple[int, int]) -> pd.DataFrame | None:
-            try:
-                return _query_slice(bounds)
-            except GaiaServiceError:
-                return None
-
         with ThreadPoolExecutor(max_workers=min(5, len(ranges))) as pool:
-            raw_parts = list(pool.map(_query_slice_safe, ranges))
-        parts = [p for p in raw_parts if p is not None]
-        if not parts:
-            raise GaiaServiceError("All Gaia TAP halo BH slice queries failed or timed out")
+            parts = list(pool.map(_query_slice, ranges))
 
     non_empty = [p for p in parts if not p.empty]
     if not non_empty:
@@ -940,24 +934,19 @@ def _query_sliced_gaia_source(
             f"WHERE source_id BETWEEN {int(lo)} AND {int(hi)} "
             f"AND {where_sql}"
         )
-        return query_fn(adql, timeout=timeout, retries=retries)
+        part = query_fn(adql, timeout=timeout, retries=retries)
+        if "source_id" not in part:
+            raise GaiaServiceError(f"Invalid {label} slice response schema", transient=False)
+        return part
 
+    if not ranges:
+        raise ValueError("At least one source ID range is required")
     if len(ranges) == 1:
         parts = [_query_slice(ranges[0])]
     else:
-
-        def _query_slice_safe(bounds: tuple[int, int]) -> pd.DataFrame | None:
-            try:
-                return _query_slice(bounds)
-            except GaiaServiceError:
-                return None
-
-        # Respect ESA's 5-concurrent-job cap by limiting worker concurrency to 4.
+        # Each slice contributes to the requested sample. A failed slice invalidates that sample.
         with ThreadPoolExecutor(max_workers=min(4, len(ranges))) as pool:
-            raw_parts = list(pool.map(_query_slice_safe, ranges))
-        parts = [p for p in raw_parts if p is not None]
-        if not parts:
-            raise GaiaServiceError(f"All Gaia TAP {label} slice queries failed or timed out")
+            parts = list(pool.map(_query_slice, ranges))
 
     non_empty = [p for p in parts if not p.empty]
     if not non_empty:
@@ -976,7 +965,7 @@ def _attach_ap_xp_params(
     """Attach Gaia DR4 ap_xp stellar parameters (m1, teff_gspphot, optional extras) to df."""
     if df.empty:
         return df
-    sids = [int(s) for s in df["source_id"].drop_duplicates()]
+    sids = [exact_source_id(s) for s in df["source_id"].drop_duplicates()]
     cols = ["source_id", "mass_flame", "mass_gspphot", "teff_gspphot", *extra_cols]
     cols_sql = ", ".join(dict.fromkeys(cols))
     parts: list[pd.DataFrame] = []
@@ -1082,7 +1071,7 @@ def query_wd_companion_candidates(
         return pd.DataFrame(columns=out_cols)
 
     if exclude_source_ids:
-        excluded_set = {int(s) for s in exclude_source_ids}
+        excluded_set = {exact_source_id(s) for s in exclude_source_ids}
         df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
         if df.empty:
             return pd.DataFrame(columns=out_cols)
@@ -1101,7 +1090,7 @@ def query_wd_companion_candidates(
         return pd.DataFrame(columns=out_cols)
 
     status = verify_fn(df["source_id"].astype(int).tolist(), timeout=timeout, retries=retries)
-    df = df[df["source_id"].astype(int).map(lambda s: not status.get(s, {}).get("in_nss_two_body", False))].copy()
+    df = df[df["source_id"].astype(int).map(lambda s: status.get(s, {}).get("in_nss_two_body") is False)].copy()
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
@@ -1180,7 +1169,7 @@ def query_mdwarf_planet_candidates(
         return pd.DataFrame(columns=out_cols)
 
     if exclude_source_ids:
-        excluded_set = {int(s) for s in exclude_source_ids}
+        excluded_set = {exact_source_id(s) for s in exclude_source_ids}
         df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
         if df.empty:
             return pd.DataFrame(columns=out_cols)
@@ -1200,7 +1189,7 @@ def query_mdwarf_planet_candidates(
         return pd.DataFrame(columns=out_cols)
 
     status = verify_fn(df["source_id"].astype(int).tolist(), timeout=timeout, retries=retries)
-    df = df[df["source_id"].astype(int).map(lambda s: not status.get(s, {}).get("in_nss_two_body", False))].copy()
+    df = df[df["source_id"].astype(int).map(lambda s: status.get(s, {}).get("in_nss_two_body") is False)].copy()
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
@@ -1278,7 +1267,7 @@ def query_metal_poor_giant_candidates(
         return pd.DataFrame(columns=out_cols)
 
     if exclude_source_ids:
-        excluded_set = {int(s) for s in exclude_source_ids}
+        excluded_set = {exact_source_id(s) for s in exclude_source_ids}
         df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
         if df.empty:
             return pd.DataFrame(columns=out_cols)
@@ -1291,7 +1280,7 @@ def query_metal_poor_giant_candidates(
         return pd.DataFrame(columns=out_cols)
 
     status = verify_fn(df["source_id"].astype(int).tolist(), timeout=timeout, retries=retries)
-    df = df[df["source_id"].astype(int).map(lambda s: not status.get(s, {}).get("in_nss_two_body", False))].copy()
+    df = df[df["source_id"].astype(int).map(lambda s: status.get(s, {}).get("in_nss_two_body") is False)].copy()
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
@@ -1369,7 +1358,7 @@ def query_unmodeled_rv_astro_candidates(
         return pd.DataFrame(columns=out_cols)
 
     if exclude_source_ids:
-        excluded_set = {int(s) for s in exclude_source_ids}
+        excluded_set = {exact_source_id(s) for s in exclude_source_ids}
         df = df[~df["source_id"].astype(int).isin(excluded_set)].copy()
         if df.empty:
             return pd.DataFrame(columns=out_cols)
@@ -1450,7 +1439,7 @@ def fetch_stellar_parameters(
 
     Returns ``{source_id: {col: float | None, ...}}`` with JSON-safe ``None`` for missing/NaN values.
     """
-    unique_ids = list(dict.fromkeys(int(sid) for sid in source_ids))
+    unique_ids = list(dict.fromkeys(exact_source_id(sid) for sid in source_ids))
     if not unique_ids:
         return {}
 
@@ -1501,7 +1490,7 @@ def fetch_stellar_parameters(
     by_id: dict[int, dict[str, object]] = {}
     if not merged.empty:
         for row in merged.to_dict(orient="records"):
-            by_id[int(row["source_id"])] = row
+            by_id[exact_source_id(row["source_id"])] = row
 
     out: dict[int, dict[str, float | None]] = {}
     for sid in unique_ids:

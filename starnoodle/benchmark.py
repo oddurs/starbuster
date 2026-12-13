@@ -31,12 +31,12 @@ from starnoodle.sources.provenance import utc_now_iso
 from starnoodle.verify import run_adversarial_stress_test, verify_discovery
 
 SYSTEMATICS_SUMMARY: dict[str, Any] = {
-    "parallax_zero_point_mas": -0.017,
+    "parallax_zero_point_mas": None,
     "parallax_sys_sigma_mas": 0.017,
-    "parallax_zero_point_ref": "Lindegren et al. (2021, A&A 649, A4)",
-    "perspective_accel_max_displacement_uas_benchmarks": 0.72,
-    "perspective_accel_max_displacement_uas_discoveries": 0.22,
-    "perspective_accel_note": "Below 1 microarcsecond over 5.5 yr DR4 baseline; omitted from model and documented as upper bound.",
+    "parallax_zero_point_ref": "Lindegren et al. (2021, A&A 649, A4), EDR3 sensitivity scale only. No DR4 correction or uncertainty floor applied.",
+    "perspective_accel_max_displacement_uas_benchmarks": None,
+    "perspective_accel_max_displacement_uas_discoveries": None,
+    "perspective_accel_note": "Unmodeled. No source-by-source upper bound has been established.",
 }
 
 
@@ -91,7 +91,7 @@ def _run_null_trial(job: dict[str, Any]) -> dict[str, Any]:
                 passed = True
                 reasons = ()
         return {"null_class": null_class, "passed": bool(passed), "stage": stage, "reasons": list(reasons)}
-    except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+    except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
         return {
             "null_class": null_class,
             "passed": False,
@@ -134,7 +134,7 @@ def _run_injection_trial(job: dict[str, Any]) -> dict[str, Any]:
         res = fit_orbit(df)
         passed, _ = vet_orbit(res, criteria)
         recovered = bool(passed and matches_injection(res.period, res.semi_major_axis, period, a0_true))
-    except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+    except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
         return {
             "period": period,
             "ecc": ecc,
@@ -205,11 +205,10 @@ def run_benchmark_validation(
         vrep = verify_discovery(
             df,
             res,
-            neighbor_data={"blend_risk": "NONE", "n_neighbors": 0, "neighbors": []},
-            nss_data={"publication_status": "PUBLISHED_ASTRO"},
-            alias_dbic=200.0,
+            alias_dbic=res.alias_dbic if res.alias_search_complete else None,
             include_extended_pillars=True,
         )
+        report = vrep.to_dict()
         entry: dict[str, Any] = {
             "key": key,
             "name": b.name,
@@ -230,6 +229,10 @@ def run_benchmark_validation(
             "elapsed_s": round(elapsed_s, 3),
             "max_pull_sigma": None,
             "pulls": None,
+            "comparison_status": "NOT_REQUESTED",
+            "verification_coverage": report["coverage_status"],
+            "verification_n_unavailable": report["n_unavailable"],
+            "verification_n_error": report["n_error"],
             "verification_status": vrep.overall_status,
             "verification_n_pass": vrep.n_pass,
             "verification_n_warn": vrep.n_warn,
@@ -239,12 +242,15 @@ def run_benchmark_validation(
             try:
                 pub = fetch_published_orbit(b.source_id, table=b.table, where=b.where)
                 rows, worst = compare_with_published(res, pub)
-                entry["max_pull_sigma"] = round(float(worst), 3)
+                complete = bool(rows) and all(np.isfinite(v["pull"]) for v in rows.values())
+                entry["comparison_status"] = "COMPLETE" if complete else "INCOMPLETE"
+                if complete:
+                    entry["max_pull_sigma"] = round(float(worst), 3)
                 entry["pulls"] = {
                     k: round(float(v["pull"]), 3) if np.isfinite(v["pull"]) else None for k, v in rows.items()
                 }
-            except (GaiaServiceError, LookupError, OSError):
-                pass
+            except (GaiaServiceError, LookupError, OSError, ValueError, TypeError, ArithmeticError) as exc:
+                entry.update(comparison_status="ERROR", comparison_error=type(exc).__name__)
         out.append(entry)
     return out
 
@@ -263,6 +269,13 @@ def run_calibration(
     out_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Run empirical FAR calibration, injection-recovery completeness grid, and 7-benchmark validation."""
+    if any(type(n) is not int or n < 0 for n in (n_null_per_class, n_inj_seeds)):
+        raise ValueError("trial counts must be nonnegative integers")
+    for values, name in ((periods, "period"), (eccs, "eccentricity"), (snrs, "snr")):
+        if len(set(values)) != len(values) or not np.isfinite(values).all():
+            raise ValueError(f"expected distinct finite {name} values")
+    if any(v <= 0 for v in (*periods, *snrs)) or any(not 0 <= e < 1 for e in eccs):
+        raise ValueError("injections require positive period and SNR, and eccentricity in [0,1)")
     t_start = time.perf_counter()
     criteria = VettingCriteria()
 
@@ -294,7 +307,9 @@ def run_calibration(
 
     # 2. Injection-recovery completeness grid on gaia4 cadence
     df_inj = cadence_dfs[0]
-    sigma_al = float(np.median(transit_normal_points(df_inj)["err"].values))
+    # The original centroid values are not part of the injection experiment.
+    template = transit_normal_points(df_inj, clip_sigma=None)
+    sigma_al = float(np.median(template["err"].values))
     inj_jobs: list[dict[str, Any]] = []
     j_idx = 0
     for per in periods:
@@ -367,7 +382,7 @@ def run_calibration(
         if inj_results
     }
     by_period = {
-        str(int(per)): round(
+        (str(int(per)) if float(per).is_integer() else str(per)): round(
             sum(1 for r in inj_results if r["period"] == per and r["recovered"])
             / max(sum(1 for r in inj_results if r["period"] == per), 1),
             4,
@@ -377,12 +392,15 @@ def run_calibration(
     }
 
     benchmarks = run_benchmark_validation(raw_dir=raw_dir, run_nss_tap=run_nss_tap)
-    adv = run_adversarial_stress_test(transit_normal_points(df_inj), seed=seed)
+    adv = run_adversarial_stress_test(template, seed=seed)
     n_bench = len(benchmarks)
-    n_bench_pass = sum(1 for b in benchmarks if int(b.get("verification_n_fail") or 0) == 0)
+    n_bench_pass = sum(
+        b.get("verification_status") == "PASS" and b.get("verification_coverage") == "COMPLETE" for b in benchmarks
+    )
+    adv["n_real_benchmarks_without_failures"] = sum(b.get("verification_n_fail") == 0 for b in benchmarks)
     adv["n_real_benchmarks"] = n_bench
     adv["n_real_benchmarks_passed"] = n_bench_pass
-    adv["real_benchmark_pass_rate"] = round(n_bench_pass / max(n_bench, 1), 4)
+    adv["real_benchmark_pass_rate"] = round(n_bench_pass / n_bench, 4) if n_bench else None
 
     n_recovered = sum(1 for r in inj_results if r["recovered"])
     payload: dict[str, Any] = {
@@ -395,7 +413,7 @@ def run_calibration(
             "n_injections": len(inj_results),
             **_outcomes(inj_results),
             "cadence_source_id": cadence_ids[0],
-            "scope": "Orbit vetting only. Failed fits count as missed recoveries.",
+            "scope": "Orbit vetting only on one cadence. Failed fits count as missed recoveries. Inclination is sampled uniformly in cos(i) from -0.85 to 0.85. SNR sets the axis in units of the median unclipped formal transit error.",
             "n_recovered": n_recovered,
             "overall": round(n_recovered / len(inj_results), 4) if inj_results else None,
             "by_snr": by_snr,

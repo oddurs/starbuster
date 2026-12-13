@@ -13,6 +13,7 @@ import pandas as pd
 
 from starnoodle.sources.http import GaiaServiceError, http_fetch
 from starnoodle.sources.http import finite_float as _finite_float
+from starnoodle.sources.provenance import exact_source_id
 
 VIZIER_ASU_URL = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
 VIZIER_MIRRORS: tuple[str, ...] = (
@@ -73,22 +74,29 @@ def _first_str(row: Mapping[str, str], keys: Sequence[str]) -> str | None:
 
 def _parse_vizier_tsv(text: str) -> list[dict[str, str]]:
     """Parse a VizieR ``asu-tsv`` response into a list of row dicts sorted by ``_r``."""
-    data_lines = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
-    if len(data_lines) < 4:
+    lines = text.splitlines()
+    if any(ln.startswith(("#ERROR", "#INFO Error", "#INFO\tError", "#++++")) for ln in lines):
+        raise GaiaServiceError("VizieR returned an error", transient=False)
+    data_lines = [ln for ln in lines if ln.strip() and not ln.startswith("#")]
+    if not data_lines and any(ln.startswith("#Column\t_r\t") for ln in lines):
         return []
-
+    if len(data_lines) < 4 or not data_lines[2].startswith("-"):
+        raise GaiaServiceError("Invalid VizieR response", transient=True)
     headers = [col.strip() for col in data_lines[0].split("\t")]
-    # VizieR TSV emits header (0), units (1), dashed ruler (2), then data rows (3+).
-    start_idx = 3 if data_lines[2].strip().startswith("-") else 1
-    rows: list[dict[str, str]] = []
-    for line in data_lines[start_idx:]:
+    units = data_lines[1].split("\t")
+    if "_r" not in headers or len(units) <= headers.index("_r") or units[headers.index("_r")].strip() != "arcsec":
+        raise GaiaServiceError("Missing VizieR separation in arcseconds", transient=False)
+    rows = []
+    for line in data_lines[3:]:
         parts = line.split("\t")
-        if len(parts) < len(headers):
-            parts.extend([""] * (len(headers) - len(parts)))
-        rows.append({headers[i]: parts[i].strip() for i in range(len(headers))})
-
-    rows.sort(key=lambda r: _finite_float(r.get("_r")) or 1e9)
-    return rows
+        if len(parts) != len(headers):
+            raise GaiaServiceError("Incomplete VizieR row", transient=True)
+        row = {k: v.strip() for k, v in zip(headers, parts, strict=True)}
+        distance = _finite_float(row["_r"])
+        if distance is None or distance < 0:
+            raise GaiaServiceError("Invalid VizieR separation", transient=False)
+        rows.append(row)
+    return sorted(rows, key=lambda row: float(row["_r"]))
 
 
 def query_vizier_cone(
@@ -128,7 +136,13 @@ def query_vizier_cone(
         backoff=1.0,
         label=f"VizieR {catalog_source}",
     )
-    return _parse_vizier_tsv(payload.decode("utf-8", errors="replace"))
+    text = payload.decode("utf-8")
+    if f"#Name: {catalog_source}" not in text.splitlines():
+        raise GaiaServiceError("VizieR returned a different or unidentified catalog", transient=False)
+    rows = _parse_vizier_tsv(text)
+    if any(float(row["_r"]) > radius_arcsec for row in rows):
+        raise GaiaServiceError("VizieR source outside requested cone", transient=False)
+    return rows
 
 
 def _normalize_sources(
@@ -145,17 +159,19 @@ def _normalize_sources(
     out: list[tuple[int, float, float, float | None]] = []
     for item in records:
         if isinstance(item, Mapping):
-            sid = int(item["source_id"])
+            sid = exact_source_id(item["source_id"])
             ra = float(item["ra"])
             dec = float(item["dec"])
             g_mag = _finite_float(item.get("phot_g_mean_mag") if "phot_g_mean_mag" in item else item.get("g_mag"))
         else:
             if len(item) < 3:
                 raise ValueError("Each source tuple must have at least (source_id, ra, dec)")
-            sid = int(item[0])
+            sid = exact_source_id(item[0])
             ra = float(item[1])
             dec = float(item[2])
             g_mag = _finite_float(item[3]) if len(item) >= 4 else None
+        if not (0 <= ra < 360 and -90 <= dec <= 90):
+            raise ValueError("Invalid ICRS coordinates")
         if sid in seen:
             continue
         seen.add(sid)
@@ -213,7 +229,7 @@ def _summarize_target_matches(
 
     xray_row = erass_row or rxs2_row
     xray_cat = "eRASS1" if erass_row else ("2RXS" if rxs2_row else None)
-    xray_flux = _first_float(xray_row, ("MLFlux1", "Flux", "Flux1", "F0.2-2.3", "CRate")) if xray_row else None
+    xray_flux = _first_float(xray_row, ("MLFlux1", "Flux", "Flux1", "F0.2-2.3")) if xray_row else None
 
     asassn_type = _first_str(asassn_row, ("Type", "VarType")) if asassn_row else None
     is_eb = bool(tess_row) or bool(asassn_type and any(tok in asassn_type.upper() for tok in ("EA", "EB", "EW")))
@@ -260,6 +276,7 @@ def _summarize_target_matches(
             "catalog": xray_cat,
             "sep_arcsec": _round_or_none(_first_float(xray_row, ("_r",))) if xray_row else None,
             "flux": xray_flux,
+            "count_rate": _first_float(xray_row, ("CRate",)) if xray_row else None,
         },
         "variability": {
             "tess_eb_matched": bool(tess_row),
@@ -293,6 +310,7 @@ def _summarize_target_matches(
             "lamost_rv": _round_or_none(_first_float(lamost_row, ("RV", "cz")), 3) if lamost_row else None,
             "lamost_teff": _round_or_none(_first_float(lamost_row, ("Teff",)), 1) if lamost_row else None,
         },
+        "match_scope": "Nearest positional candidate per cone, no proper motion propagation",
         "catalogs_queried": list(queried),
         "catalogs_matched": matched_cats,
         "errors": dict(errors),
@@ -336,7 +354,7 @@ def fetch_multiwavelength_batch(
                     vizier_url=vizier_url,
                 )
                 matches[spec.key] = rows
-            except (GaiaServiceError, Exception) as exc:
+            except (RuntimeError, ValueError, OSError) as exc:
                 matches[spec.key] = []
                 errors[spec.key] = type(exc).__name__
         return sid, _summarize_target_matches(sid, target_g, matches, selected_keys, errors)
