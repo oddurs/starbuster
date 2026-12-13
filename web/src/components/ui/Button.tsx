@@ -6,16 +6,16 @@ export type ButtonSize = "sm" | "md";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "border border-transparent bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900",
+    "border border-transparent bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] active:bg-[var(--accent-active)]",
   secondary:
-    "border border-zinc-200 bg-white text-zinc-800 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950",
+    "border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-muted)]",
   ghost:
-    "border border-transparent bg-transparent text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950",
+    "border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] active:bg-[var(--border-default)]/50",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "px-2.5 py-1.5 text-xs gap-1.5",
-  md: "px-3.5 py-2 text-sm gap-2",
+  sm: "h-8 px-2.5 text-xs gap-1.5",
+  md: "h-9 px-3.5 text-sm gap-2",
 };
 
 export interface ButtonStyleOptions {
@@ -33,8 +33,8 @@ export function buttonClasses({
 }: ButtonStyleOptions = {}): string {
   const widthClass = fullWidth ? "w-full" : "";
   return [
-    "inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors",
-    "disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex cursor-pointer items-center justify-center rounded-[var(--radius-md)] font-medium whitespace-nowrap transition-colors",
+    "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     widthClass,
@@ -95,7 +95,12 @@ export function ButtonLink({
 }: ButtonLinkProps) {
   const classes = buttonClasses({ variant, size, fullWidth, className });
 
-  if (external || download || href.startsWith("http://") || href.startsWith("https://")) {
+  if (
+    external ||
+    download ||
+    href.startsWith("http://") ||
+    href.startsWith("https://")
+  ) {
     const resolvedRel =
       rel ?? (target === "_blank" ? "noopener noreferrer" : undefined);
     return (

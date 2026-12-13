@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, ExternalLink } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 import {
   getPublicationBySlug,
   type CatalogPreprintPublication,
@@ -12,6 +12,7 @@ import { PUBLICATIONS_COPY } from "@/lib/copy";
 import { fmtMassFunction, fmtNum, fmtValErr } from "@/lib/format";
 import {
   Badge,
+  Breadcrumbs,
   Callout,
   DataTable,
   DataTableBody,
@@ -435,7 +436,7 @@ function CatalogPreprintReader({
           {
             label: "included in draft",
             value: preprint.counts.publishable,
-            tone: "pass",
+            tone: preprint.counts.publishable > 0 ? "pass" : "default",
           },
           {
             label: "excluded systems",
@@ -954,32 +955,20 @@ export default async function PublicationDetailPage(context: {
   return (
     <div className="space-y-8">
       {/* Breadcrumb */}
-      <nav
-        aria-label="Publication breadcrumb"
-        className="no-print flex flex-wrap items-center gap-2 text-xs text-zinc-500"
-      >
-        <Link
-          href="/publications"
-          className="inline-flex items-center gap-1 font-medium text-blue-700 underline decoration-blue-300 underline-offset-3 hover:text-blue-900 hover:decoration-blue-700"
-        >
-          <ArrowLeft
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className="h-3.5 w-3.5"
-          />
-          <span>Publications</span>
-        </Link>
-        <span className="text-zinc-300">/</span>
-        <code className="font-code break-all text-zinc-600">{pub.slug}</code>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Publications", href: "/publications" },
+          { label: pub.slug, code: true },
+        ]}
+      />
 
       {/* Publication Header */}
-      <header className="space-y-3 border-b border-zinc-200 pb-6">
-        <h1 className="max-w-3xl text-2xl font-semibold leading-tight text-zinc-950 sm:text-3xl">
-          {pub.title}
+      <header className="space-y-3 border-b border-[var(--border-default)] pb-6">
+        <h1 className="type-page max-w-3xl">
+          {pub.title.replace(/^Unsubmitted research draft\.\s*/i, "")}
         </h1>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 tnum">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
           <Badge
             tone={
               pub.track === "technical-report"
@@ -992,7 +981,7 @@ export default async function PublicationDetailPage(context: {
             {pub.statusLabel}
           </Badge>
           {pub.authors.length > 0 ? (
-            <span className="font-medium text-zinc-800">
+            <span className="font-medium text-[var(--ink-primary)]">
               {formatAuthors(pub.authors)}
             </span>
           ) : null}
@@ -1000,14 +989,11 @@ export default async function PublicationDetailPage(context: {
           <span>
             {pub.readMinutes} min read · {pub.wordCount.toLocaleString()} words
           </span>
-          <code className="font-code break-all text-zinc-500">
-            {pub.relPath}
-          </code>
         </div>
       </header>
 
       {pub.track !== "technical-report" && pub.isUnsubmitted ? (
-        <Callout tone="warn" title="Unsubmitted draft">
+        <Callout tone="warn" title="Before journal submission">
           {PUBLICATIONS_COPY.unsubmittedNotice}
         </Callout>
       ) : null}

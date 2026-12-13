@@ -37,6 +37,10 @@ function formatAuthors(
     .join(", ");
 }
 
+function cleanDraftHeading(title: string): string {
+  return title.replace(/^Unsubmitted research draft\.\s*/i, "");
+}
+
 export default function PublicationsPage() {
   const catalog = loadPublicationsCatalog();
   const { catalogPreprint, candidateDrafts, technicalReports, counts } = catalog;
@@ -100,7 +104,7 @@ export default function PublicationsPage() {
           }
         />
 
-        <Callout tone="warn" title="Local unsubmitted drafts">
+        <Callout tone="warn" title="Before journal submission">
           {PUBLICATIONS_COPY.unsubmittedNotice}
         </Callout>
       </div>
@@ -129,18 +133,18 @@ export default function PublicationsPage() {
             {catalogPreprint ? (
               <article className="space-y-5 border-y border-zinc-200 py-6">
                 <div className="space-y-2">
-                  <h3 className="text-xl font-semibold leading-snug text-zinc-950">
+                  <h3 className="text-xl font-semibold leading-snug text-[var(--ink-primary)]">
                     <Link
                       href={catalogPreprint.href}
-                      className="editorial-link"
+                      className="underline decoration-zinc-200 decoration-1 underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
                     >
-                      {catalogPreprint.manuscriptTitle}
+                      {cleanDraftHeading(catalogPreprint.manuscriptTitle)}
                     </Link>
                   </h3>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 tnum">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
                     <Badge tone="warn">{catalogPreprint.statusLabel}</Badge>
-                    <span className="font-medium text-zinc-800">
+                    <span className="font-medium text-[var(--ink-primary)]">
                       {formatAuthors(catalogPreprint.authors)}
                     </span>
                     <span>v{catalogPreprint.version}</span>
@@ -148,13 +152,10 @@ export default function PublicationsPage() {
                     <time dateTime={catalogPreprint.date}>
                       {catalogPreprint.date}
                     </time>
-                    <code className="font-code break-all text-zinc-500">
-                      {catalogPreprint.relPath}
-                    </code>
                   </div>
                 </div>
 
-                <p className="max-w-3xl text-sm leading-6 text-zinc-700">
+                <p className="max-w-3xl text-sm leading-6 text-[var(--ink-secondary)]">
                   {catalogPreprint.abstractText || catalogPreprint.description}
                 </p>
 
@@ -165,7 +166,10 @@ export default function PublicationsPage() {
                     {
                       label: "included in draft",
                       value: catalogPreprint.counts.publishable,
-                      tone: "pass",
+                      tone:
+                        catalogPreprint.counts.publishable > 0
+                          ? "pass"
+                          : "default",
                     },
                     {
                       label: "excluded systems",
@@ -414,11 +418,11 @@ export default function PublicationsPage() {
                         </Link>
                       </h3>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 tnum">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
                         <Badge tone="neutral">{report.documentType}</Badge>
                         <time
                           dateTime={report.date}
-                          className="font-medium text-zinc-800"
+                          className="font-medium text-[var(--ink-primary)]"
                         >
                           {report.date}
                         </time>
@@ -426,9 +430,6 @@ export default function PublicationsPage() {
                           {report.readMinutes} min read ·{" "}
                           {report.wordCount.toLocaleString()} words
                         </span>
-                        <code className="font-code break-all text-zinc-500">
-                          {report.relPath}
-                        </code>
                       </div>
                     </div>
 

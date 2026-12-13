@@ -1,5 +1,5 @@
 import type { VerificationReport } from "@/lib/types";
-import { fmtNum } from "@/lib/format";
+import { fmtNum, formatCheckDetail } from "@/lib/format";
 import {
   Badge,
   Callout,
@@ -9,6 +9,7 @@ import {
   DataTableHead,
   DataTableHeaderCell,
   DataTableRow,
+  GlossaryTerm,
   SectionHeader,
   formatStatusLabel,
   verificationTone,
@@ -37,6 +38,19 @@ function formatSedLabel(code: string | null | undefined): string {
   return map[code] ?? code.replace(/_/g, " ");
 }
 
+function formatNssPublicationLabel(status: string | null | undefined): string {
+  if (!status) return "Unknown";
+  const map: Record<string, string> = {
+    UNMODELED: "Unmodeled in checked tables",
+    SB1_UPGRADED: "SB1 upgraded to astrometric orbit",
+    ACCEL_UPGRADED: "Acceleration upgraded to orbit",
+    PUBLISHED_ASTRO: "Published astrometric orbit",
+    VIM_FLAGGED: "Variability-induced mover flagged",
+    UNKNOWN: "Unknown",
+  };
+  return map[status] ?? status.replace(/_/g, " ");
+}
+
 export function VerificationScorecard({
   verification: v,
 }: VerificationScorecardProps) {
@@ -60,18 +74,26 @@ export function VerificationScorecard({
     <section
       id="evidence-checks"
       aria-label="Evidence checks"
-      className="space-y-5 border-t border-zinc-200 pt-6"
+      className="space-y-5 border-t border-[var(--border-default)] pt-6"
     >
       <SectionHeader
         as="h2"
         title="Ten-pillar evidence checks"
-        description="Independent tests for scan-law aliasing, scan-angle PSF harmonics, odd/even cross-validation, residual structure, luminosity dilution, Gaia neighbors, LOTO/ESS convergence, multi-wavelength SEDs, RV consistency, and CMD parallax degeneracy."
+        description={
+          <>
+            Independent tests for scan-law aliasing, scan-angle PSF harmonics,
+            odd/even cross-validation, residual structure, luminosity dilution,
+            Gaia neighbors, <GlossaryTerm term="loto" />/<GlossaryTerm term="ess" />{" "}
+            convergence, multi-wavelength SEDs, RV consistency, and CMD parallax
+            degeneracy.
+          </>
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs tnum">
             <Badge tone={verificationTone(v.overall_status)} size="md">
               {formatStatusLabel(v.overall_status)}
             </Badge>
-            <span className="text-zinc-600">
+            <span className="text-[var(--ink-secondary)]">
               {v.n_pass}/{total} passed
               {v.n_warn > 0 ? ` · ${v.n_warn} warn` : ""}
               {v.n_fail > 0 ? ` · ${v.n_fail} fail` : ""}
@@ -88,15 +110,18 @@ export function VerificationScorecard({
             ? "1 check is marked Unavailable"
             : `${unavailable} checks are marked Unavailable`}{" "}
           because required archival data (such as a Gaia DR4 SB1 solution or
-          external multi-wavelength match) is absent. Unavailable checks are
-          tracked separately from Fail and never count as Pass.
+          external multi-wavelength match) is absent. See{" "}
+          <GlossaryTerm term="unavailable_vs_fail">
+            Unavailable vs Fail
+          </GlossaryTerm>{" "}
+          — missing coverage never counts as Pass.
         </Callout>
       ) : null}
 
       {/* Main Checks Table */}
       <DataTable
         caption="Ten-pillar verification checks, measured diagnostics, and pass thresholds"
-        minWidthClassName="min-w-[700px]"
+        minWidthClassName="min-w-[640px]"
         className="text-xs tnum"
       >
         <DataTableHead>
@@ -111,7 +136,7 @@ export function VerificationScorecard({
         <DataTableBody>
           {v.checks.map((c) => (
             <DataTableRow key={c.name} interactive>
-              <DataTableCell nowrap className="font-medium text-zinc-900">
+              <DataTableCell className="min-w-[136px] font-medium text-[var(--ink-primary)]">
                 {c.label}
               </DataTableCell>
               <DataTableCell nowrap>
@@ -119,13 +144,15 @@ export function VerificationScorecard({
                   {formatStatusLabel(c.status)}
                 </Badge>
               </DataTableCell>
-              <DataTableCell nowrap className="text-zinc-900">
+              <DataTableCell className="min-w-[110px] max-w-[170px] break-words text-[var(--ink-primary)]">
                 {c.value}
               </DataTableCell>
-              <DataTableCell nowrap>
-                <span className="text-zinc-500">{c.threshold}</span>
+              <DataTableCell className="min-w-[140px] max-w-[210px] text-[var(--ink-muted)]">
+                {c.threshold}
               </DataTableCell>
-              <DataTableCell muted>{c.detail}</DataTableCell>
+              <DataTableCell muted className="min-w-[210px] break-words">
+                {formatCheckDetail(c.detail)}
+              </DataTableCell>
             </DataTableRow>
           ))}
         </DataTableBody>
@@ -135,33 +162,39 @@ export function VerificationScorecard({
       <div className="grid grid-cols-1 gap-8 pt-2 md:grid-cols-3">
         {/* Dark-companion exclusion */}
         <div>
-          <h3 className="text-xs font-semibold text-zinc-950">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
             Dark-companion dilution
           </h3>
           {dark ? (
-            <dl className="mt-2 divide-y divide-zinc-200 text-xs tnum">
+            <dl className="mt-2 divide-y divide-[var(--border-default)] text-xs tnum">
               <div className="flex justify-between gap-2 py-1.5">
-                <dt className="text-zinc-500">Single MS exclusion</dt>
-                <dd className="font-medium text-zinc-900">
+                <dt className="text-[var(--ink-muted)]">Single MS exclusion</dt>
+                <dd className="font-medium text-[var(--ink-primary)]">
                   {signedFmt(dark.dark_sigma_single, 1)}σ
                 </dd>
               </div>
               <div className="flex justify-between gap-2 py-1.5">
-                <dt className="text-zinc-500">Inner binary MS exclusion</dt>
-                <dd className="font-medium text-zinc-900">
+                <dt className="text-[var(--ink-muted)]">
+                  Inner binary MS exclusion
+                </dt>
+                <dd className="font-medium text-[var(--ink-primary)]">
                   {signedFmt(dark.dark_sigma_binary, 1)}σ
                 </dd>
               </div>
               <div className="flex justify-between gap-2 py-1.5">
-                <dt className="text-zinc-500">Dilution ratio (a₀/a₁)</dt>
-                <dd className="text-zinc-900">
+                <dt className="text-[var(--ink-muted)]">
+                  Dilution ratio (<GlossaryTerm term="sb1_dilution">a₀/a₁</GlossaryTerm>)
+                </dt>
+                <dd className="text-[var(--ink-primary)]">
                   {fmtNum(dark.dilution_ratio, 3)} ±{" "}
                   {fmtNum(dark.sigma_dilution, 3)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2 py-1.5">
-                <dt className="text-zinc-500">Expected (1× / 2× MS)</dt>
-                <dd className="text-zinc-700">
+                <dt className="text-[var(--ink-muted)]">
+                  Expected (1× / 2× MS)
+                </dt>
+                <dd className="text-[var(--ink-secondary)]">
                   {fmtNum(dark.expected_dil_single_ms, 2)} /{" "}
                   {fmtNum(dark.expected_dil_binary_ms, 2)} (q=
                   {fmtNum(dark.mass_ratio_q, 2)})
@@ -169,7 +202,7 @@ export function VerificationScorecard({
               </div>
             </dl>
           ) : (
-            <p className="mt-2 text-xs leading-5 text-zinc-500">
+            <p className="mt-2 text-xs leading-5 text-[var(--ink-muted)]">
               Requires a Gaia DR4 SB1 spectroscopic mass function and primary
               mass prior. Unavailable for orbits without SB1 dilution data.
             </p>
@@ -178,35 +211,37 @@ export function VerificationScorecard({
 
         {/* Gaia 10" neighbor cone & NSS status */}
         <div>
-          <h3 className="text-xs font-semibold text-zinc-950">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
             Gaia {nb?.radius_arcsec ?? 10}&quot; neighbors and DR4 NSS
           </h3>
-          <dl className="mt-2 divide-y divide-zinc-200 text-xs tnum">
+          <dl className="mt-2 divide-y divide-[var(--border-default)] text-xs tnum">
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">Blend risk</dt>
-              <dd className="font-medium text-zinc-900">
+              <dt className="text-[var(--ink-muted)]">Blend risk</dt>
+              <dd className="font-medium text-[var(--ink-primary)]">
                 {nb
                   ? `${nb.blend_risk} (${nb.n_neighbors} sources)`
                   : "Unavailable"}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">Nearest separation / ΔG</dt>
-              <dd className="text-zinc-900">
+              <dt className="text-[var(--ink-muted)]">
+                Nearest separation / ΔG
+              </dt>
+              <dd className="text-[var(--ink-primary)]">
                 {nb && nb.nearest_sep_arcsec !== null
                   ? `${fmtNum(nb.nearest_sep_arcsec, 2)}" / ${signedFmt(nb.nearest_delta_g, 2)} mag`
                   : 'None within 10"'}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">DR4 NSS status</dt>
-              <dd className="font-code text-[11px] text-zinc-900">
-                {nss?.publication_status ?? "UNKNOWN"}
+              <dt className="text-[var(--ink-muted)]">DR4 NSS status</dt>
+              <dd className="text-right text-[var(--ink-primary)]">
+                {formatNssPublicationLabel(nss?.publication_status)}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">Matched tables</dt>
-              <dd className="font-code text-right text-[11px] text-zinc-700">
+              <dt className="text-[var(--ink-muted)]">Matched tables</dt>
+              <dd className="font-code text-right text-[11px] text-[var(--ink-secondary)]">
                 {nss && nss.nss_tables.length > 0
                   ? nss.nss_tables.join(", ")
                   : "None"}
@@ -217,27 +252,29 @@ export function VerificationScorecard({
 
         {/* Multi-wavelength SED & RV/CMD summary */}
         <div>
-          <h3 className="text-xs font-semibold text-zinc-950">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
             Multi-wavelength, RV, and CMD checks
           </h3>
-          <dl className="mt-2 divide-y divide-zinc-200 text-xs tnum">
+          <dl className="mt-2 divide-y divide-[var(--border-default)] text-xs tnum">
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">SED interpretation</dt>
-              <dd className="text-right font-medium text-zinc-900">
+              <dt className="text-[var(--ink-muted)]">SED interpretation</dt>
+              <dd className="text-right font-medium text-[var(--ink-primary)]">
                 {formatSedLabel(mw?.sed_interpretation)}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">RV ΔBIC / RMS over K₁</dt>
-              <dd className="text-zinc-900">
+              <dt className="text-[var(--ink-muted)]">RV ΔBIC / RMS over K₁</dt>
+              <dd className="text-[var(--ink-primary)]">
                 {numOrNull(p9m.rv_dbic_vs_const) !== null
                   ? `${fmtNum(numOrNull(p9m.rv_dbic_vs_const), 1)} / ${fmtNum(numOrNull(p9m.rv_rms_over_k1), 2)}`
                   : "—"}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">CMD ΔM_G / |corr(ϖ, a₀)|</dt>
-              <dd className="text-zinc-900">
+              <dt className="text-[var(--ink-muted)]">
+                CMD ΔM_G / |corr(ϖ, a₀)|
+              </dt>
+              <dd className="text-[var(--ink-primary)]">
                 {numOrNull(p10m.cmd_delta_mg) !== null
                   ? `${signedFmt(numOrNull(p10m.cmd_delta_mg), 2)} mag`
                   : "—"}
@@ -248,8 +285,10 @@ export function VerificationScorecard({
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">Rayleigh R_2ψ / 1-yr dist</dt>
-              <dd className="text-zinc-900">
+              <dt className="text-[var(--ink-muted)]">
+                Rayleigh R_2ψ / 1-yr dist
+              </dt>
+              <dd className="text-[var(--ink-primary)]">
                 {numOrNull(p2m.rayleigh_r2psi) !== null
                   ? fmtNum(numOrNull(p2m.rayleigh_r2psi), 3)
                   : "—"}

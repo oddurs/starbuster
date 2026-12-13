@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, ChevronDown, ChevronRight, Search } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { METRIC_GLOSSARY, type MetricGlossaryEntry } from "@/lib/copy";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, SearchInput } from "@/components/ui";
 
 export interface MetricGlossaryProps {
   defaultOpen?: boolean;
@@ -96,20 +96,14 @@ export function MetricGlossary({
           className={collapsible ? "border-t border-zinc-200 py-4" : "py-4"}
         >
           <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:w-80">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter by symbol, metric, or threshold"
-                aria-label="Filter metric glossary"
-                className="w-full rounded-md border border-zinc-200 bg-white py-1.5 pr-3 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-blue-700 focus:outline-none"
-              />
-            </div>
+            <SearchInput
+              size="sm"
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Filter by symbol, metric, or threshold"
+              aria-label="Filter metric glossary"
+              wrapperClassName="w-full sm:w-80"
+            />
 
             <div className="flex items-center gap-3 text-xs text-zinc-500 tnum">
               <span>

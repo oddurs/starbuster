@@ -5,6 +5,7 @@ export type MetricValueTone = "default" | "accent" | "pass" | "warn" | "fail";
 export interface MetricStripItem {
   label: string;
   value: ReactNode;
+  unit?: ReactNode;
   detail?: ReactNode;
   tone?: MetricValueTone;
   code?: boolean;
@@ -19,16 +20,16 @@ export interface MetricStripProps {
 }
 
 const VALUE_TONE_CLASSES: Record<MetricValueTone, string> = {
-  default: "text-zinc-950",
-  accent: "text-blue-700",
-  pass: "text-emerald-800",
-  warn: "text-amber-900",
-  fail: "text-red-800",
+  default: "text-[var(--ink-primary)]",
+  accent: "text-[var(--accent)]",
+  pass: "text-[var(--tone-pass-ink)]",
+  warn: "text-[var(--tone-warn-ink)]",
+  fail: "text-[var(--tone-fail-ink)]",
 };
 
 const BORDER_CLASSES: Record<"top-bottom" | "bottom" | "none", string> = {
-  "top-bottom": "border-y border-zinc-200 py-4",
-  bottom: "border-b border-zinc-200 pb-4",
+  "top-bottom": "border-y border-[var(--border-default)] py-4",
+  bottom: "border-b border-[var(--border-default)] pb-4",
   none: "",
 };
 
@@ -55,11 +56,13 @@ export function MetricStrip({
 }: MetricStripProps) {
   if (items.length === 0) return null;
 
+  const isDense = columns === 5 || (columns === "auto" && items.length >= 5);
+
   if (layout === "inline") {
     return (
       <dl
         className={[
-          "flex flex-wrap items-baseline gap-x-6 gap-y-2 text-xs text-zinc-600 tnum",
+          "flex flex-wrap items-baseline gap-x-6 gap-y-2 text-xs text-[var(--ink-secondary)] tnum",
           BORDER_CLASSES[bordered],
           className,
         ]
@@ -67,8 +70,13 @@ export function MetricStrip({
           .join(" ")}
       >
         {items.map((item) => (
-          <div key={item.label} className="flex items-baseline gap-1.5">
-            <dt className="order-2 text-zinc-600">{item.label}</dt>
+          <div
+            key={item.label}
+            className="flex min-w-0 flex-wrap items-baseline gap-1.5"
+          >
+            <dt className="order-2 text-[var(--ink-secondary)]">
+              {item.label}
+            </dt>
             <dd
               className={[
                 "order-1 font-semibold",
@@ -76,10 +84,17 @@ export function MetricStrip({
                 VALUE_TONE_CLASSES[item.tone ?? "default"],
               ].join(" ")}
             >
-              {item.value}
+              <span>{item.value}</span>
+              {item.unit ? (
+                <span className="ml-1 font-normal text-[var(--ink-secondary)]">
+                  {item.unit}
+                </span>
+              ) : null}
             </dd>
             {item.detail ? (
-              <dd className="order-3 text-zinc-500">({item.detail})</dd>
+              <dd className="order-3 text-[var(--ink-muted)]">
+                ({item.detail})
+              </dd>
             ) : null}
           </div>
         ))}
@@ -100,18 +115,29 @@ export function MetricStrip({
     >
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
-          <dt className="text-xs font-medium text-zinc-500">{item.label}</dt>
+          <dt className="text-xs font-medium text-[var(--ink-muted)]">
+            {item.label}
+          </dt>
           <dd
             className={[
-              "mt-1 text-xl font-semibold leading-tight sm:text-2xl",
-              item.code ? "font-code text-base sm:text-lg" : "tnum",
+              "mt-1 break-words font-semibold leading-snug",
+              item.code
+                ? "font-code text-base sm:text-lg"
+                : isDense
+                  ? "text-lg sm:text-xl tnum"
+                  : "text-xl sm:text-2xl tnum",
               VALUE_TONE_CLASSES[item.tone ?? "default"],
             ].join(" ")}
           >
-            {item.value}
+            <span>{item.value}</span>
+            {item.unit ? (
+              <span className="ml-1 text-sm font-normal text-[var(--ink-secondary)]">
+                {item.unit}
+              </span>
+            ) : null}
           </dd>
           {item.detail ? (
-            <dd className="mt-0.5 text-xs leading-5 text-zinc-500">
+            <dd className="mt-0.5 text-xs leading-5 text-[var(--ink-muted)]">
               {item.detail}
             </dd>
           ) : null}

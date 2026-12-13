@@ -78,19 +78,6 @@ export default function VelocityPage() {
         as="h1"
         title={WORKBENCH_COPY.velocities.title}
         description={WORKBENCH_COPY.velocities.lead}
-        meta={
-          <>
-            <Link href="/catalog" className="editorial-link">
-              Candidate catalog
-            </Link>
-            <Link href="/research" className="editorial-link">
-              Research releases
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications
-            </Link>
-          </>
-        }
       />
 
       <MetricStrip items={metrics} bordered="bottom" columns={4} />

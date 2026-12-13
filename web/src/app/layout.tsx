@@ -5,6 +5,7 @@ import { loadLiveCatalog } from "@/lib/results";
 import { listResearchDocuments } from "@/lib/documents";
 import { listResearchPosts } from "@/lib/research";
 import { loadPublicationsCatalog } from "@/lib/publications";
+import { buildGlobalSearchIndex } from "@/lib/search-index";
 import "./globals.css";
 
 const inter = Inter({
@@ -83,11 +84,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const telemetry = readNavTelemetry();
+  const searchIndex = buildGlobalSearchIndex();
 
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen bg-white text-zinc-900 antialiased selection:bg-blue-100 selection:text-blue-950">
-        <AppShell telemetry={telemetry}>{children}</AppShell>
+      <body className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent-active)]">
+        <AppShell telemetry={telemetry} searchIndex={searchIndex}>
+          {children}
+        </AppShell>
       </body>
     </html>
   );

@@ -68,7 +68,9 @@ export interface SvgExportOptions {
 export const DV_HEX = {
   blue: "#0072b2",
   vermilion: "#d55e00",
+  vermilionFill: "#b84b00",
   teal: "#009e73",
+  tealFill: "#007a58",
   amber: "#e69f00",
   sky: "#56b4e9",
   neutral: "#64748b",
@@ -83,6 +85,8 @@ export const DV_HEX = {
   bgSubtle: "#fafafa",
   border: "#e4e4e7",
   accent: "#1d4ed8",
+  accentSubtle: "#eff6ff",
+  accentBorder: "#bfdbfe",
 } as const;
 
 /**
@@ -91,7 +95,9 @@ export const DV_HEX = {
 export const DV_COLORS = {
   blue: "var(--dv-blue, #0072b2)",
   vermilion: "var(--dv-vermilion, #d55e00)",
+  vermilionFill: "#b84b00",
   teal: "var(--dv-teal, #009e73)",
+  tealFill: "#007a58",
   amber: "var(--dv-amber, #e69f00)",
   sky: "var(--dv-sky, #56b4e9)",
   neutral: "var(--dv-neutral, #64748b)",
@@ -106,6 +112,8 @@ export const DV_COLORS = {
   bgSubtle: "var(--bg-subtle, #fafafa)",
   border: "var(--border-default, #e4e4e7)",
   accent: "var(--accent, #1d4ed8)",
+  accentSubtle: "var(--accent-subtle, #eff6ff)",
+  accentBorder: "var(--accent-border, #bfdbfe)",
 } as const;
 
 export const GAIA_REFERENCE_PERIODS = {
@@ -229,6 +237,60 @@ export function generateLogMinorTicks(min: number, max: number): number[] {
     }
   }
   return out;
+}
+
+/**
+ * Generates publication-clean logarithmic ticks adapted to narrow zoomed domains
+ * while enforcing a minimum pixel spacing so adjacent tick labels never collide.
+ */
+export function generateAdaptiveLogTicks(
+  min: number,
+  max: number,
+  scale: ScaleFn,
+  minGapPx = 48
+): TickItem[] {
+  const safeMin = Math.max(min, 1e-12);
+  const safeMax = Math.max(max, safeMin * 1.01);
+  const decades = Math.log10(safeMax / safeMin);
+
+  const multipliers =
+    decades <= 0.65
+      ? [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8]
+      : decades <= 1.2
+        ? [1, 1.5, 2, 3, 4, 5, 6, 8]
+        : decades <= 1.85
+          ? [1, 2, 3, 5]
+          : [1, 3];
+
+  const candidates = generateLogTicks(safeMin, safeMax, multipliers);
+  if (candidates.length <= 2) return candidates;
+
+  const priorityOf = (value: number): number => {
+    const exp = Math.floor(Math.log10(value) + 1e-9);
+    const mantissa = Number((value / Math.pow(10, exp)).toPrecision(3));
+    if (Math.abs(mantissa - 1) < 1e-3) return 0;
+    if (Math.abs(mantissa - 2) < 1e-3 || Math.abs(mantissa - 5) < 1e-3) return 1;
+    if (Math.abs(mantissa - 3) < 1e-3) return 2;
+    return 3;
+  };
+
+  const ordered = [...candidates].sort((a, b) => {
+    const pa = priorityOf(a.value);
+    const pb = priorityOf(b.value);
+    if (pa !== pb) return pa - pb;
+    return a.value - b.value;
+  });
+
+  const kept: TickItem[] = [];
+  for (const tick of ordered) {
+    const pos = scale(tick.value);
+    const collides = kept.some((other) => Math.abs(scale(other.value) - pos) < minGapPx);
+    if (!collides) {
+      kept.push(tick);
+    }
+  }
+
+  return kept.sort((a, b) => a.value - b.value);
 }
 
 export function generateLinearTicks(
@@ -489,6 +551,35 @@ export function galacticToEquatorial(
   return { ra: raDeg, dec: decRad * RAD_TO_DEG };
 }
 
+/**
+ * Converts J2000 ICRS equatorial (ra, dec) degrees to Galactic longitude l in [0, 360)
+ * and latitude b in [-90, 90] degrees using exact IAU / Hipparcos J2000 pole constants.
+ */
+export function equatorialToGalactic(
+  raDeg: number,
+  decDeg: number
+): { l: number; b: number } {
+  const ra = raDeg * DEG_TO_RAD;
+  const dec = clamp(decDeg, -90, 90) * DEG_TO_RAD;
+  const alphaG = GALACTIC_J2000.poleRaDeg * DEG_TO_RAD;
+  const deltaG = GALACTIC_J2000.poleDecDeg * DEG_TO_RAD;
+  const dAlpha = ra - alphaG;
+
+  const sinB =
+    Math.sin(dec) * Math.sin(deltaG) +
+    Math.cos(dec) * Math.cos(deltaG) * Math.cos(dAlpha);
+  const bRad = Math.asin(clamp(sinB, -1, 1));
+
+  const y = Math.cos(dec) * Math.sin(dAlpha);
+  const x =
+    Math.sin(dec) * Math.cos(deltaG) -
+    Math.cos(dec) * Math.sin(deltaG) * Math.cos(dAlpha);
+
+  const rawL = GALACTIC_J2000.lNcpDeg - Math.atan2(y, x) * RAD_TO_DEG;
+  const lDeg = ((rawL % 360) + 360) % 360;
+  return { l: lDeg >= 359.99995 ? 0 : lDeg, b: bRad * RAD_TO_DEG };
+}
+
 function pointsToPath(points: readonly MollweidePoint[]): string {
   if (points.length === 0) return "";
   return points
@@ -615,6 +706,29 @@ export function formatSignedDec(decDeg: number, digits = 2): string {
   return `${sign}${Math.abs(decDeg).toFixed(digits)}°`;
 }
 
+export function formatGalacticLongitude(lDeg: number, digits = 1): string {
+  const norm = ((lDeg % 360) + 360) % 360;
+  return `${norm.toFixed(digits)}°`;
+}
+
+export function formatGalacticLatitude(bDeg: number, digits = 1): string {
+  const sign = bDeg >= 0 ? "+" : "−";
+  return `${sign}${Math.abs(bDeg).toFixed(digits)}°`;
+}
+
+export function formatAxisPeriod(days: number): string {
+  if (!Number.isFinite(days)) return "—";
+  if (days >= 1000) return `${days.toFixed(0)} d`;
+  return `${days.toFixed(1)} d`;
+}
+
+export function formatAxisMass(msun: number): string {
+  if (!Number.isFinite(msun)) return "—";
+  if (msun < 0.01) return msun.toFixed(4);
+  if (msun < 0.1) return msun.toFixed(3);
+  return msun.toFixed(2);
+}
+
 export function diamondPath(cx: number, cy: number, r: number): string {
   const d = r * 1.18;
   return `M${cx.toFixed(2)},${(cy - d).toFixed(2)} L${(cx + d).toFixed(2)},${cy.toFixed(2)} L${cx.toFixed(2)},${(cy + d).toFixed(2)} L${(cx - d).toFixed(2)},${cy.toFixed(2)} Z`;
@@ -667,7 +781,7 @@ export function divergingCorrelationColor(r: number): ColorContrastPair {
   // Ease slightly near zero so subtle correlations remain distinguishable from empty canvas
   const eased = Math.pow(t, 0.88);
   const target: readonly [number, number, number] =
-    val >= 0 ? [213, 94, 0] : [0, 114, 178];
+    val >= 0 ? [184, 75, 0] : [0, 114, 178];
 
   const red = lerpChannel(255, target[0], eased);
   const green = lerpChannel(255, target[1], eased);
@@ -682,9 +796,9 @@ export function divergingCorrelationColor(r: number): ColorContrastPair {
 const SEQUENTIAL_STOPS: ReadonlyArray<{ t: number; rgb: readonly [number, number, number] }> = [
   { t: 0.0, rgb: [248, 250, 252] }, // #f8fafc
   { t: 0.25, rgb: [219, 234, 254] }, // #dbeafe
-  { t: 0.5, rgb: [125, 185, 224] }, // #7db9e0
-  { t: 0.75, rgb: [0, 114, 178] }, // #0072b2 (Okabe-Ito blue)
-  { t: 1.0, rgb: [8, 69, 148] }, // #084594 (deep publication cobalt)
+  { t: 0.5, rgb: [147, 197, 253] }, // #93c5fd (11.6:1 with black text)
+  { t: 0.65, rgb: [0, 114, 178] }, // #0072b2 (5.2:1 with white text; 67% cells render crisp white)
+  { t: 1.0, rgb: [8, 69, 148] }, // #084594 (9.4:1 with white text)
 ];
 
 /**
@@ -735,6 +849,7 @@ export function serializeSvgForExport(
   options?: SvgExportOptions
 ): string {
   const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.querySelectorAll('[data-export-ignore="true"]').forEach((node) => node.remove());
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
 

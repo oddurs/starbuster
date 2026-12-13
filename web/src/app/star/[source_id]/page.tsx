@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import { getLiveDiscoveryById } from "@/lib/results";
 import { findDraftForSourceId } from "@/lib/documents";
 import { getPublicationBySlug } from "@/lib/publications";
+import { readPaperArtifact } from "@/lib/paper";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import type { Discovery, PosteriorInterval } from "@/lib/types";
 import {
@@ -14,16 +15,21 @@ import {
   fmtMassFunction,
   fmtNum,
   fmtValErr,
+  formatCheckDetail,
   formatClassification,
   formatMode,
+  formatNicheLabel,
   formatNssBadge,
   formatSimbadBadge,
   getSimbadUrl,
 } from "@/lib/format";
 import {
   Badge,
+  Breadcrumbs,
   ButtonLink,
   Callout,
+  CopyButton,
+  GlossaryTerm,
   MetricStrip,
   SectionHeader,
   formatStatusLabel,
@@ -41,6 +47,30 @@ export const dynamic = "force-dynamic";
 
 const BH047_SOURCE_ID = "2061024551888440064";
 
+function buildStarOrientation(d: Discovery): string {
+  const parts: string[] = [];
+  if (d.designation) parts.push(d.designation);
+  const cleanSimbad = d.simbad_id ? d.simbad_id.replace(/\s+/g, " ").trim() : "";
+  if (cleanSimbad) {
+    const typeTag = [d.simbad_otype?.trim(), d.simbad_sp_type?.trim()]
+      .filter(Boolean)
+      .join(", ");
+    parts.push(typeTag ? `${cleanSimbad} (${typeTag})` : cleanSimbad);
+  }
+  const orbitPart = `${formatMode(d.mode)} orbit at P = ${fmtNum(d.period, 2)} d (e = ${fmtNum(d.eccentricity, 3)})`;
+  parts.push(orbitPart);
+  const ver = d.verification;
+  if (ver) {
+    const tested = ver.n_tested ?? ver.n_pass + ver.n_warn + ver.n_fail;
+    parts.push(
+      `Verification: ${formatStatusLabel(ver.overall_status)} (${ver.n_pass}/${tested} checks passed)`
+    );
+  } else {
+    parts.push("Verification pending");
+  }
+  return `${parts.join(" · ")}.`;
+}
+
 export async function generateMetadata(context: {
   params: Promise<{ source_id: string }>;
 }): Promise<Metadata> {
@@ -57,7 +87,7 @@ export async function generateMetadata(context: {
     : `Gaia DR4 ${d.source_id}`;
   return {
     title: label,
-    description: WORKBENCH_COPY.star.lead,
+    description: buildStarOrientation(d),
   };
 }
 
@@ -157,13 +187,15 @@ function ParamRow({
   label,
   value,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-zinc-200 py-2 text-xs last:border-b-0">
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className="text-right font-medium text-zinc-900 tnum">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 border-b border-[var(--border-default)] py-2 text-xs last:border-b-0">
+      <dt className="text-[var(--ink-muted)]">{label}</dt>
+      <dd className="text-right font-medium text-[var(--ink-primary)] tnum">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -260,6 +292,8 @@ export default async function StarDetailPage(context: {
   const hostRvErr = sp?.radial_velocity_error ?? null;
 
   const latexRow = buildStarLatexRow(d);
+  const bibtexText = readPaperArtifact("bibtex")?.content;
+  const starOrientation = buildStarOrientation(d);
 
   const verStatus = d.verification?.overall_status ?? null;
   const failedChecks = (d.verification?.checks ?? []).filter(
@@ -309,7 +343,12 @@ export default async function StarDetailPage(context: {
           unit="mas"
         />
       ),
-      detail: `RMS ${fmtNum(d.rms_mas, 3)} mas`,
+      detail: (
+        <>
+          <GlossaryTerm term="a0">a₀</GlossaryTerm> · RMS {fmtNum(d.rms_mas, 3)}{" "}
+          mas
+        </>
+      ),
     },
     {
       label: "Companion mass M₂",
@@ -325,39 +364,36 @@ export default async function StarDetailPage(context: {
           unit="M☉"
         />
       ),
-      detail: `f(M) = ${fmtMassFunction(d.mass_function)} M☉`,
+      detail: (
+        <>
+          <GlossaryTerm term="f_m" /> = {fmtMassFunction(d.mass_function)} M☉
+        </>
+      ),
     },
     {
       label: "ΔBIC vs jerk null",
       value: fmtNum(d.dbic_vs_jerk, 1),
-      detail: `TUWE ${fmtNum(d.tuwe_single, 1)} → ${fmtNum(d.tuwe_orbit, 2)}`,
+      detail: (
+        <>
+          <GlossaryTerm term="tuwe" /> {fmtNum(d.tuwe_single, 1)} →{" "}
+          {fmtNum(d.tuwe_orbit, 2)}
+        </>
+      ),
     },
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Breadcrumb & Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 text-xs text-zinc-500"
-        >
-          <Link
-            href="/catalog"
-            className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-950"
-          >
-            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Catalog</span>
-          </Link>
-          <span className="text-zinc-300">/</span>
-          {d.designation ? (
-            <span className="font-medium text-zinc-700 tnum">
-              {d.designation}
-            </span>
-          ) : (
-            <code className="font-code text-zinc-700">{d.source_id}</code>
-          )}
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: "Catalog", href: "/catalog" },
+            d.designation
+              ? { label: d.designation }
+              : { label: d.source_id, code: true },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {pubDraft ? (
@@ -380,10 +416,18 @@ export default async function StarDetailPage(context: {
               <span>Raw dossier</span>
             </ButtonLink>
           ) : null}
-          <ButtonLink href={`/scholarly?source_id=${d.source_id}`} variant="secondary" size="sm">
+          <ButtonLink
+            href={`/scholarly?source_id=${d.source_id}`}
+            variant="secondary"
+            size="sm"
+          >
             Scholarly review
           </ButtonLink>
-          <StarCitationTools sourceId={d.source_id} latexRow={latexRow} />
+          <StarCitationTools
+            sourceId={d.source_id}
+            latexRow={latexRow}
+            bibtexText={bibtexText}
+          />
           <ButtonLink
             href={simbadLink.url}
             target="_blank"
@@ -395,14 +439,14 @@ export default async function StarDetailPage(context: {
             <span>{simbadLink.label}</span>
             <ExternalLink
               aria-hidden="true"
-              className="h-3.5 w-3.5 text-zinc-500"
+              className="h-3.5 w-3.5 text-[var(--ink-muted)]"
             />
           </ButtonLink>
         </div>
       </div>
 
       {/* Star Header */}
-      <div className="space-y-3 border-b border-zinc-200 pb-6">
+      <div className="space-y-2 border-b border-[var(--border-default)] pb-5">
         <SectionHeader
           as="h1"
           bordered={false}
@@ -412,13 +456,25 @@ export default async function StarDetailPage(context: {
               <code className="font-code font-semibold">{d.source_id}</code>
             </>
           }
-          description={WORKBENCH_COPY.star.lead}
+          description={starOrientation}
+          actions={
+            <CopyButton
+              text={d.source_id}
+              label="Copy source ID"
+              copiedLabel="Copied source ID"
+              ariaLabel={`Copy Gaia DR4 source ID ${d.source_id}`}
+              size="sm"
+              variant="secondary"
+            />
+          }
           meta={
             <>
               {d.designation ? (
                 <Badge tone="accent">{d.designation}</Badge>
               ) : null}
-              <Badge tone="neutral">Screening tier · {formatTierLabel(d.tier)}</Badge>
+              <Badge tone="neutral">
+                Screening tier · {formatTierLabel(d.tier)}
+              </Badge>
               {d.verification ? (
                 <Badge tone={verificationTone(d.verification.overall_status)}>
                   Verification:{" "}
@@ -428,59 +484,83 @@ export default async function StarDetailPage(context: {
                 <Badge tone="neutral">Verification: Pending</Badge>
               )}
               <span>{formatClassification(d.classification)}</span>
-              <span>{formatMode(d.mode)}</span>
-              <code className="font-code text-zinc-600">{d.niche}</code>
+              <span>{formatNicheLabel(d.niche)}</span>
               <span>Selected NSS tables · {nss.label}</span>
-              <span>SIMBAD: {simbad.detail ?? simbad.label}</span>
+              {!d.simbad_id ? <span>SIMBAD: {simbad.detail ?? simbad.label}</span> : null}
               {postEss !== null ? (
-                <span>Posterior ESS {Math.round(postEss)}</span>
+                <span>
+                  Posterior <GlossaryTerm term="ess" /> {Math.round(postEss)}
+                </span>
               ) : null}
             </>
           }
         />
 
         {d.custom_name ? (
-          <p className="mt-2 text-sm text-zinc-700">{d.custom_name}</p>
+          <p className="text-sm text-[var(--ink-secondary)]">{d.custom_name}</p>
         ) : null}
       </div>
 
       {/* Key Orbital Summary Strip */}
       <MetricStrip items={keyMetrics} bordered="bottom" columns={5} />
 
-      {/* Explicit Scientific Caveat Callouts */}
-      <div className="space-y-3">
+      {/* Explicit Scientific Caveat Callouts (merged to keep Figure 1 above the fold) */}
+      <div className="space-y-2.5">
         {isVerFail ? (
           <Callout
             tone="fail"
-            title="Ten-pillar verification failed — excluded from strict submission catalog"
+            title={
+              isLowEss
+                ? `Verification failed (ESS = ${fmtNum(postEss, 1)}) — excluded from strict submission catalog`
+                : "Ten-pillar verification failed — excluded from strict submission catalog"
+            }
             actions={
-              <ButtonLink
-                href={`/verification#${d.source_id}`}
-                size="sm"
-                variant="secondary"
-              >
-                Inspect verification queue
-              </ButtonLink>
+              <>
+                <a
+                  href="#evidence-checks"
+                  className="text-xs font-medium text-[var(--tone-fail-ink)] underline underline-offset-3 hover:opacity-80"
+                >
+                  Jump to evidence checks
+                </a>
+                <ButtonLink
+                  href={`/verification#${d.source_id}`}
+                  size="sm"
+                  variant="secondary"
+                >
+                  Inspect verification queue
+                </ButtonLink>
+              </>
             }
           >
             <p>
-              This orbit passed primary screening but failed{" "}
+              Failed{" "}
               {failedChecks.length === 1
-                ? "1 verification check"
-                : `${failedChecks.length} verification checks`}
-              . Treat fitted orbital elements and companion mass estimates as
-              unreliable until the flagged discrepancy is resolved.
+                ? "1 check"
+                : `${failedChecks.length} checks`}
+              {failedChecks.length > 0
+                ? `: ${failedChecks
+                    .map(
+                      (check) =>
+                        `${check.label} (${formatCheckDetail(check.detail)})`
+                    )
+                    .join("; ")}`
+                : ""}
+              .{" "}
+              {isLowEss
+                ? "Credible intervals are conditional on the local mode with fixed jitter and may understate parameter covariance."
+                : "Treat orbital elements and companion mass estimates as unreliable until the flagged discrepancy is resolved."}
             </p>
-            {failedChecks.length > 0 ? (
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-5">
-                {failedChecks.map((check) => (
-                  <li key={check.name}>
-                    <span className="font-medium">{check.label}</span>:{" "}
-                    {check.detail}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+          </Callout>
+        ) : isLowEss ? (
+          <Callout
+            tone="warn"
+            title={`Low posterior effective sample size (ESS = ${fmtNum(postEss, 1)})`}
+          >
+            Posterior <GlossaryTerm term="ess" /> is below 100 (draft
+            qualification requires ESS ≥ 50). Credible intervals are conditional
+            on the local orbital mode with fixed jitter; inspect the correlation
+            heatmap and <GlossaryTerm term="loto" /> stability below before
+            scheduling follow-up.
           </Callout>
         ) : null}
 
@@ -503,23 +583,8 @@ export default async function StarDetailPage(context: {
             </span>{" "}
             due to severe extinction-metallicity degeneracy. This target is not
             a confirmed metal-poor halo star despite its{" "}
-            <code className="font-code text-xs">{d.niche}</code> selection
-            niche; primary mass M₁ and companion mass M₂ require spectroscopic
-            re-evaluation.
-          </Callout>
-        ) : null}
-
-        {isLowEss ? (
-          <Callout
-            tone="warn"
-            title={`Low posterior effective sample size (ESS = ${fmtNum(postEss, 1)})`}
-          >
-            Posterior effective sample size is below 100 (draft qualification
-            requires ESS ≥ 50 and flags values under 100). Asymmetric credible
-            intervals are conditional on the local orbital mode with fixed
-            jitter and may understate parameter covariance; inspect the
-            correlation heatmap and LOTO stability below before scheduling
-            follow-up.
+            {formatNicheLabel(d.niche).toLowerCase()} selection niche; primary
+            mass M₁ and companion mass M₂ require spectroscopic re-evaluation.
           </Callout>
         ) : null}
 
@@ -651,7 +716,11 @@ export default async function StarDetailPage(context: {
               }
             />
             <ParamRow
-              label="Astrometric mass function f(M)"
+              label={
+                <>
+                  Astrometric mass function <GlossaryTerm term="f_m" />
+                </>
+              }
               value={`${fmtMassFunction(d.mass_function)} M☉`}
             />
             <ParamRow
@@ -671,12 +740,21 @@ export default async function StarDetailPage(context: {
               value={`${fmtNum(d.rms_mas, 3)} mas / ${fmtNum(d.jitter, 3)} mas`}
             />
             <ParamRow
-              label="ΔBIC (single / accel / jerk)"
+              label={
+                <>
+                  <GlossaryTerm term="dbic_j">ΔBIC</GlossaryTerm> (single /
+                  accel / jerk)
+                </>
+              }
               value={`${fmtNum(d.dbic_vs_single, 1)} / ${fmtNum(d.dbic_vs_accel, 1)} / ${fmtNum(d.dbic_vs_jerk, 1)}`}
             />
             <ParamRow label={aliasLabel} value={fmtAliasDbic(d.alias_dbic)} />
             <ParamRow
-              label="LOTO max shift / phase coverage"
+              label={
+                <>
+                  <GlossaryTerm term="loto" /> max shift / phase coverage
+                </>
+              }
               value={`${fmtNum(d.loto_max_sigma, 2)}σ · ${fmtNum(d.n_cycles, 2)} cycles · max gap ${fmtNum(d.max_phase_gap, 2)}`}
             />
           </dl>
@@ -703,7 +781,14 @@ export default async function StarDetailPage(context: {
               label="Gaia G / BP − RP / A_G"
               value={`${fmtNum(hostG, 2)} mag · ${fmtNum(hostBpRp, 2)}${hostAg !== null ? ` · A_G ${fmtNum(hostAg, 2)}` : ""}`}
             />
-            <ParamRow label="Gaia RUWE" value={fmtNum(hostRuwe, 2)} />
+            <ParamRow
+              label={
+                <>
+                  Gaia <GlossaryTerm term="ruwe" />
+                </>
+              }
+              value={fmtNum(hostRuwe, 2)}
+            />
             <ParamRow
               label="Primary mass M₁"
               value={hostM1 !== null ? `${fmtNum(hostM1, 2)} M☉` : "—"}
@@ -728,7 +813,12 @@ export default async function StarDetailPage(context: {
             />
             {sb1.hasSb1 ? (
               <ParamRow
-                label="SB1 period / dilution ratio (a₀/a₁)"
+                label={
+                  <>
+                    SB1 period / dilution ratio (
+                    <GlossaryTerm term="sb1_dilution">a₀/a₁</GlossaryTerm>)
+                  </>
+                }
                 value={`${fmtNum(sb1.sb1Period, 2)} d · ${fmtNum(sb1.dilutionRatio, 3)}`}
               />
             ) : null}

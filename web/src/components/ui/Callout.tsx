@@ -1,27 +1,31 @@
 import type { ReactNode } from "react";
-import { AlertCircle, AlertTriangle, Info } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 
-export type CalloutTone = "neutral" | "info" | "warn" | "fail";
+export type CalloutTone = "neutral" | "info" | "pass" | "warn" | "fail";
 
 const CONTAINER_CLASSES: Record<CalloutTone, string> = {
-  neutral: "border-zinc-200 bg-zinc-50 text-zinc-800",
-  info: "border-blue-200 bg-blue-50/70 text-blue-950",
-  warn: "border-amber-200 bg-amber-50/80 text-amber-950",
-  fail: "border-red-200 bg-red-50/80 text-red-950",
+  neutral:
+    "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]",
+  info: "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[#172554]",
+  pass: "border-[var(--tone-pass-border)] bg-[var(--tone-pass-bg)] text-[#064e3b]",
+  warn: "border-[var(--tone-warn-border)] bg-[var(--tone-warn-bg)] text-[#451a03]",
+  fail: "border-[var(--tone-fail-border)] bg-[var(--tone-fail-bg)] text-[#450a0a]",
 };
 
 const TITLE_CLASSES: Record<CalloutTone, string> = {
-  neutral: "text-zinc-950",
-  info: "text-blue-950",
-  warn: "text-amber-950",
-  fail: "text-red-950",
+  neutral: "text-[var(--ink-primary)]",
+  info: "text-[#172554]",
+  pass: "text-[var(--tone-pass-ink)]",
+  warn: "text-[var(--tone-warn-ink)]",
+  fail: "text-[var(--tone-fail-ink)]",
 };
 
 const ICON_CLASSES: Record<CalloutTone, string> = {
-  neutral: "text-zinc-500",
-  info: "text-blue-700",
-  warn: "text-amber-700",
-  fail: "text-red-700",
+  neutral: "text-[var(--ink-muted)]",
+  info: "text-[var(--accent)]",
+  pass: "text-[var(--tone-pass-ink)]",
+  warn: "text-[var(--tone-warn-ink)]",
+  fail: "text-[var(--tone-fail-ink)]",
 };
 
 export interface CalloutProps {
@@ -49,13 +53,15 @@ export function Callout({
       ? AlertCircle
       : tone === "warn"
         ? AlertTriangle
-        : Info;
+        : tone === "pass"
+          ? CheckCircle2
+          : Info;
 
   return (
     <div
       role={resolvedRole}
       className={[
-        "rounded-md border px-4 py-3 text-sm leading-6",
+        "rounded-[var(--radius-md)] border px-4 py-3 text-sm leading-6",
         CONTAINER_CLASSES[tone],
         className,
       ]

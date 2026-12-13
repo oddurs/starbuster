@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import type { PillarAggregate } from "@/lib/architecture";
 import { DV_COLORS, DV_HEX, downloadSvgElement } from "@/lib/charts";
 
@@ -30,13 +30,15 @@ const SEGMENTS: readonly StatusSegmentSpec[] = [
     key: "pass",
     label: "Pass",
     shortCode: "P",
-    fill: DV_COLORS.teal,
+    // Deepened Okabe-Ito teal (#007a58) clears WCAG AA 5.35:1 with white text.
+    fill: DV_COLORS.tealFill,
     textColor: "#ffffff",
   },
   {
     key: "warn",
     label: "Warn",
     shortCode: "W",
+    // Okabe-Ito amber (#e69f00) clears WCAG AAA 7.87:1 with primary ink text.
     fill: DV_COLORS.amber,
     textColor: DV_HEX.inkPrimary,
   },
@@ -44,7 +46,8 @@ const SEGMENTS: readonly StatusSegmentSpec[] = [
     key: "fail",
     label: "Fail",
     shortCode: "F",
-    fill: DV_COLORS.vermilion,
+    // Deepened Okabe-Ito vermilion (#b84b00) clears WCAG AA 5.19:1 with white text.
+    fill: DV_COLORS.vermilionFill,
     textColor: "#ffffff",
   },
   {
@@ -70,14 +73,14 @@ const SEGMENTS: readonly StatusSegmentSpec[] = [
   },
 ];
 
-const VIEW_W = 680;
-const BAR_X = 244;
-const BAR_W = 304;
+const VIEW_W = 700;
+const BAR_X = 256;
+const BAR_W = 294;
 const SUMMARY_X = BAR_X + BAR_W + 10;
-const TOP_PAD = 30;
-const ROW_H = 34;
-const BAR_H = 18;
-const BOTTOM_PAD = 36;
+const TOP_PAD = 32;
+const ROW_H = 36;
+const BAR_H = 20;
+const BOTTOM_PAD = 48;
 
 function pillarTotal(p: PillarAggregate): number {
   return p.pass + p.warn + p.fail + p.error + p.unavailable + p.notApplicable;
@@ -103,7 +106,9 @@ export function PillarAuditChart({
   className = "",
 }: PillarAuditChartProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [activePillar, setActivePillar] = useState<PillarAggregate | null>(null);
+  const [hoveredPillar, setHoveredPillar] = useState<PillarAggregate | null>(null);
+  const [focusedName, setFocusedName] = useState<string | null>(null);
+  const [pinnedPillar, setPinnedPillar] = useState<PillarAggregate | null>(null);
 
   const inferredTotal = useMemo(() => {
     if (typeof totalAudited === "number" && totalAudited > 0) return totalAudited;
@@ -134,40 +139,55 @@ export function PillarAuditChart({
   if (pillars.length === 0) {
     return (
       <figure
-        className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] p-4 sm:p-5 ${className}`}
+        className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
       >
-        <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
-          {figureNumber !== undefined ? (
-            <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
-              Figure {figureNumber}.
-            </span>
-          ) : null}
-          {title}
+        <div className="border-b border-[var(--border-default,#e4e4e7)] px-4 py-3.5 sm:px-5">
+          <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+            {figureNumber !== undefined ? (
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
+                Figure {figureNumber}.
+              </span>
+            ) : null}
+            {title}
+          </div>
         </div>
-        <p className="mt-4 rounded border border-dashed border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)]">
+        <p className="bg-[var(--bg-subtle,#fafafa)]/50 px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)] sm:px-5">
           No verification pillar records are available to display.
         </p>
-        <figcaption className="mt-3 text-xs text-[var(--ink-muted,#71717a)] tnum">
+        <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs text-[var(--ink-muted,#71717a)] tnum sm:px-5">
           N = 0 audited candidates across 0 pillars.
         </figcaption>
       </figure>
     );
   }
 
+  const activePillar = hoveredPillar ?? pinnedPillar;
+  const isPinnedActive =
+    activePillar !== null && pinnedPillar !== null && activePillar.name === pinnedPillar.name;
   const activeTested = activePillar
     ? activePillar.pass + activePillar.warn + activePillar.fail
     : 0;
 
+  const togglePin = (pillar: PillarAggregate) => {
+    setPinnedPillar((prev) => (prev?.name === pillar.name ? null : pillar));
+  };
+
   return (
     <figure
-      className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setPinnedPillar(null);
+          setHoveredPillar(null);
+        }
+      }}
+      className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
     >
       {/* Header & Legend */}
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:pt-5">
+      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+          <h3 className="text-sm font-semibold leading-5 text-[var(--ink-primary,#18181b)]">
             {figureNumber !== undefined ? (
-              <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
                 Figure {figureNumber}.
               </span>
             ) : null}
@@ -191,7 +211,7 @@ export function PillarAuditChart({
           <button
             type="button"
             onClick={() => downloadSvgElement(svgRef.current, "stjarna-pillar-audit.svg")}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
+            className="no-print inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Download SVG</span>
@@ -202,69 +222,99 @@ export function PillarAuditChart({
       {/* Fixed-layout Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs tnum sm:px-5"
+        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
       >
         {activePillar ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
-            <span className="font-semibold text-[var(--ink-primary,#18181b)]">
-              {activePillar.label}
-            </span>
-            <span>
-              Pass <strong className="font-medium text-[var(--ink-primary,#18181b)]">{activePillar.pass}</strong>
-            </span>
-            <span>
-              Warn <strong className="font-medium text-[var(--ink-primary,#18181b)]">{activePillar.warn}</strong>
-            </span>
-            <span>
-              Fail <strong className="font-medium text-[var(--ink-primary,#18181b)]">{activePillar.fail}</strong>
-            </span>
-            {activePillar.unavailable > 0 ? (
-              <span>Unavailable {activePillar.unavailable}</span>
-            ) : null}
-            {activePillar.notApplicable > 0 ? (
-              <span>N/A {activePillar.notApplicable}</span>
-            ) : null}
-            {activePillar.error > 0 ? <span>Error {activePillar.error}</span> : null}
-            {activeTested > 0 ? (
-              <span className="text-[var(--ink-muted,#71717a)]">
-                ({((activePillar.pass / activeTested) * 100).toFixed(1)}% of {activeTested} tested)
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+              {isPinnedActive ? (
+                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                  Pinned
+                </span>
+              ) : null}
+              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
+                {activePillar.label}
               </span>
+              <span>
+                Pass{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {activePillar.pass}
+                </strong>
+              </span>
+              <span>
+                Warn{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {activePillar.warn}
+                </strong>
+              </span>
+              <span>
+                Fail{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {activePillar.fail}
+                </strong>
+              </span>
+              {activePillar.unavailable > 0 ? (
+                <span>Unavailable {activePillar.unavailable}</span>
+              ) : null}
+              {activePillar.notApplicable > 0 ? (
+                <span>N/A {activePillar.notApplicable}</span>
+              ) : null}
+              {activePillar.error > 0 ? <span>Error {activePillar.error}</span> : null}
+              {activeTested > 0 ? (
+                <span className="text-[var(--ink-muted,#71717a)]">
+                  ({((activePillar.pass / activeTested) * 100).toFixed(1)}% of {activeTested}{" "}
+                  tested)
+                </span>
+              ) : null}
+            </div>
+            {isPinnedActive ? (
+              <button
+                type="button"
+                onClick={() => setPinnedPillar(null)}
+                aria-label="Unpin selected verification pillar"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                <span>Unpin</span>
+              </button>
             ) : null}
           </div>
         ) : (
           <span className="text-[var(--ink-muted,#71717a)]">
-            Hover or focus any verification pillar bar for exact pass, warn, fail, and coverage counts.
+            Hover or tap any verification pillar bar for exact pass, warn, fail, and coverage
+            counts.
           </span>
         )}
       </div>
 
       {/* SVG Stacked Bars */}
-      <div className="px-2 pt-3 pb-2 sm:px-4">
+      <div className="overflow-x-auto px-2 pt-3 pb-2 sm:px-4">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEW_W} ${viewH}`}
           role="img"
           aria-label={`${title}. Horizontal stacked proportions across ${pillars.length} verification pillars for ${inferredTotal} audited orbits.`}
-          className="block h-auto w-full tnum"
+          onMouseLeave={() => setHoveredPillar(null)}
+          className="block h-auto w-full min-w-[560px] tnum"
         >
           {/* Column headers */}
           <text
             x={BAR_X - 10}
-            y={18}
+            y={19}
             textAnchor="end"
-            fontSize="10.5"
+            fontSize="11"
             fontWeight="500"
-            fill={DV_COLORS.inkMuted}
+            fill={DV_COLORS.inkSecondary}
           >
             Verification pillar
           </text>
           <text
             x={SUMMARY_X}
-            y={18}
+            y={19}
             textAnchor="start"
-            fontSize="10.5"
+            fontSize="11"
             fontWeight="500"
-            fill={DV_COLORS.inkMuted}
+            fill={DV_COLORS.inkSecondary}
           >
             Counts
           </text>
@@ -273,7 +323,7 @@ export function PillarAuditChart({
           {pctTicks.map((pct) => {
             const x = BAR_X + (pct / 100) * BAR_W;
             return (
-              <g key={`pct-${pct}`}>
+              <g key={`pct-${pct}`} pointerEvents="none">
                 <line
                   x1={x}
                   x2={x}
@@ -284,10 +334,10 @@ export function PillarAuditChart({
                 />
                 <text
                   x={x}
-                  y={TOP_PAD + pillars.length * ROW_H + 17}
+                  y={TOP_PAD + pillars.length * ROW_H + 18}
                   textAnchor="middle"
-                  fontSize="10.5"
-                  fill={DV_COLORS.inkMuted}
+                  fontSize="11"
+                  fill={DV_COLORS.inkSecondary}
                 >
                   {pct}%
                 </text>
@@ -302,6 +352,7 @@ export function PillarAuditChart({
             const barY = rowTop + (ROW_H - BAR_H) / 2;
             const centerY = rowTop + ROW_H / 2;
             const isActive = activePillar?.name === pillar.name;
+            const isFocused = focusedName === pillar.name;
 
             let cursorX = BAR_X;
             const rects = SEGMENTS.map((seg) => {
@@ -317,13 +368,26 @@ export function PillarAuditChart({
                 key={pillar.name}
                 tabIndex={0}
                 role="button"
-                aria-label={`${pillar.label}: ${pillar.pass} pass, ${pillar.warn} warn, ${pillar.fail} fail, ${pillar.unavailable} unavailable, ${pillar.notApplicable} not applicable, ${pillar.error} error.`}
-                onMouseEnter={() => setActivePillar(pillar)}
-                onFocus={() => setActivePillar(pillar)}
-                onMouseLeave={() => setActivePillar(null)}
-                className="cursor-default outline-none"
+                aria-label={`${pillar.label}: ${pillar.pass} pass, ${pillar.warn} warn, ${pillar.fail} fail, ${pillar.unavailable} unavailable, ${pillar.notApplicable} not applicable, ${pillar.error} error. Press Space or Enter to pin.`}
+                onMouseEnter={() => setHoveredPillar(pillar)}
+                onFocus={() => {
+                  setFocusedName(pillar.name);
+                  setHoveredPillar(pillar);
+                }}
+                onBlur={() => {
+                  setFocusedName(null);
+                  setHoveredPillar(null);
+                }}
+                onClick={() => togglePin(pillar)}
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    togglePin(pillar);
+                  }
+                }}
+                className="cursor-pointer focus:outline-none"
               >
-                {/* Row highlight band */}
+                {/* Row highlight band & keyboard focus outline */}
                 <rect
                   x={4}
                   y={rowTop + 1}
@@ -331,6 +395,8 @@ export function PillarAuditChart({
                   height={ROW_H - 2}
                   rx={3}
                   fill={isActive ? DV_COLORS.bgSubtle : "transparent"}
+                  stroke={isFocused ? DV_COLORS.accent : "none"}
+                  strokeWidth={isFocused ? "1.8" : "0"}
                 />
 
                 {/* Pillar label */}
@@ -338,7 +404,7 @@ export function PillarAuditChart({
                   x={BAR_X - 10}
                   y={centerY + 4}
                   textAnchor="end"
-                  fontSize="11.2"
+                  fontSize="11.5"
                   fontWeight={isActive ? "600" : "400"}
                   fill={isActive ? DV_COLORS.inkPrimary : DV_COLORS.inkSecondary}
                 >
@@ -352,8 +418,8 @@ export function PillarAuditChart({
                   width={BAR_W}
                   height={BAR_H}
                   fill={DV_COLORS.bgSubtle}
-                  stroke={isActive ? DV_COLORS.inkPrimary : DV_COLORS.grid}
-                  strokeWidth={isActive ? "1.1" : "0.75"}
+                  stroke={isFocused ? DV_COLORS.accent : isActive ? DV_COLORS.inkPrimary : DV_COLORS.grid}
+                  strokeWidth={isActive || isFocused ? "1.2" : "0.75"}
                 />
 
                 {/* Stacked segments */}
@@ -371,9 +437,9 @@ export function PillarAuditChart({
                     {width >= 22 ? (
                       <text
                         x={x + width / 2}
-                        y={barY + BAR_H / 2 + 3.8}
+                        y={barY + BAR_H / 2 + 4}
                         textAnchor="middle"
-                        fontSize="10.5"
+                        fontSize="11"
                         fontWeight="600"
                         fill={seg.textColor}
                       >
@@ -386,9 +452,9 @@ export function PillarAuditChart({
                 {/* Direct numeric annotation right of bar */}
                 <text
                   x={SUMMARY_X}
-                  y={centerY + 3.8}
+                  y={centerY + 4}
                   textAnchor="start"
-                  fontSize="10.5"
+                  fontSize="11"
                   fill={isActive ? DV_COLORS.inkPrimary : DV_COLORS.inkSecondary}
                 >
                   {compactSummary(pillar)}
@@ -400,18 +466,21 @@ export function PillarAuditChart({
           {/* Bottom axis label */}
           <text
             x={BAR_X + BAR_W / 2}
-            y={viewH - 4}
+            y={viewH - 6}
             textAnchor="middle"
-            fontSize="11"
-            fill={DV_COLORS.inkMuted}
+            fontSize="11.5"
+            fill={DV_COLORS.inkSecondary}
           >
             Share of audited candidates (%)
           </text>
         </svg>
+        <p className="no-print mt-1 px-2 text-[11px] text-[var(--ink-muted,#71717a)] sm:hidden">
+          Swipe horizontally to view full pillar bars and counts.
+        </p>
       </div>
 
       {/* Caption */}
-      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
+      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
         Outcome proportions across {pillars.length} independent verification pillars for N ={" "}
         {inferredTotal} audited passing orbits. Unavailable archive checks and not-applicable
         diagnostics remain separated from passing verdicts (P = pass, W = warn, F = fail, U =

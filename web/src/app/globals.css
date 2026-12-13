@@ -1,29 +1,49 @@
 @import "tailwindcss";
 
+/* Tame oversized system fallback rendering of the solar symbol (U+2609) next to Inter. */
+@font-face {
+  font-family: "StjarnaSolar";
+  src:
+    local("DejaVu Sans"),
+    local("Noto Sans Symbols2"),
+    local("Noto Sans Symbols"),
+    local("Apple Symbols"),
+    local("Segoe UI Symbol");
+  unicode-range: U+2609;
+  size-adjust: 72%;
+  ascent-override: 90%;
+  descent-override: 18%;
+}
+
 :root {
   /* Surfaces */
+  --bg-editorial: #fcfcfb;
   --bg-canvas: #ffffff;
   --bg-subtle: #fafafa;
   --bg-muted: #f4f4f5;
   --bg-inset: #f8fafc;
   --bg-sidebar: #fafafa;
   --bg-hover: #f4f4f5;
+  --bg-scrim: rgba(24, 24, 27, 0.36);
 
   /* Borders */
   --border-default: #e4e4e7;
   --border-strong: #d4d4d8;
   --border-subtle: #f1f5f9;
+  --border-editorial: #e7e5e0;
 
-  /* Ink */
+  /* Ink (WCAG AA/AAA verified across all surfaces) */
   --ink-primary: #18181b;
   --ink-secondary: #52525b;
-  --ink-muted: #71717a;
+  --ink-muted: #696973;
 
   /* Action (single cobalt accent) */
   --accent: #1d4ed8;
   --accent-hover: #1e40af;
+  --accent-active: #1e3a8a;
   --accent-subtle: #eff6ff;
   --accent-border: #bfdbfe;
+  --accent-ink: #1e40af;
 
   /* Semantic status tones */
   --tone-pass-bg: #ecfdf5;
@@ -35,6 +55,9 @@
   --tone-fail-bg: #fef2f2;
   --tone-fail-border: #fecaca;
   --tone-fail-ink: #991b1b;
+  --tone-neutral-bg: #f4f4f5;
+  --tone-neutral-border: #e4e4e7;
+  --tone-neutral-ink: #3f3f46;
 
   /* Academic Data-Vis palette (Okabe-Ito colorblind-safe) */
   --dv-blue: #0072b2;
@@ -47,10 +70,38 @@
   --dv-grid: #e4e4e7;
   --dv-axis: #52525b;
 
-  /* Typography & layout geometry */
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Measure, layout geometry & radii */
+  --measure-prose: 68ch;
+  --measure-wide: 72rem;
+  --shell-sidebar-w: 240px;
+  --content-max-w: 72rem;
+  --prose-max-w: 45rem;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Elevation strictly reserved for floating popovers and the command palette */
+  --shadow-popover:
+    0 8px 24px -6px rgba(24, 24, 27, 0.12),
+    0 2px 6px -2px rgba(24, 24, 27, 0.06);
+
+  /* Typography */
   --font-sans-stack:
     var(--font-inter),
     Inter,
+    "StjarnaSolar",
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -65,9 +116,6 @@
     Consolas,
     "Liberation Mono",
     monospace;
-  --shell-sidebar-w: 240px;
-  --content-max-w: 72rem;
-  --prose-max-w: 45rem;
 }
 
 @theme inline {
@@ -89,6 +137,60 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dual-surface canvas helpers */
+.surface-editorial {
+  background-color: var(--bg-editorial);
+  color: var(--ink-primary);
+}
+
+.surface-workbench {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+/* Floating popover elevation (popovers, glossary disclosures, command palette only) */
+.popover-elevation {
+  box-shadow: var(--shadow-popover);
+}
+
+/* Optical typography utilities (Inter sans, sentence case, zero letter-spacing) */
+.type-display {
+  font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.type-page {
+  font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.type-section {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-primary);
+}
+
+.type-body {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: var(--measure-prose);
+}
+
+.type-meta {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tabular figures in the primary Inter sans voice (for all numbers, tables, dates). */

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import {
   buildRelPathToHrefMap,
   getResearchDocumentBySlug,
@@ -11,6 +11,7 @@ import { getPublicationBySlug } from "@/lib/publications";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
 import {
   Badge,
+  Breadcrumbs,
   ButtonLink,
   Callout,
   DataTable,
@@ -21,6 +22,7 @@ import {
   DataTableNumericCell,
   DataTableRow,
   SectionHeader,
+  type BreadcrumbItem,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -68,36 +70,21 @@ export default async function PaperDocumentPage(context: {
       ? getPublicationBySlug(`draft-${doc.sourceId}`)
       : null;
 
+  const breadcrumbItems: BreadcrumbItem[] = [
+    { label: "Report library", href: "/papers" },
+    ...(doc.parent
+      ? [{ label: doc.parent.title, href: doc.parent.href }]
+      : []),
+    {
+      label: doc.sourceId ? `drafts/${doc.sourceId}` : doc.relPath,
+      code: true,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <nav
-        aria-label="Document path"
-        className="no-print flex flex-wrap items-center gap-2 text-xs text-zinc-500"
-      >
-        <Link
-          href="/papers"
-          className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-950"
-        >
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Report library</span>
-        </Link>
-        {doc.parent ? (
-          <>
-            <span className="text-zinc-300">/</span>
-            <Link
-              href={doc.parent.href}
-              className="text-zinc-600 hover:text-zinc-950"
-            >
-              {doc.parent.title}
-            </Link>
-          </>
-        ) : null}
-        <span className="text-zinc-300">/</span>
-        <span className="font-code text-zinc-500" title={doc.relPath}>
-          {doc.sourceId ? `drafts/${doc.sourceId}` : doc.relPath}
-        </span>
-      </nav>
+      <Breadcrumbs items={breadcrumbItems} />
 
       {/* Document Header */}
       <SectionHeader
@@ -120,30 +107,24 @@ export default async function PaperDocumentPage(context: {
               <>
                 <span>
                   Source{" "}
-                  <code className="font-code text-zinc-900">
+                  <code className="font-code text-[var(--ink-primary)]">
                     {doc.sourceId}
                   </code>
                 </span>
                 <Link
                   href={`/star/${doc.sourceId}`}
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-[var(--accent)] hover:underline"
                 >
                   Inspect star dossier
                 </Link>
                 <Link
                   href={`/verification#${doc.sourceId}`}
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-[var(--accent)] hover:underline"
                 >
                   Verification decision
                 </Link>
               </>
             ) : null}
-            <Link href="/research" className="editorial-link">
-              Research releases
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications hub
-            </Link>
           </>
         }
         actions={

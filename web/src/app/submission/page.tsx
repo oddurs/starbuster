@@ -42,6 +42,7 @@ export default function SubmissionPage() {
   const excludedPayload = loadExcludedSystemsJson();
   const zenodo = loadZenodoJson();
   const rnaasArtifact = readPaperArtifact("rnaas");
+  const bibtexArtifact = readPaperArtifact("submission-bibtex");
   const checksumsArtifact = readPaperArtifact("checksums");
 
   if (!excludedPayload || !rnaasArtifact || !checksumsArtifact) {
@@ -116,20 +117,9 @@ export default function SubmissionPage() {
           title="Unsubmitted draft bundle"
           description={bundleDescription}
           meta={
-            <>
-              {excludedPayload.generated_at_utc ? (
-                <span>Generated {String(excludedPayload.generated_at_utc)}</span>
-              ) : null}
-              <Link href="/publications" className="editorial-link">
-                Publications hub
-              </Link>
-              <Link href="/paper" className="editorial-link">
-                Manuscript view
-              </Link>
-              <Link href="/catalog" className="editorial-link">
-                Candidate catalog
-              </Link>
-            </>
+            excludedPayload.generated_at_utc ? (
+              <span>Generated {String(excludedPayload.generated_at_utc)}</span>
+            ) : undefined
           }
           actions={
             <ButtonLink href="/publications" size="sm" variant="secondary">
@@ -138,7 +128,10 @@ export default function SubmissionPage() {
           }
         />
 
-        <SubmissionActions />
+        <SubmissionActions
+          rnaasText={rnaasArtifact.content}
+          bibtexText={bibtexArtifact?.content ?? null}
+        />
       </div>
 
       <MetricStrip items={metrics} bordered="bottom" columns={3} />

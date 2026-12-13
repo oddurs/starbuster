@@ -41,20 +41,7 @@ export default function PaperPreviewPage() {
         as="h1"
         title="Manuscript source"
         description="Catalog manuscript and individual research drafts. All require author review."
-        meta={
-          <>
-            <Badge tone="warn">Unsubmitted</Badge>
-            <Link href="/publications" className="editorial-link">
-              Formatted publications hub
-            </Link>
-            <Link href="/submission" className="editorial-link">
-              Draft bundle
-            </Link>
-            <Link href="/papers" className="editorial-link">
-              Full report library
-            </Link>
-          </>
-        }
+        meta={<Badge tone="warn">Unsubmitted</Badge>}
         actions={
           <ButtonLink href="/publications" size="sm" variant="secondary">
             Open publications view

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import type { CatalogPayload } from "@/lib/types";
 import { WORKBENCH_COPY } from "@/lib/copy";
@@ -47,9 +46,15 @@ const POPULATION_TABS: TabItem<PopulationFigureKey>[] = [
 
 interface CatalogShellProps {
   initialCatalog: CatalogPayload;
+  bibtexText?: string | null;
+  latexText?: string | null;
 }
 
-export function CatalogShell({ initialCatalog }: CatalogShellProps) {
+export function CatalogShell({
+  initialCatalog,
+  bibtexText = null,
+  latexText = null,
+}: CatalogShellProps) {
   const [catalog, setCatalog] = useState<CatalogPayload>(initialCatalog);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -121,20 +126,9 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
         title={WORKBENCH_COPY.catalog.title}
         description={WORKBENCH_COPY.catalog.lead}
         meta={
-          <>
-            {catalog.latestFittedAt ? (
-              <span>Latest fit {catalog.latestFittedAt.slice(0, 10)}</span>
-            ) : null}
-            <Link href="/research" className="editorial-link">
-              Research releases
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications and drafts
-            </Link>
-            <Link href="/architecture" className="editorial-link">
-              Engine architecture
-            </Link>
-          </>
+          catalog.latestFittedAt ? (
+            <span>Latest fit {catalog.latestFittedAt.slice(0, 10)}</span>
+          ) : undefined
         }
         actions={
           <>
@@ -177,7 +171,7 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
         <SectionHeader
           as="h2"
           title="Population figures"
-          description="Live Gaia DR4 orbit population plotted from the current catalog. Select any candidate marker to open its source dossier."
+          description="Live Gaia DR4 orbit population plotted from the current catalog. Select any candidate marker to inspect coordinates or open its dossier."
           actions={
             <Tabs
               items={POPULATION_TABS}
@@ -221,7 +215,7 @@ export function CatalogShell({ initialCatalog }: CatalogShellProps) {
 
       <DiscoveryExplorer discoveries={catalog.discoveries} />
 
-      <ExportBar />
+      <ExportBar bibtexText={bibtexText} latexText={latexText} />
 
       <MetricGlossary collapsible defaultOpen={false} id="metric-glossary" />
 

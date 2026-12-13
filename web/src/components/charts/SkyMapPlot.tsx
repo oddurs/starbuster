@@ -3,15 +3,19 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import type { Discovery, RejectedCandidate } from "@/lib/types";
 import { fmtNum, formatMode } from "@/lib/format";
 import {
   DV_COLORS,
   buildGalacticPlaneCurves,
   buildMollweideGraticule,
+  clamp,
   diamondPath,
   downloadSvgElement,
+  equatorialToGalactic,
+  formatGalacticLatitude,
+  formatGalacticLongitude,
   formatRaHours,
   formatSignedDec,
   galacticToEquatorial,
@@ -31,6 +35,8 @@ export interface SkyMapPlotProps {
   onSelectSource?: (sourceId: string) => void;
 }
 
+type SkyFilter = "all" | "passed" | "joint";
+
 type RejectedWithMeta = RejectedCandidate & {
   metadata?: {
     ra?: number;
@@ -44,6 +50,8 @@ interface SkyDiscoveryPoint {
   item: Discovery;
   ra: number;
   dec: number;
+  galL: number;
+  galB: number;
   x: number;
   y: number;
 }
@@ -53,18 +61,20 @@ interface SkyRejectedPoint {
   item: RejectedWithMeta;
   ra: number;
   dec: number;
+  galL: number;
+  galB: number;
   x: number;
   y: number;
 }
 
 type SkyPoint = SkyDiscoveryPoint | SkyRejectedPoint;
 
-const VIEW_W = 680;
-const VIEW_H = 370;
-const CX = 340;
-const CY = 186;
-const RX = 284;
-const RY = 142;
+const VIEW_W = 640;
+const VIEW_H = 362;
+const CX = 320;
+const CY = 182;
+const RX = 266;
+const RY = 134;
 
 const NICHE_LABELS: Record<string, string> = {
   hunt_v2: "High-RUWE unmodeled",
@@ -107,6 +117,11 @@ function skyStyle(
   return { key: "astro", label: "Astrometry", color: DV_COLORS.teal, shape: "diamond" };
 }
 
+function isSameSkyPoint(a: SkyPoint | null, b: SkyPoint | null): boolean {
+  if (!a || !b) return false;
+  return a.kind === b.kind && a.item.source_id === b.item.source_id;
+}
+
 export function SkyMapPlot({
   discoveries,
   rejected = [],
@@ -120,9 +135,13 @@ export function SkyMapPlot({
 }: SkyMapPlotProps) {
   const router = useRouter();
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [showRejected, setShowRejected] = useState(defaultShowRejected);
+  const [skyFilter, setSkyFilter] = useState<SkyFilter>(
+    defaultShowRejected ? "all" : "passed"
+  );
   const [colorBy, setColorBy] = useState<"mode" | "tier">(initialColorBy);
-  const [active, setActive] = useState<SkyPoint | null>(null);
+  const [hovered, setHovered] = useState<SkyPoint | null>(null);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<SkyPoint | null>(null);
 
   const graticule = useMemo(() => buildMollweideGraticule(CX, CY, RX, RY, 60, 30), []);
   const galacticCurves = useMemo(() => buildGalacticPlaneCurves(CX, CY, RX, RY, 1.5), []);
@@ -145,7 +164,17 @@ export function SkyMapPlot({
         continue;
       }
       const pt = projectMollweide(ra, dec, CX, CY, RX, RY);
-      out.push({ kind: "discovery", item: d, ra, dec, x: pt.x, y: pt.y });
+      const gal = equatorialToGalactic(ra, dec);
+      out.push({
+        kind: "discovery",
+        item: d,
+        ra,
+        dec,
+        galL: gal.l,
+        galB: gal.b,
+        x: pt.x,
+        y: pt.y,
+      });
     }
     return out;
   }, [discoveries]);
@@ -165,10 +194,34 @@ export function SkyMapPlot({
         continue;
       }
       const pt = projectMollweide(ra, dec, CX, CY, RX, RY);
-      out.push({ kind: "rejected", item: r, ra, dec, x: pt.x, y: pt.y });
+      const gal = equatorialToGalactic(ra, dec);
+      out.push({
+        kind: "rejected",
+        item: r,
+        ra,
+        dec,
+        galL: gal.l,
+        galB: gal.b,
+        x: pt.x,
+        y: pt.y,
+      });
     }
     return out;
   }, [rejected]);
+
+  const showRejected = skyFilter === "all" && rejectedPoints.length > 0;
+
+  const visibleDiscoveries = useMemo(() => {
+    if (skyFilter === "joint") {
+      return discoveryPoints.filter((pt) => pt.item.mode === "joint");
+    }
+    return discoveryPoints;
+  }, [discoveryPoints, skyFilter]);
+
+  const jointCount = useMemo(
+    () => discoveryPoints.filter((pt) => pt.item.mode === "joint").length,
+    [discoveryPoints]
+  );
 
   const legendItems = useMemo(() => {
     const map = new Map<
@@ -181,14 +234,29 @@ export function SkyMapPlot({
         count: number;
       }
     >();
-    for (const pt of discoveryPoints) {
+    for (const pt of visibleDiscoveries) {
       const style = skyStyle(pt.item, colorBy);
       const existing = map.get(style.key);
       if (existing) existing.count += 1;
       else map.set(style.key, { ...style, count: 1 });
     }
     return Array.from(map.values());
-  }, [discoveryPoints, colorBy]);
+  }, [visibleDiscoveries, colorBy]);
+
+  const active = hovered ?? pinned;
+  const activeIsVisible = useMemo(() => {
+    if (!active) return false;
+    if (active.kind === "rejected") return showRejected;
+    if (skyFilter === "joint") return active.item.mode === "joint";
+    return true;
+  }, [active, showRejected, skyFilter]);
+
+  const displayActive = activeIsVisible ? active : null;
+  const isPinnedActive = displayActive !== null && isSameSkyPoint(displayActive, pinned);
+  const isActiveFocused =
+    displayActive !== null &&
+    focusedKey ===
+      `${displayActive.kind === "discovery" ? "sky-disc" : "sky-rej"}-${displayActive.item.source_id}`;
 
   const navigateToSource = (sourceId: string) => {
     if (onSelectSource) {
@@ -198,45 +266,118 @@ export function SkyMapPlot({
     router.push(`/star/${sourceId}`);
   };
 
+  const handleFilterChange = (nextFilter: SkyFilter) => {
+    setSkyFilter(nextFilter);
+    setHovered(null);
+    if (pinned) {
+      if (nextFilter !== "all" && pinned.kind === "rejected") {
+        setPinned(null);
+      } else if (
+        nextFilter === "joint" &&
+        pinned.kind === "discovery" &&
+        pinned.item.mode !== "joint"
+      ) {
+        setPinned(null);
+      }
+    }
+  };
+
+  const handlePinToggle = (pt: SkyPoint) => {
+    setPinned((prev) => (isSameSkyPoint(prev, pt) ? null : pt));
+  };
+
   if (discoveryPoints.length === 0 && rejectedPoints.length === 0) {
     return (
       <figure
-        className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] p-4 sm:p-5 ${className}`}
+        className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
       >
-        <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
-          {figureNumber !== undefined ? (
-            <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
-              Figure {figureNumber}.
-            </span>
-          ) : null}
-          {title}
+        <div className="border-b border-[var(--border-default,#e4e4e7)] px-4 py-3.5 sm:px-5">
+          <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+            {figureNumber !== undefined ? (
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
+                Figure {figureNumber}.
+              </span>
+            ) : null}
+            {title}
+          </div>
         </div>
-        <p className="mt-4 rounded border border-dashed border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)]">
+        <p className="bg-[var(--bg-subtle,#fafafa)]/50 px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)] sm:px-5">
           No equatorial sky coordinates are available to project.
         </p>
-        <figcaption className="mt-3 text-xs text-[var(--ink-muted,#71717a)] tnum">
+        <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs text-[var(--ink-muted,#71717a)] tnum sm:px-5">
           N = 0 sources. Mollweide equal-area projection, ICRS J2000 equatorial frame.
         </figcaption>
       </figure>
     );
   }
 
+  const filterOptions: ReadonlyArray<{ id: SkyFilter; label: string }> = [
+    {
+      id: "all",
+      label:
+        rejectedPoints.length > 0
+          ? `All (${discoveryPoints.length + rejectedPoints.length})`
+          : `All (${discoveryPoints.length})`,
+    },
+    { id: "passed", label: `Passed only (${discoveryPoints.length})` },
+    { id: "joint", label: `Joint astro+RV (${jointCount})` },
+  ];
+
+  // Compact on-map callout box geometry clamped cleanly inside viewBox
+  const calloutSpec = displayActive
+    ? (() => {
+        const line1 =
+          displayActive.kind === "discovery"
+            ? `${displayActive.item.designation ?? "Candidate"} · ${formatRaHours(displayActive.ra)}, ${formatSignedDec(displayActive.dec, 1)}`
+            : `Rejected · ${formatRaHours(displayActive.ra)}, ${formatSignedDec(displayActive.dec, 1)}`;
+        const line2 = `Galactic l = ${formatGalacticLongitude(displayActive.galL, 1)}, b = ${formatGalacticLatitude(displayActive.galB, 1)}`;
+        const boxW = Math.max(168, Math.max(line1.length, line2.length) * 6.0 + 18);
+        const boxH = 38;
+        const placeLeft = displayActive.x > CX;
+        const placeBelow = displayActive.y < CY - 34;
+        const rawX = placeLeft ? displayActive.x - boxW - 14 : displayActive.x + 14;
+        const rawY = placeBelow ? displayActive.y + 12 : displayActive.y - boxH - 12;
+        const x = clamp(rawX, 8, VIEW_W - boxW - 8);
+        const y = clamp(rawY, 8, VIEW_H - boxH - 8);
+        return { x, y, boxW, boxH, line1, line2 };
+      })()
+    : null;
+
   return (
     <figure
-      className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setPinned(null);
+          setHovered(null);
+        }
+      }}
+      className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
     >
       {/* Header & Controls */}
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:pt-5">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+      <div className="space-y-2.5 px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h3 className="min-w-0 text-sm font-semibold leading-5 text-[var(--ink-primary,#18181b)]">
             {figureNumber !== undefined ? (
-              <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
                 Figure {figureNumber}.
               </span>
             ) : null}
             {title}
           </h3>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--ink-secondary,#52525b)] tnum">
+          {showDownload ? (
+            <button
+              type="button"
+              onClick={() => downloadSvgElement(svgRef.current, "stjarna-skymap-mollweide.svg")}
+              className="no-print inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Download SVG</span>
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--ink-secondary,#52525b)] tnum">
             {legendItems.map((item) => (
               <span key={item.key} className="inline-flex items-center gap-1.5">
                 <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -251,7 +392,7 @@ export function SkyMapPlot({
                 {item.label} ({item.count})
               </span>
             ))}
-            {showRejected && rejectedPoints.length > 0 ? (
+            {showRejected ? (
               <span className="inline-flex items-center gap-1.5">
                 <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
                   <circle
@@ -281,121 +422,196 @@ export function SkyMapPlot({
               Galactic plane (b = 0°)
             </span>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Color encoding"
-            className="inline-flex rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] p-0.5 text-xs"
-          >
-            <button
-              type="button"
-              onClick={() => setColorBy("mode")}
-              aria-pressed={colorBy === "mode"}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                colorBy === "mode"
-                  ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)]"
-                  : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
-              }`}
+          <div className="no-print flex flex-wrap items-center gap-2">
+            {/* Sample filter toggle */}
+            <div
+              role="group"
+              aria-label="Sky sample filter"
+              className="inline-flex flex-wrap items-center rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] p-0.5 text-xs tnum"
             >
-              Mode
-            </button>
-            <button
-              type="button"
-              onClick={() => setColorBy("tier")}
-              aria-pressed={colorBy === "tier"}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                colorBy === "tier"
-                  ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)]"
-                  : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
-              }`}
+              {filterOptions.map((opt) => {
+                const selected = skyFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleFilterChange(opt.id)}
+                    aria-pressed={selected}
+                    className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                      selected
+                        ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)] ring-1 ring-inset ring-[var(--border-default,#e4e4e7)]"
+                        : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="group"
+              aria-label="Color encoding"
+              className="inline-flex rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] p-0.5 text-xs"
             >
-              Tier
-            </button>
+              <button
+                type="button"
+                onClick={() => setColorBy("mode")}
+                aria-pressed={colorBy === "mode"}
+                className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  colorBy === "mode"
+                    ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)] ring-1 ring-inset ring-[var(--border-default,#e4e4e7)]"
+                    : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
+                }`}
+              >
+                Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => setColorBy("tier")}
+                aria-pressed={colorBy === "tier"}
+                className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  colorBy === "tier"
+                    ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)] ring-1 ring-inset ring-[var(--border-default,#e4e4e7)]"
+                    : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
+                }`}
+              >
+                Tier
+              </button>
+            </div>
           </div>
-
-          {rejectedPoints.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setShowRejected((v) => !v)}
-              aria-pressed={showRejected}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors tnum ${
-                showRejected
-                  ? "border-[var(--accent,#1d4ed8)] bg-[var(--accent-subtle,#eff6ff)] text-[var(--accent,#1d4ed8)]"
-                  : "border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)]"
-              }`}
-            >
-              {showRejected ? "Hide" : "Show"} rejected ({rejectedPoints.length})
-            </button>
-          ) : null}
-
-          {showDownload ? (
-            <button
-              type="button"
-              onClick={() => downloadSvgElement(svgRef.current, "stjarna-skymap-mollweide.svg")}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Download SVG</span>
-            </button>
-          ) : null}
         </div>
       </div>
 
-      {/* Fixed-layout Interactive Readout Bar */}
+      {/* Fixed-layout Interactive Readout Bar with Equatorial & Analytical Galactic (l, b) */}
       <div
         aria-live="polite"
-        className="border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs tnum sm:px-5"
+        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
       >
-        {active?.kind === "discovery" ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        {displayActive?.kind === "discovery" ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+              {isPinnedActive ? (
+                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                  Pinned
+                </span>
+              ) : null}
               <span className="font-semibold text-[var(--ink-primary,#18181b)]">
-                {active.item.designation ?? "Candidate"}
+                {displayActive.item.designation ?? "Candidate"}
               </span>
               <code className="font-code text-[11px] text-[var(--ink-muted,#71717a)]">
-                {active.item.source_id}
+                {displayActive.item.source_id}
               </code>
               <span>
-                RA <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatRaHours(active.ra)}</strong> ({active.ra.toFixed(2)}°)
+                RA{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatRaHours(displayActive.ra)}
+                </strong>{" "}
+                ({displayActive.ra.toFixed(2)}°)
               </span>
               <span>
-                Dec <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatSignedDec(active.dec, 2)}</strong>
+                Dec{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatSignedDec(displayActive.dec, 2)}
+                </strong>
               </span>
-              <span>G = {fmtNum(active.item.metadata.phot_g_mean_mag, 2)} mag</span>
-              <span>P = {fmtNum(active.item.period, 1)} d</span>
-              <span>{formatMode(active.item.mode)}</span>
+              <span>
+                Galactic{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  l = {formatGalacticLongitude(displayActive.galL, 1)}, b ={" "}
+                  {formatGalacticLatitude(displayActive.galB, 1)}
+                </strong>
+              </span>
+              <span>G = {fmtNum(displayActive.item.metadata.phot_g_mean_mag, 2)} mag</span>
+              <span>P = {fmtNum(displayActive.item.period, 1)} d</span>
+              <span>{formatMode(displayActive.item.mode)}</span>
             </div>
-            <Link
-              href={`/star/${active.item.source_id}`}
-              className="font-medium text-[var(--accent,#1d4ed8)] hover:underline"
-            >
-              Open dossier →
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              {onSelectSource ? (
+                <button
+                  type="button"
+                  onClick={() => navigateToSource(displayActive.item.source_id)}
+                  className="font-medium text-[var(--accent,#1d4ed8)] underline decoration-[var(--accent-border,#bfdbfe)] underline-offset-2 hover:decoration-[var(--accent,#1d4ed8)]"
+                >
+                  Open {displayActive.item.designation ?? "source"} dossier →
+                </button>
+              ) : (
+                <Link
+                  href={`/star/${displayActive.item.source_id}`}
+                  className="font-medium text-[var(--accent,#1d4ed8)] underline decoration-[var(--accent-border,#bfdbfe)] underline-offset-2 hover:decoration-[var(--accent,#1d4ed8)]"
+                >
+                  Open {displayActive.item.designation ?? "source"} dossier →
+                </Link>
+              )}
+              {isPinnedActive ? (
+                <button
+                  type="button"
+                  onClick={() => setPinned(null)}
+                  aria-label="Unpin selected sky source"
+                  className="inline-flex items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Unpin</span>
+                </button>
+              ) : null}
+            </div>
           </div>
-        ) : active?.kind === "rejected" ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
-            <span className="font-semibold text-[var(--ink-primary,#18181b)]">
-              Rejected target
-            </span>
-            <code className="font-code text-[11px] text-[var(--ink-muted,#71717a)]">
-              {active.item.source_id}
-            </code>
-            <span>
-              RA <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatRaHours(active.ra)}</strong> ({active.ra.toFixed(2)}°)
-            </span>
-            <span>
-              Dec <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatSignedDec(active.dec, 2)}</strong>
-            </span>
-            {typeof active.item.metadata?.phot_g_mean_mag === "number" ? (
-              <span>G = {fmtNum(active.item.metadata.phot_g_mean_mag, 2)} mag</span>
+        ) : displayActive?.kind === "rejected" ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+              {isPinnedActive ? (
+                <span className="inline-flex items-center rounded border border-[var(--border-strong,#d4d4d8)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--ink-secondary,#52525b)]">
+                  Pinned
+                </span>
+              ) : null}
+              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
+                Rejected target
+              </span>
+              <code className="font-code text-[11px] text-[var(--ink-muted,#71717a)]">
+                {displayActive.item.source_id}
+              </code>
+              <span>
+                RA{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatRaHours(displayActive.ra)}
+                </strong>{" "}
+                ({displayActive.ra.toFixed(2)}°)
+              </span>
+              <span>
+                Dec{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatSignedDec(displayActive.dec, 2)}
+                </strong>
+              </span>
+              <span>
+                Galactic{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  l = {formatGalacticLongitude(displayActive.galL, 1)}, b ={" "}
+                  {formatGalacticLatitude(displayActive.galB, 1)}
+                </strong>
+              </span>
+              {typeof displayActive.item.metadata?.phot_g_mean_mag === "number" ? (
+                <span>G = {fmtNum(displayActive.item.metadata.phot_g_mean_mag, 2)} mag</span>
+              ) : null}
+              <span>{formatNicheLabel(displayActive.item.niche)}</span>
+            </div>
+            {isPinnedActive ? (
+              <button
+                type="button"
+                onClick={() => setPinned(null)}
+                aria-label="Unpin selected sky source"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                <span>Unpin</span>
+              </button>
             ) : null}
-            <span>{formatNicheLabel(active.item.niche)}</span>
           </div>
         ) : (
           <span className="text-[var(--ink-muted,#71717a)]">
-            Hover or focus any sky marker for ICRS J2000 coordinates; click a passing source to open its dossier.
+            Hover or tap any sky marker for ICRS equatorial and J2000 Galactic (l, b) coordinates;
+            click to pin, double-click or press Enter to open dossier.
           </span>
         )}
       </div>
@@ -406,15 +622,21 @@ export function SkyMapPlot({
           ref={svgRef}
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
           role="img"
-          aria-label={`${title}. Mollweide projection showing ${discoveryPoints.length} passed candidates${showRejected ? ` and ${rejectedPoints.length} rejected sources` : ""} with the J2000 Galactic plane.`}
+          aria-label={`${title}. Mollweide projection showing ${visibleDiscoveries.length} passed candidates${showRejected ? ` and ${rejectedPoints.length} rejected sources` : ""} with the J2000 Galactic plane.`}
+          onMouseLeave={() => setHovered(null)}
           className="block h-auto w-full tnum"
         >
-          {/* Sky sphere fill */}
-          <path d={graticule.outline} fill={DV_COLORS.bgSubtle} stroke="none" />
+          {/* Sky sphere fill (click clears pin) */}
+          <path
+            d={graticule.outline}
+            fill={DV_COLORS.bgSubtle}
+            stroke="none"
+            onClick={() => setPinned(null)}
+          />
 
           {/* Graticule parallels (30 deg intervals) */}
           {graticule.parallels.map((p) => (
-            <g key={`dec-${p.dec}`}>
+            <g key={`dec-${p.dec}`} pointerEvents="none">
               <path
                 d={p.d}
                 fill="none"
@@ -423,10 +645,10 @@ export function SkyMapPlot({
               />
               <text
                 x={p.labelLeft.x - 8}
-                y={p.labelLeft.y + 3.5}
+                y={p.labelLeft.y + 4}
                 textAnchor="end"
-                fontSize="10.5"
-                fill={DV_COLORS.inkMuted}
+                fontSize="11.5"
+                fill={DV_COLORS.inkSecondary}
               >
                 {p.label}
               </text>
@@ -435,7 +657,7 @@ export function SkyMapPlot({
 
           {/* Graticule meridians (60 deg = 4h intervals) */}
           {graticule.meridians.map((m) => (
-            <g key={`ra-${m.ra}`}>
+            <g key={`ra-${m.ra}`} pointerEvents="none">
               <path
                 d={m.d}
                 fill="none"
@@ -446,7 +668,7 @@ export function SkyMapPlot({
                 x={m.labelEq.x}
                 y={m.labelEq.y - 6}
                 textAnchor="middle"
-                fontSize="10.5"
+                fontSize="11.5"
                 fill={DV_COLORS.inkSecondary}
                 stroke="#ffffff"
                 strokeWidth="3"
@@ -459,14 +681,15 @@ export function SkyMapPlot({
 
           {/* Boundary RA endpoints & pole labels */}
           <text
-            x={CX - RX + 16}
+            x={CX - RX + 15}
             y={CY - 6}
             textAnchor="start"
-            fontSize="10"
-            fill={DV_COLORS.inkMuted}
+            fontSize="11"
+            fill={DV_COLORS.inkSecondary}
             stroke="#ffffff"
             strokeWidth="3"
             paintOrder="stroke"
+            pointerEvents="none"
           >
             24h
           </text>
@@ -474,11 +697,12 @@ export function SkyMapPlot({
             x={CX + RX - 14}
             y={CY - 6}
             textAnchor="end"
-            fontSize="10"
-            fill={DV_COLORS.inkMuted}
+            fontSize="11"
+            fill={DV_COLORS.inkSecondary}
             stroke="#ffffff"
             strokeWidth="3"
             paintOrder="stroke"
+            pointerEvents="none"
           >
             0h
           </text>
@@ -486,17 +710,19 @@ export function SkyMapPlot({
             x={CX}
             y={CY - RY - 11}
             textAnchor="middle"
-            fontSize="10.5"
-            fill={DV_COLORS.inkMuted}
+            fontSize="11.5"
+            fill={DV_COLORS.inkSecondary}
+            pointerEvents="none"
           >
             +90° (North)
           </text>
           <text
             x={CX}
-            y={CY + RY + 18}
+            y={CY + RY + 20}
             textAnchor="middle"
-            fontSize="10.5"
-            fill={DV_COLORS.inkMuted}
+            fontSize="11.5"
+            fill={DV_COLORS.inkSecondary}
+            pointerEvents="none"
           >
             −90° (South) · ICRS equatorial RA (East left)
           </text>
@@ -508,38 +734,39 @@ export function SkyMapPlot({
               d={seg.d}
               fill="none"
               stroke={DV_COLORS.inkMuted}
-              strokeWidth="1.35"
+              strokeWidth="1.4"
               strokeDasharray="4 3"
-              opacity="0.8"
+              opacity="0.82"
+              pointerEvents="none"
             />
           ))}
 
           {/* Galactic Center marker */}
-          <g aria-hidden="true">
+          <g aria-hidden="true" pointerEvents="none">
             <line
-              x1={galacticCenter.x - 4}
-              x2={galacticCenter.x + 4}
+              x1={galacticCenter.x - 4.5}
+              x2={galacticCenter.x + 4.5}
               y1={galacticCenter.y}
               y2={galacticCenter.y}
               stroke={DV_COLORS.inkSecondary}
-              strokeWidth="1.2"
+              strokeWidth="1.25"
             />
             <line
               x1={galacticCenter.x}
               x2={galacticCenter.x}
-              y1={galacticCenter.y - 4}
-              y2={galacticCenter.y + 4}
+              y1={galacticCenter.y - 4.5}
+              y2={galacticCenter.y + 4.5}
               stroke={DV_COLORS.inkSecondary}
-              strokeWidth="1.2"
+              strokeWidth="1.25"
             />
             <text
               x={galacticCenter.x + 6}
               y={galacticCenter.y - 5}
-              fontSize="9.5"
-              fontWeight="500"
+              fontSize="10.5"
+              fontWeight="600"
               fill={DV_COLORS.inkSecondary}
               stroke="#ffffff"
-              strokeWidth="2.5"
+              strokeWidth="2.8"
               paintOrder="stroke"
             >
               GC
@@ -552,32 +779,56 @@ export function SkyMapPlot({
             fill="none"
             stroke={DV_COLORS.axis}
             strokeWidth="1.1"
+            pointerEvents="none"
           />
 
           {/* Rejected targets */}
           {showRejected
             ? rejectedPoints.map((pt) => {
                 const isActive =
-                  active?.kind === "rejected" && active.item.source_id === pt.item.source_id;
+                  displayActive?.kind === "rejected" &&
+                  displayActive.item.source_id === pt.item.source_id;
+                const isThisPinned =
+                  pinned?.kind === "rejected" && pinned.item.source_id === pt.item.source_id;
+                const isFocused = focusedKey === `sky-rej-${pt.item.source_id}`;
                 return (
                   <g
                     key={`sky-rej-${pt.item.source_id}`}
                     tabIndex={0}
                     role="button"
-                    aria-label={`Rejected source ${pt.item.source_id} at RA ${pt.ra.toFixed(1)} degrees, Dec ${pt.dec.toFixed(1)} degrees`}
-                    onMouseEnter={() => setActive(pt)}
-                    onFocus={() => setActive(pt)}
-                    className="cursor-default outline-none"
+                    aria-label={`Rejected source ${pt.item.source_id} at RA ${pt.ra.toFixed(1)} degrees, Dec ${pt.dec.toFixed(1)} degrees, Galactic l ${pt.galL.toFixed(1)} degrees, b ${pt.galB.toFixed(1)} degrees. Press Space to pin.`}
+                    onMouseEnter={() => setHovered(pt)}
+                    onFocus={() => {
+                      setFocusedKey(`sky-rej-${pt.item.source_id}`);
+                      setHovered(pt);
+                    }}
+                    onBlur={() => {
+                      setFocusedKey(null);
+                      setHovered(null);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePinToggle(pt);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === " " || e.key === "Enter") {
+                        e.preventDefault();
+                        handlePinToggle(pt);
+                      }
+                    }}
+                    className="cursor-pointer focus:outline-none"
                   >
-                    <circle cx={pt.x} cy={pt.y} r={8} fill="transparent" />
-                    {isActive ? (
+                    <circle cx={pt.x} cy={pt.y} r={8.5} fill="transparent" />
+                    {isActive || isFocused ? (
                       <circle
+                        data-export-ignore="true"
                         cx={pt.x}
                         cy={pt.y}
-                        r={6.5}
-                        fill="none"
-                        stroke={DV_COLORS.inkPrimary}
-                        strokeWidth="1.5"
+                        r={isFocused ? 9 : 7.5}
+                        fill={isFocused || isThisPinned ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                        fillOpacity="0.12"
+                        stroke={isFocused || isThisPinned ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                        strokeWidth={isFocused ? "2.1" : isThisPinned ? "1.6" : "1.35"}
                       />
                     ) : null}
                     <circle
@@ -595,11 +846,15 @@ export function SkyMapPlot({
             : null}
 
           {/* Passed discoveries */}
-          {discoveryPoints.map((pt) => {
+          {visibleDiscoveries.map((pt) => {
             const style = skyStyle(pt.item, colorBy);
             const isActive =
-              active?.kind === "discovery" && active.item.source_id === pt.item.source_id;
-            const radius = isActive ? 5.2 : 4.2;
+              displayActive?.kind === "discovery" &&
+              displayActive.item.source_id === pt.item.source_id;
+            const isThisPinned =
+              pinned?.kind === "discovery" && pinned.item.source_id === pt.item.source_id;
+            const isFocused = focusedKey === `sky-disc-${pt.item.source_id}`;
+            const radius = isActive ? 5.4 : 4.3;
             const label = pt.item.designation ?? `Gaia DR4 ${pt.item.source_id}`;
 
             return (
@@ -607,27 +862,46 @@ export function SkyMapPlot({
                 key={`sky-disc-${pt.item.source_id}`}
                 tabIndex={0}
                 role="button"
-                aria-label={`${label}, ${style.label}, RA ${formatRaHours(pt.ra)}, Dec ${formatSignedDec(pt.dec, 1)}. Activate to open dossier.`}
-                onMouseEnter={() => setActive(pt)}
-                onFocus={() => setActive(pt)}
-                onClick={() => navigateToSource(pt.item.source_id)}
+                aria-label={`${label}, ${style.label}, RA ${formatRaHours(pt.ra)}, Dec ${formatSignedDec(pt.dec, 1)}, Galactic l ${pt.galL.toFixed(1)} degrees, b ${pt.galB.toFixed(1)} degrees. Press Space to pin or Enter to open dossier.`}
+                onMouseEnter={() => setHovered(pt)}
+                onFocus={() => {
+                  setFocusedKey(`sky-disc-${pt.item.source_id}`);
+                  setHovered(pt);
+                }}
+                onBlur={() => {
+                  setFocusedKey(null);
+                  setHovered(null);
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePinToggle(pt);
+                }}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  navigateToSource(pt.item.source_id);
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
+                  if (e.key === "Enter") {
                     e.preventDefault();
                     navigateToSource(pt.item.source_id);
+                  } else if (e.key === " ") {
+                    e.preventDefault();
+                    handlePinToggle(pt);
                   }
                 }}
-                className="cursor-pointer outline-none"
+                className="cursor-pointer focus:outline-none"
               >
-                <circle cx={pt.x} cy={pt.y} r={10} fill="transparent" />
-                {isActive ? (
+                <circle cx={pt.x} cy={pt.y} r={10.5} fill="transparent" />
+                {isActive || isFocused ? (
                   <circle
+                    data-export-ignore="true"
                     cx={pt.x}
                     cy={pt.y}
-                    r={8}
-                    fill="none"
-                    stroke={DV_COLORS.inkPrimary}
-                    strokeWidth="1.6"
+                    r={isFocused ? 10 : 8.8}
+                    fill={isFocused || isThisPinned ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                    fillOpacity="0.12"
+                    stroke={isFocused || isThisPinned ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                    strokeWidth={isFocused ? "2.2" : isThisPinned ? "1.75" : "1.45"}
                   />
                 ) : null}
                 {style.shape === "circle" ? (
@@ -657,19 +931,70 @@ export function SkyMapPlot({
               </g>
             );
           })}
+
+          {/* Highlighted on-map coordinate callout & top focus ring (non-exported) */}
+          {displayActive && calloutSpec ? (
+            <g data-export-ignore="true" pointerEvents="none">
+              <circle
+                cx={displayActive.x}
+                cy={displayActive.y}
+                r={isActiveFocused ? 10 : 8.8}
+                fill="none"
+                stroke={isActiveFocused || isPinnedActive ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                strokeWidth={isActiveFocused ? "2.2" : isPinnedActive ? "1.8" : "1.5"}
+              />
+              <line
+                x1={displayActive.x}
+                y1={displayActive.y}
+                x2={calloutSpec.x + (displayActive.x > CX ? calloutSpec.boxW : 0)}
+                y2={calloutSpec.y + calloutSpec.boxH / 2}
+                stroke={isPinnedActive ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                strokeWidth="1"
+                strokeDasharray="2.5 2.5"
+                opacity="0.7"
+              />
+              <rect
+                x={calloutSpec.x}
+                y={calloutSpec.y}
+                width={calloutSpec.boxW}
+                height={calloutSpec.boxH}
+                rx={4}
+                fill="#ffffff"
+                stroke={isPinnedActive ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                strokeWidth="1.2"
+              />
+              <text
+                x={calloutSpec.x + 8}
+                y={calloutSpec.y + 15}
+                fontSize="10.5"
+                fontWeight="600"
+                fill={DV_COLORS.inkPrimary}
+              >
+                {calloutSpec.line1}
+              </text>
+              <text
+                x={calloutSpec.x + 8}
+                y={calloutSpec.y + 30}
+                fontSize="10"
+                fill={DV_COLORS.inkSecondary}
+              >
+                {calloutSpec.line2}
+              </text>
+            </g>
+          ) : null}
         </svg>
       </div>
 
       {/* Caption */}
-      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
+      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
         Mollweide equal-area all-sky projection (ICRS J2000 equatorial coordinates, centered at RA
-        12h, East left) of N = {discoveryPoints.length} passed candidates
-        {showRejected && rejectedPoints.length > 0
-          ? ` and ${rejectedPoints.length} rejected targets`
-          : ""}
-        . Graticule intervals are 30° in declination and 60° (4h) in right ascension. The dashed
-        curve traces the J2000 Galactic plane (b = 0°, pole α = 192.8595°, δ = +27.1284°); GC marks
-        the Galactic Center.
+        12h, East left) of{" "}
+        {skyFilter === "joint"
+          ? `N = ${visibleDiscoveries.length} joint astrometry + RV passed candidates`
+          : `N = ${visibleDiscoveries.length} passed candidates`}
+        {showRejected ? ` and ${rejectedPoints.length} rejected targets` : ""}. Graticule intervals
+        are 30° in declination and 60° (4h) in right ascension. The dashed curve traces the J2000
+        Galactic plane (b = 0°, pole α = 192.8595°, δ = +27.1284°); GC marks the Galactic Center.
       </figcaption>
     </figure>
   );

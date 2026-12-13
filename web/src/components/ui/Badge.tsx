@@ -5,11 +5,13 @@ export type StatusTone = BadgeTone;
 export type BadgeSize = "sm" | "md";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  pass: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  warn: "border-amber-200 bg-amber-50 text-amber-900",
-  fail: "border-red-200 bg-red-50 text-red-800",
-  neutral: "border-zinc-200 bg-zinc-100 text-zinc-700",
-  accent: "border-blue-200 bg-blue-50 text-blue-800",
+  pass: "border-[var(--tone-pass-border)] bg-[var(--tone-pass-bg)] text-[var(--tone-pass-ink)]",
+  warn: "border-[var(--tone-warn-border)] bg-[var(--tone-warn-bg)] text-[var(--tone-warn-ink)]",
+  fail: "border-[var(--tone-fail-border)] bg-[var(--tone-fail-bg)] text-[var(--tone-fail-ink)]",
+  neutral:
+    "border-[var(--tone-neutral-border)] bg-[var(--tone-neutral-bg)] text-[var(--tone-neutral-ink)]",
+  accent:
+    "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-ink)]",
 };
 
 const SIZE_CLASSES: Record<BadgeSize, string> = {
@@ -33,7 +35,7 @@ export function Badge({
   return (
     <span
       className={[
-        "inline-flex items-center rounded border font-medium whitespace-nowrap tnum",
+        "inline-flex items-center rounded-[var(--radius-sm)] border font-medium whitespace-nowrap tnum",
         TONE_CLASSES[tone],
         SIZE_CLASSES[size],
         className,
@@ -51,7 +53,12 @@ export function verificationTone(
 ): BadgeTone {
   if (status === "PASS" || status === "READY") return "pass";
   if (status === "WARN") return "warn";
-  if (status === "FAIL" || status === "ERROR" || status === "BLOCKED") {
+  if (
+    status === "FAIL" ||
+    status === "ERROR" ||
+    status === "BLOCKED" ||
+    status === "REJECTED"
+  ) {
     return "fail";
   }
   return "neutral";
@@ -65,6 +72,8 @@ export function formatTierLabel(tier: string): string {
       return "Verified";
     case "PROVISIONAL":
       return "Provisional";
+    case "REJECTED":
+      return "Rejected";
     default:
       return tier;
   }
@@ -80,6 +89,8 @@ export function formatStatusLabel(status: string): string {
       return "Fail";
     case "ERROR":
       return "Error";
+    case "REJECTED":
+      return "Rejected";
     case "UNAVAILABLE":
       return "Unavailable";
     case "NOT_APPLICABLE":

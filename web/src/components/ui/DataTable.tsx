@@ -7,6 +7,7 @@ import type {
 } from "react";
 
 export type CellAlign = "left" | "right" | "center";
+export type DataTableDensity = "default" | "compact";
 
 const ALIGN_CLASSES: Record<CellAlign, string> = {
   left: "text-left",
@@ -16,6 +17,7 @@ const ALIGN_CLASSES: Record<CellAlign, string> = {
 
 export interface DataTableProps extends TableHTMLAttributes<HTMLTableElement> {
   framed?: boolean;
+  density?: DataTableDensity;
   caption?: ReactNode;
   srOnlyCaption?: boolean;
   minWidthClassName?: string;
@@ -25,6 +27,7 @@ export interface DataTableProps extends TableHTMLAttributes<HTMLTableElement> {
 
 export function DataTable({
   framed = true,
+  density = "default",
   caption,
   srOnlyCaption = true,
   minWidthClassName = "",
@@ -36,18 +39,22 @@ export function DataTable({
   return (
     <div
       className={[
-        "w-full overflow-x-auto bg-white",
+        "w-full overflow-x-auto bg-[var(--bg-canvas)]",
         framed
-          ? "rounded-md border border-zinc-200"
-          : "border-y border-zinc-200",
+          ? "rounded-[var(--radius-md)] border border-[var(--border-default)]"
+          : "border-y border-[var(--border-default)]",
         containerClassName,
       ]
         .filter(Boolean)
         .join(" ")}
     >
       <table
+        data-density={density}
         className={[
-          "w-full border-collapse text-left text-sm text-zinc-900",
+          "w-full border-collapse text-left text-sm text-[var(--ink-primary)]",
+          density === "compact"
+            ? "[&_th]:py-2 [&_td]:py-1.5 [&_td]:text-xs"
+            : "",
           minWidthClassName,
           className,
         ]
@@ -60,7 +67,7 @@ export function DataTable({
             className={
               srOnlyCaption
                 ? "sr-only"
-                : "border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-left text-xs text-zinc-600"
+                : "border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-left text-xs text-[var(--ink-secondary)]"
             }
           >
             {caption}
@@ -74,10 +81,12 @@ export function DataTable({
 
 export interface DataTableHeadProps
   extends HTMLAttributes<HTMLTableSectionElement> {
+  sticky?: boolean;
   children: ReactNode;
 }
 
 export function DataTableHead({
+  sticky = false,
   className = "",
   children,
   ...rest
@@ -85,7 +94,8 @@ export function DataTableHead({
   return (
     <thead
       className={[
-        "border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600",
+        "border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-xs font-medium text-[var(--ink-secondary)]",
+        sticky ? "sticky top-0 z-10" : "",
         className,
       ]
         .filter(Boolean)
@@ -109,7 +119,10 @@ export function DataTableBody({
 }: DataTableBodyProps) {
   return (
     <tbody
-      className={["divide-y divide-zinc-200 bg-white", className]
+      className={[
+        "divide-y divide-[var(--border-default)] bg-[var(--bg-canvas)]",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
       {...rest}
@@ -135,8 +148,8 @@ export function DataTableRow({
   return (
     <tr
       className={[
-        highlighted ? "bg-blue-50/60" : "",
-        interactive ? "transition-colors hover:bg-zinc-50" : "",
+        highlighted ? "bg-[var(--accent-subtle)]" : "",
+        interactive ? "transition-colors hover:bg-[var(--bg-subtle)]" : "",
         className,
       ]
         .filter(Boolean)
@@ -170,7 +183,7 @@ export function DataTableHeaderCell({
     <th
       scope={scope}
       className={[
-        "px-3 py-2.5 font-medium text-zinc-600",
+        "px-3 py-2.5 font-medium text-[var(--ink-secondary)]",
         ALIGN_CLASSES[resolvedAlign],
         nowrap ? "whitespace-nowrap" : "",
         numeric ? "tnum" : "",
@@ -213,7 +226,11 @@ export function DataTableCell({
         ALIGN_CLASSES[resolvedAlign],
         numeric ? "tnum whitespace-nowrap" : "",
         code ? "font-code text-xs" : "",
-        muted ? "text-zinc-600" : code ? "text-zinc-700" : "text-zinc-900",
+        muted
+          ? "text-[var(--ink-secondary)]"
+          : code
+            ? "text-[var(--ink-secondary)]"
+            : "text-[var(--ink-primary)]",
         nowrap ? "whitespace-nowrap" : "",
         className,
       ]
@@ -285,7 +302,7 @@ export function DataTableEmptyRow({
     <tr>
       <td
         colSpan={colSpan}
-        className="px-4 py-8 text-center text-sm text-zinc-600"
+        className="px-4 py-8 text-center text-sm text-[var(--ink-secondary)]"
       >
         {message}
       </td>

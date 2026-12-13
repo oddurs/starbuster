@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import type { NavTelemetry } from "./AppShell";
+import { CommandPaletteTrigger } from "./ui/CommandPalette";
 
 export interface SiteHeaderProps {
   telemetry?: NavTelemetry;
+  onOpenSearch?: () => void;
 }
 
 interface PublicNavLink {
@@ -21,7 +23,7 @@ const PUBLIC_LINKS: PublicNavLink[] = [
   { href: "/publications", label: "Publications", matchPrefix: "/publications" },
 ];
 
-export function SiteHeader({ telemetry }: SiteHeaderProps) {
+export function SiteHeader({ telemetry, onOpenSearch }: SiteHeaderProps) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -40,15 +42,17 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
     pathname === matchPrefix || pathname.startsWith(`${matchPrefix}/`);
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
+    <header className="no-print sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--bg-editorial)]">
+      <div className="mx-auto flex h-14 max-w-[var(--measure-wide)] items-center justify-between gap-3 px-4 sm:px-8">
         <Link
           href="/"
           onClick={() => setMobileOpen(false)}
-          className="flex min-w-0 items-baseline gap-2 text-zinc-950 transition-colors hover:text-zinc-700"
+          className="flex min-w-0 items-baseline gap-2 text-[var(--ink-primary)] transition-colors hover:text-[var(--ink-secondary)]"
         >
-          <span className="text-base font-semibold text-zinc-950">Stjarna</span>
-          <span className="text-xs text-zinc-500">Gaia DR4</span>
+          <span className="text-base font-semibold text-[var(--ink-primary)]">
+            Stjarna
+          </span>
+          <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
         </Link>
 
         {/* Desktop navigation */}
@@ -56,55 +60,79 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
           aria-label="Site navigation"
           className="hidden h-full items-center gap-6 md:flex"
         >
-          {PUBLIC_LINKS.map((link) => {
-            const active = isLinkActive(link.matchPrefix);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={[
-                  "-mb-px inline-flex h-14 items-center border-b-2 text-sm transition-colors",
-                  active
-                    ? "border-blue-700 font-medium text-zinc-950"
-                    : "border-transparent text-zinc-600 hover:border-zinc-300 hover:text-zinc-950",
-                ].join(" ")}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          <div className="flex h-full items-center gap-6">
+            {PUBLIC_LINKS.map((link) => {
+              const active = isLinkActive(link.matchPrefix);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={[
+                    "-mb-px inline-flex h-14 items-center border-b-2 text-sm transition-colors",
+                    active
+                      ? "border-[var(--accent)] font-medium text-[var(--ink-primary)]"
+                      : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
 
-          <Link
-            href="/catalog"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
-          >
-            <span>Workbench</span>
-            {telemetry && telemetry.passed !== null && telemetry.passed > 0 ? (
-              <span className="text-xs text-zinc-500 tnum">
-                {telemetry.passed}
-              </span>
+          <div className="flex items-center gap-2">
+            {onOpenSearch ? (
+              <CommandPaletteTrigger
+                onClick={onOpenSearch}
+                variant="header"
+                label="Search"
+                shortcut="⌘K"
+              />
             ) : null}
-            <ArrowUpRight
-              strokeWidth={1.6}
-              aria-hidden="true"
-              className="h-3.5 w-3.5 text-zinc-500"
-            />
-          </Link>
+
+            <Link
+              href="/catalog"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+            >
+              <span>Workbench</span>
+              {telemetry &&
+              telemetry.passed !== null &&
+              telemetry.passed > 0 ? (
+                <span className="text-[var(--ink-muted)] tnum">
+                  {telemetry.passed}
+                </span>
+              ) : null}
+              <ArrowUpRight
+                strokeWidth={1.65}
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+              />
+            </Link>
+          </div>
         </nav>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-1.5 md:hidden">
+          {onOpenSearch ? (
+            <CommandPaletteTrigger
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenSearch();
+              }}
+              variant="icon"
+            />
+          ) : null}
           <Link
             href="/catalog"
             onClick={() => setMobileOpen(false)}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+            className="inline-flex h-8 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
           >
             <span>Workbench</span>
             <ArrowUpRight
-              strokeWidth={1.6}
+              strokeWidth={1.65}
               aria-hidden="true"
-              className="h-3.5 w-3.5 text-zinc-500"
+              className="h-3.5 w-3.5 text-[var(--ink-muted)]"
             />
           </Link>
           <button
@@ -113,7 +141,7 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             aria-controls="site-mobile-menu"
-            className="inline-flex items-center justify-center rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -129,7 +157,7 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
         <nav
           id="site-mobile-menu"
           aria-label="Mobile navigation"
-          className="border-t border-zinc-200 bg-white px-4 py-3 md:hidden"
+          className="border-t border-[var(--border-default)] bg-[var(--bg-canvas)] px-4 py-3 md:hidden"
         >
           <ul className="space-y-1">
             <li>
@@ -138,10 +166,10 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
                 onClick={() => setMobileOpen(false)}
                 aria-current={pathname === "/" ? "page" : undefined}
                 className={[
-                  "block rounded-md px-3 py-2 text-sm transition-colors",
+                  "block rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors",
                   pathname === "/"
-                    ? "bg-zinc-100 font-medium text-zinc-950"
-                    : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950",
+                    ? "bg-[var(--accent-subtle)] font-medium text-[var(--ink-primary)]"
+                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]",
                 ].join(" ")}
               >
                 Overview
@@ -156,10 +184,10 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
                     onClick={() => setMobileOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={[
-                      "block rounded-md px-3 py-2 text-sm transition-colors",
+                      "block rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors",
                       active
-                        ? "bg-zinc-100 font-medium text-zinc-950"
-                        : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950",
+                        ? "bg-[var(--accent-subtle)] font-medium text-[var(--ink-primary)]"
+                        : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]",
                     ].join(" ")}
                   >
                     {link.label}
@@ -167,15 +195,41 @@ export function SiteHeader({ telemetry }: SiteHeaderProps) {
                 </li>
               );
             })}
+            {onOpenSearch ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenSearch();
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-left text-sm text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Search
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[var(--ink-muted)]"
+                    />
+                    <span>Search catalog &amp; site</span>
+                  </span>
+                  <kbd className="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                    ⌘K
+                  </kbd>
+                </button>
+              </li>
+            ) : null}
             <li className="pt-1">
               <Link
                 href="/catalog"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100"
+                className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
               >
                 <span>Open observatory workbench</span>
-                {telemetry && telemetry.passed !== null && telemetry.passed > 0 ? (
-                  <span className="text-xs text-zinc-600 tnum">
+                {telemetry &&
+                telemetry.passed !== null &&
+                telemetry.passed > 0 ? (
+                  <span className="text-xs text-[var(--ink-muted)] tnum">
                     {telemetry.passed} passed
                   </span>
                 ) : null}

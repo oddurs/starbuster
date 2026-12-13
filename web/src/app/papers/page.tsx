@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { listResearchDocuments } from "@/lib/documents";
 import { PapersBrowser } from "@/components/PapersBrowser";
 import {
@@ -55,19 +54,6 @@ export default function PapersIndexPage() {
         as="h1"
         title="Papers and report library"
         description="Complete tracked repository archive of verification-qualified candidate drafts, dated discovery run dossiers, calibration studies, and engineering standards."
-        meta={
-          <>
-            <Link href="/research" className="editorial-link">
-              Curated research releases
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications hub
-            </Link>
-            <Link href="/paper" className="editorial-link">
-              AASTeX manuscript source
-            </Link>
-          </>
-        }
         actions={
           <ButtonLink href="/publications" size="sm" variant="secondary">
             Publications hub

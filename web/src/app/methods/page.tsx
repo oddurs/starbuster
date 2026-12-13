@@ -70,13 +70,6 @@ function pct(v: unknown): string {
   return "—";
 }
 
-function completenessTone(rate: number): string {
-  if (rate >= 0.85) return "bg-blue-700 text-white border-blue-700";
-  if (rate >= 0.6) return "bg-blue-100 text-blue-950 border-blue-200";
-  if (rate >= 0.3) return "bg-blue-50 text-blue-900 border-blue-200";
-  return "bg-zinc-100 text-zinc-700 border-zinc-200";
-}
-
 function mapBenchmarkPullEntries(
   rawBenchmarks: Record<string, unknown>[]
 ): BenchmarkPullEntry[] {
@@ -183,19 +176,6 @@ export default function MethodsPage() {
     completeness?.overall_rate ??
     completeness?.recovery_rate;
 
-  const bySnr =
-    completeness &&
-    typeof completeness.by_snr === "object" &&
-    completeness.by_snr !== null
-      ? Object.entries(completeness.by_snr as Record<string, number>)
-      : [];
-  const byPeriod =
-    completeness &&
-    typeof completeness.by_period_d === "object" &&
-    completeness.by_period_d !== null
-      ? Object.entries(completeness.by_period_d as Record<string, number>)
-      : [];
-
   const provenanceMeta = (provenance ?? {}) as Record<string, unknown>;
   const dataRelease = (provenanceMeta.data_release ?? null) as Record<
     string,
@@ -215,11 +195,32 @@ export default function MethodsPage() {
           : Math.max(maxBenchmarkZ, Math.abs(b.max_pull_sigma));
     }
   }
+  const hasBenchmarkPulls = benchmarkPullEntries.some(
+    (b) =>
+      b.max_pull_sigma !== null ||
+      b.pulls.period !== null ||
+      b.pulls.eccentricity !== null ||
+      b.pulls.semi_major_axis !== null ||
+      b.pulls.inclination !== null
+  );
   const nBenchmarksVerifiedPass = benchmarks.filter(
     (b) => benchmarkStatus(b) === "PASS"
   ).length;
   const nAdversarialFailed =
     typeof adversarial?.n_failed === "number" ? adversarial.n_failed : null;
+  const nFarFailed =
+    typeof far?.n_failed === "number" ? far.n_failed : null;
+
+  const liveCalibrationCaveat =
+    far &&
+    typeof far.n_false_positives === "number" &&
+    typeof far.n_null === "number"
+      ? `Synthetic null trials (${far.n_false_positives}/${far.n_null} alerts, ${pct(farUpper95)} one-sided 95% upper bound${
+          nFarFailed !== null && nFarFailed > 0
+            ? `, including ${nFarFailed} fit ${nFarFailed === 1 ? "error" : "errors"} counted as alerts`
+            : ""
+        }) test repeated Gaia DR4 scan cadences for primary astrometric vetting only and do not establish a survey-wide false-discovery rate.`
+      : WORKBENCH_COPY.methods.caveat;
 
   const metrics: MetricStripItem[] = calibration
     ? [
@@ -244,8 +245,8 @@ export default function MethodsPage() {
           label: "Synthetic null trials",
           value: `${String(far?.n_false_positives ?? "—")} / ${String(far?.n_null ?? "—")}`,
           detail:
-            typeof far?.n_failed === "number" && far.n_failed > 0
-              ? `95% upper bound ${pct(farUpper95)} (${far.n_failed} fit errors)`
+            nFarFailed !== null && nFarFailed > 0
+              ? `95% upper bound ${pct(farUpper95)} (${nFarFailed} fit ${nFarFailed === 1 ? "error" : "errors"})`
               : `95% upper bound ${pct(farUpper95)}`,
         },
         {
@@ -276,22 +277,11 @@ export default function MethodsPage() {
         title={WORKBENCH_COPY.methods.title}
         description={WORKBENCH_COPY.methods.lead}
         meta={
-          <>
-            {calibration?.generated_at_utc ? (
-              <span>
-                Calibrated {String(calibration.generated_at_utc).slice(0, 10)}
-              </span>
-            ) : null}
-            <Link href="/architecture" className="editorial-link">
-              Engine architecture
-            </Link>
-            <Link href="/research" className="editorial-link">
-              Research releases
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications
-            </Link>
-          </>
+          calibration?.generated_at_utc ? (
+            <span>
+              Calibrated {String(calibration.generated_at_utc).slice(0, 10)}
+            </span>
+          ) : undefined
         }
         actions={
           <>
@@ -334,9 +324,9 @@ export default function MethodsPage() {
         <>
           <MetricStrip items={metrics} bordered="bottom" columns={4} />
 
-          {WORKBENCH_COPY.methods.caveat ? (
+          {liveCalibrationCaveat ? (
             <Callout tone="neutral" title="Calibration scope">
-              {WORKBENCH_COPY.methods.caveat}
+              {liveCalibrationCaveat}
             </Callout>
           ) : null}
 
@@ -345,7 +335,11 @@ export default function MethodsPage() {
             <SectionHeader
               as="h2"
               title={`Gaia DR4 NSS benchmarks (${benchmarks.length} orbits)`}
-              description="Pull z-scores between local fits and published Gaia DR4 non-single-star orbital parameters. A verification pass requires complete check coverage. Older reports may omit coverage."
+              description={
+                hasBenchmarkPulls
+                  ? "Pull z-scores between local fits and published Gaia DR4 non-single-star orbital parameters. A verification pass requires complete check coverage."
+                  : "Local fits and verification coverage for published Gaia DR4 non-single-star reference systems. Parameter pull z-scores were not recorded in this calibration snapshot, so pull columns are omitted."
+              }
             />
 
             {benchmarks.length === 0 ? (
@@ -364,7 +358,9 @@ export default function MethodsPage() {
 
                 <DataTable
                   caption="Gaia DR4 NSS benchmark orbital parameter pull residuals and verification coverage"
-                  minWidthClassName="min-w-[760px]"
+                  minWidthClassName={
+                    hasBenchmarkPulls ? "min-w-[760px]" : "min-w-[560px]"
+                  }
                   className="text-xs tnum"
                 >
                   <DataTableHead>
@@ -372,11 +368,17 @@ export default function MethodsPage() {
                       <DataTableHeaderCell>Benchmark</DataTableHeaderCell>
                       <DataTableHeaderCell>Source ID</DataTableHeaderCell>
                       <DataTableHeaderCell numeric>P (d)</DataTableHeaderCell>
-                      <DataTableHeaderCell numeric>z(P)</DataTableHeaderCell>
-                      <DataTableHeaderCell numeric>z(e)</DataTableHeaderCell>
-                      <DataTableHeaderCell numeric>z(a₀)</DataTableHeaderCell>
-                      <DataTableHeaderCell numeric>z(i)</DataTableHeaderCell>
-                      <DataTableHeaderCell numeric>Max |z|</DataTableHeaderCell>
+                      {hasBenchmarkPulls ? (
+                        <>
+                          <DataTableHeaderCell numeric>z(P)</DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>z(e)</DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>z(a₀)</DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>z(i)</DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>
+                            Max |z|
+                          </DataTableHeaderCell>
+                        </>
+                      ) : null}
                       <DataTableHeaderCell numeric>
                         RMS (mas)
                       </DataTableHeaderCell>
@@ -395,7 +397,7 @@ export default function MethodsPage() {
                           key={String(b.source_id ?? b.key ?? idx)}
                           interactive
                         >
-                          <DataTableCell className="font-medium text-zinc-900">
+                          <DataTableCell className="font-medium text-[var(--ink-primary)]">
                             {String(b.name ?? b.key ?? `Benchmark ${idx + 1}`)}
                           </DataTableCell>
                           <DataTableCodeCell muted>
@@ -404,23 +406,28 @@ export default function MethodsPage() {
                           <DataTableNumericCell>
                             {num(b.period, 2)}
                           </DataTableNumericCell>
-                          <DataTableNumericCell muted>
-                            {signedNum(pulls.period, 2)}
-                          </DataTableNumericCell>
-                          <DataTableNumericCell muted>
-                            {signedNum(pulls.eccentricity, 2)}
-                          </DataTableNumericCell>
-                          <DataTableNumericCell muted>
-                            {signedNum(pulls.semi_major_axis, 2)}
-                          </DataTableNumericCell>
-                          <DataTableNumericCell muted>
-                            {signedNum(pulls.inclination, 2)}
-                          </DataTableNumericCell>
-                          <DataTableNumericCell className="font-semibold text-zinc-950">
-                            {typeof maxZ === "number" && Number.isFinite(maxZ)
-                              ? `${maxZ.toFixed(2)}σ`
-                              : "—"}
-                          </DataTableNumericCell>
+                          {hasBenchmarkPulls ? (
+                            <>
+                              <DataTableNumericCell muted>
+                                {signedNum(pulls.period, 2)}
+                              </DataTableNumericCell>
+                              <DataTableNumericCell muted>
+                                {signedNum(pulls.eccentricity, 2)}
+                              </DataTableNumericCell>
+                              <DataTableNumericCell muted>
+                                {signedNum(pulls.semi_major_axis, 2)}
+                              </DataTableNumericCell>
+                              <DataTableNumericCell muted>
+                                {signedNum(pulls.inclination, 2)}
+                              </DataTableNumericCell>
+                              <DataTableNumericCell className="font-semibold text-[var(--ink-primary)]">
+                                {typeof maxZ === "number" &&
+                                Number.isFinite(maxZ)
+                                  ? `${maxZ.toFixed(2)}σ`
+                                  : "—"}
+                              </DataTableNumericCell>
+                            </>
+                          ) : null}
                           <DataTableNumericCell muted>
                             {num(b.rms_mas, 3)}
                           </DataTableNumericCell>
@@ -439,13 +446,17 @@ export default function MethodsPage() {
           </section>
 
           {/* 2. Adversarial & FAR Stress Tests */}
-          <div className="grid grid-cols-1 gap-8 border-t border-zinc-200 pt-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-8 border-t border-[var(--border-default)] pt-8 lg:grid-cols-2">
             {adversarial ? (
               <section className="space-y-3">
                 <SectionHeader
                   as="h2"
                   title="Adversarial artifact checks"
-                  description={`Rejected ${String(adversarial.n_rejected ?? 0)} of ${String(adversarial.n_adversarial ?? adversarialCases.length)} synthetic Gaia DR4 failure modes. ${String(adversarial.n_failed ?? "Unknown")} fit errors.`}
+                  description={`Rejected ${String(adversarial.n_rejected ?? 0)} of ${String(adversarial.n_adversarial ?? adversarialCases.length)} synthetic Gaia DR4 failure modes. ${
+                    nAdversarialFailed !== null
+                      ? `${nAdversarialFailed} fit ${nAdversarialFailed === 1 ? "error" : "errors"}.`
+                      : "Fit error count unavailable."
+                  }`}
                 />
                 <DataTable
                   caption="Adversarial synthetic failure modes tested against ten-pillar verification"
@@ -550,50 +561,6 @@ export default function MethodsPage() {
                 completeness={completenessData}
                 figureNumber={2}
               />
-
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {bySnr.length > 0 ? (
-                  <div>
-                    <h3 className="mb-2 text-xs font-semibold text-zinc-900">
-                      Marginal recovery rate by signal-to-noise
-                    </h3>
-                    <div className="grid grid-cols-3 gap-2 text-xs tnum">
-                      {bySnr.map(([snr, rate]) => (
-                        <div
-                          key={snr}
-                          className={`rounded-md border px-3 py-2.5 ${completenessTone(rate)}`}
-                        >
-                          <div className="opacity-80">SNR {snr}</div>
-                          <div className="mt-0.5 text-sm font-semibold">
-                            {pct(rate)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                {byPeriod.length > 0 ? (
-                  <div>
-                    <h3 className="mb-2 text-xs font-semibold text-zinc-900">
-                      Marginal recovery rate by orbital period
-                    </h3>
-                    <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5 tnum">
-                      {byPeriod.map(([per, rate]) => (
-                        <div
-                          key={per}
-                          className={`rounded-md border px-3 py-2.5 ${completenessTone(rate)}`}
-                        >
-                          <div className="opacity-80">{per} d</div>
-                          <div className="mt-0.5 text-sm font-semibold">
-                            {pct(rate)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
 
               {completenessCells.length > 0 ? (
                 <details>

@@ -313,7 +313,7 @@ function Snapshot({
       detail: `${passed.length} primary passes · ${stale.length} stale`,
     },
     {
-      label: "Draft-qualified (READY)",
+      label: "Draft-qualified (Ready)",
       value: ready.length,
       tone: ready.length > 0 ? "pass" : "default",
       detail: `${active.length - ready.length} blocked`,
@@ -335,7 +335,7 @@ function Snapshot({
       <MetricStrip items={metrics} bordered="bottom" columns={4} />
 
       {WORKBENCH_COPY.verification.caveat ? (
-        <Callout tone="neutral" title="Scope of a READY verdict">
+        <Callout tone="neutral" title="Scope of a Ready verdict">
           {WORKBENCH_COPY.verification.caveat}
         </Callout>
       ) : null}
@@ -468,19 +468,6 @@ export default function VerificationPage() {
         as="h1"
         title={WORKBENCH_COPY.verification.title}
         description={WORKBENCH_COPY.verification.lead}
-        meta={
-          <>
-            <Link href="/catalog" className="editorial-link">
-              Candidate catalog
-            </Link>
-            <Link href="/publications" className="editorial-link">
-              Publications and drafts
-            </Link>
-            <Link href="/research" className="editorial-link">
-              Research releases
-            </Link>
-          </>
-        }
       />
 
       {report === "missing" ? (

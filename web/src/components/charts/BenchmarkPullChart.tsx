@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { fmtNum } from "@/lib/format";
 import {
   DV_COLORS,
@@ -21,6 +21,7 @@ export interface BenchmarkPullEntry {
   max_pull_sigma?: number | null;
   rms_mas?: number | null;
   verification_status?: string | null;
+  verification_coverage?: string | null;
   pulls: {
     period?: number | null;
     eccentricity?: number | null;
@@ -53,18 +54,39 @@ const PULL_METRICS: readonly PullMetricSpec[] = [
   { key: "inclination", label: "z(i)", color: DV_COLORS.amber, shape: "triangle", dy: 11 },
 ];
 
-const VIEW_W = 680;
-const PLOT_X = 220;
-const PLOT_W = 378;
-const MAX_Z_X = PLOT_X + PLOT_W + 66;
-const TOP_PAD = 32;
-const ROW_H = 44;
-const BOTTOM_PAD = 50;
+const VIEW_W = 700;
+const PLOT_X = 236;
+const PLOT_W = 376;
+const MAX_Z_X = PLOT_X + PLOT_W + 72;
+const TOP_PAD = 34;
+const ROW_H = 46;
+const BOTTOM_PAD = 52;
 
 function formatSignedSigma(val: number | null | undefined): string {
   if (typeof val !== "number" || !Number.isFinite(val)) return "n/a";
   const sign = val > 0 ? "+" : val < 0 ? "−" : "";
   return `${sign}${Math.abs(val).toFixed(2)}σ`;
+}
+
+function resolveCoverageGatedStatus(entry: BenchmarkPullEntry): string | null {
+  const status = entry.verification_status;
+  if (!status) return null;
+  if (
+    status === "PASS" &&
+    entry.verification_coverage !== undefined &&
+    entry.verification_coverage !== "COMPLETE"
+  ) {
+    return "Coverage unknown";
+  }
+  const sentenceCase: Record<string, string> = {
+    PASS: "Pass",
+    WARN: "Warn",
+    FAIL: "Fail",
+    UNAVAILABLE: "Unavailable",
+    ERROR: "Error",
+    NOT_APPLICABLE: "N/A",
+  };
+  return sentenceCase[status] ?? status;
 }
 
 export function BenchmarkPullChart({
@@ -76,7 +98,9 @@ export function BenchmarkPullChart({
 }: BenchmarkPullChartProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [zoomLimit, setZoomLimit] = useState<3 | 1.5>(3);
-  const [active, setActive] = useState<BenchmarkPullEntry | null>(null);
+  const [hovered, setHovered] = useState<BenchmarkPullEntry | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<BenchmarkPullEntry | null>(null);
 
   const { maxObservedAbsZ, hasFinitePulls } = useMemo(() => {
     let maxVal = 0;
@@ -115,38 +139,57 @@ export function BenchmarkPullChart({
   if (benchmarks.length === 0 || !hasFinitePulls) {
     return (
       <figure
-        className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] p-4 sm:p-5 ${className}`}
+        className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
       >
-        <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
-          {figureNumber !== undefined ? (
-            <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
-              Figure {figureNumber}.
-            </span>
-          ) : null}
-          {title}
+        <div className="border-b border-[var(--border-default,#e4e4e7)] px-4 py-3.5 sm:px-5">
+          <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+            {figureNumber !== undefined ? (
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
+                Figure {figureNumber}.
+              </span>
+            ) : null}
+            {title}
+          </div>
         </div>
-        <p className="mt-4 rounded border border-dashed border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)]">
+        <p className="bg-[var(--bg-subtle,#fafafa)]/50 px-4 py-8 text-center text-xs leading-5 text-[var(--ink-muted,#71717a)] sm:px-5">
           {benchmarks.length === 0
             ? "No Gaia DR4 NSS calibration benchmarks are available to plot."
             : `Published Gaia DR4 NSS parameter pull comparisons were not requested or are unavailable for the ${benchmarks.length} fitted benchmarks in this calibration snapshot.`}
         </p>
-        <figcaption className="mt-3 text-xs text-[var(--ink-muted,#71717a)] tnum">
-          N = {benchmarks.length} reference orbits. Units: normalized pull residual z (σ).
+        <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
+          {benchmarks.length === 0
+            ? "N = 0 reference orbits."
+            : `N = ${benchmarks.length} fitted reference orbits; published Gaia DR4 NSS pull comparisons are unavailable in this calibration snapshot.`}
         </figcaption>
       </figure>
     );
   }
 
+  const active = hovered ?? pinned;
+  const isPinnedActive =
+    active !== null && pinned !== null && active.source_id === pinned.source_id;
+  const activeStatus = active ? resolveCoverageGatedStatus(active) : null;
+
+  const togglePin = (entry: BenchmarkPullEntry) => {
+    setPinned((prev) => (prev?.source_id === entry.source_id ? null : entry));
+  };
+
   return (
     <figure
-      className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setPinned(null);
+          setHovered(null);
+        }
+      }}
+      className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
     >
       {/* Header & Legend */}
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:pt-5">
+      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+          <h3 className="text-sm font-semibold leading-5 text-[var(--ink-primary,#18181b)]">
             {figureNumber !== undefined ? (
-              <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
                 Figure {figureNumber}.
               </span>
             ) : null}
@@ -179,7 +222,7 @@ export function BenchmarkPullChart({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label="Axis range"
@@ -191,7 +234,7 @@ export function BenchmarkPullChart({
               aria-pressed={zoomLimit === 3}
               className={`rounded px-2 py-0.5 font-medium transition-colors ${
                 zoomLimit === 3
-                  ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)]"
+                  ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)] ring-1 ring-inset ring-[var(--border-default,#e4e4e7)]"
                   : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
               }`}
             >
@@ -203,7 +246,7 @@ export function BenchmarkPullChart({
               aria-pressed={zoomLimit === 1.5}
               className={`rounded px-2 py-0.5 font-medium transition-colors ${
                 zoomLimit === 1.5
-                  ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)]"
+                  ? "bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-primary,#18181b)] ring-1 ring-inset ring-[var(--border-default,#e4e4e7)]"
                   : "text-[var(--ink-muted,#71717a)] hover:text-[var(--ink-primary,#18181b)]"
               }`}
             >
@@ -227,66 +270,105 @@ export function BenchmarkPullChart({
       {/* Fixed-layout Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs tnum sm:px-5"
+        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
       >
         {active ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
-            <span className="font-semibold text-[var(--ink-primary,#18181b)]">
-              {active.name}
-            </span>
-            <code className="font-code text-[11px] text-[var(--ink-muted,#71717a)]">
-              {active.source_id}
-            </code>
-            <span>
-              z(P) = <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatSignedSigma(active.pulls?.period)}</strong>
-            </span>
-            <span>
-              z(e) = <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatSignedSigma(active.pulls?.eccentricity)}</strong>
-            </span>
-            <span>
-              z(a₀) = <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatSignedSigma(active.pulls?.semi_major_axis)}</strong>
-            </span>
-            <span>
-              z(i) = <strong className="font-medium text-[var(--ink-primary,#18181b)]">{formatSignedSigma(active.pulls?.inclination)}</strong>
-            </span>
-            {typeof active.rms_mas === "number" ? (
-              <span>RMS = {fmtNum(active.rms_mas, 3)} mas</span>
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+              {isPinnedActive ? (
+                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                  Pinned
+                </span>
+              ) : null}
+              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
+                {active.name}
+              </span>
+              <code className="font-code text-[11px] text-[var(--ink-muted,#71717a)]">
+                {active.source_id}
+              </code>
+              <span>
+                z(P) ={" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatSignedSigma(active.pulls?.period)}
+                </strong>
+              </span>
+              <span>
+                z(e) ={" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatSignedSigma(active.pulls?.eccentricity)}
+                </strong>
+              </span>
+              <span>
+                z(a₀) ={" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatSignedSigma(active.pulls?.semi_major_axis)}
+                </strong>
+              </span>
+              <span>
+                z(i) ={" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {formatSignedSigma(active.pulls?.inclination)}
+                </strong>
+              </span>
+              {typeof active.rms_mas === "number" ? (
+                <span>RMS = {fmtNum(active.rms_mas, 3)} mas</span>
+              ) : null}
+              {activeStatus ? (
+                <span>
+                  Verification:{" "}
+                  <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                    {activeStatus}
+                  </strong>
+                </span>
+              ) : null}
+            </div>
+            {isPinnedActive ? (
+              <button
+                type="button"
+                onClick={() => setPinned(null)}
+                aria-label="Unpin selected benchmark row"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                <span>Unpin</span>
+              </button>
             ) : null}
           </div>
         ) : (
           <span className="text-[var(--ink-muted,#71717a)]">
-            Hover or focus a benchmark row to inspect individual orbital pull z-scores and fit RMS.
+            Hover or tap a benchmark row to inspect individual orbital pull z-scores and fit RMS.
           </span>
         )}
       </div>
 
       {/* SVG Forest Plot */}
-      <div className="px-2 pt-3 pb-2 sm:px-4">
+      <div className="overflow-x-auto px-2 pt-3 pb-2 sm:px-4">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEW_W} ${viewH}`}
           role="img"
           aria-label={`${title}. Symmetric pull residual forest plot from minus ${zoomLimit} sigma to plus ${zoomLimit} sigma for ${benchmarks.length} Gaia DR4 NSS orbits.`}
-          className="block h-auto w-full tnum"
+          onMouseLeave={() => setHovered(null)}
+          className="block h-auto w-full min-w-[540px] tnum"
         >
           {/* Headers */}
           <text
             x={PLOT_X - 10}
-            y={20}
+            y={21}
             textAnchor="end"
-            fontSize="10.5"
+            fontSize="11"
             fontWeight="500"
-            fill={DV_COLORS.inkMuted}
+            fill={DV_COLORS.inkSecondary}
           >
             DR4 NSS benchmark
           </text>
           <text
             x={MAX_Z_X}
-            y={20}
+            y={21}
             textAnchor="end"
-            fontSize="10.5"
+            fontSize="11"
             fontWeight="500"
-            fill={DV_COLORS.inkMuted}
+            fill={DV_COLORS.inkSecondary}
           >
             Max |z|
           </text>
@@ -315,7 +397,7 @@ export function BenchmarkPullChart({
             const isZero = z === 0;
             const isTwo = Math.abs(z) === 2;
             return (
-              <g key={`z-${z}`}>
+              <g key={`z-${z}`} pointerEvents="none">
                 <line
                   x1={x}
                   x2={x}
@@ -335,9 +417,9 @@ export function BenchmarkPullChart({
                 />
                 <text
                   x={x}
-                  y={plotBottom + 19}
+                  y={plotBottom + 20}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize="11.5"
                   fill={isZero ? DV_COLORS.inkPrimary : DV_COLORS.inkSecondary}
                 >
                   {z > 0 ? `+${z}σ` : z < 0 ? `−${Math.abs(z)}σ` : "0"}
@@ -348,10 +430,12 @@ export function BenchmarkPullChart({
 
           {/* Horizontal row dividers & data rows */}
           {benchmarks.map((b, idx) => {
+            const rowKey = b.source_id || b.key || String(idx);
             const rowTop = TOP_PAD + idx * ROW_H;
             const rowCy = rowTop + ROW_H / 2;
             const xZero = xScale(0);
             const isActive = active?.source_id === b.source_id;
+            const isFocused = focusedId === rowKey;
             const maxZ =
               typeof b.max_pull_sigma === "number" && Number.isFinite(b.max_pull_sigma)
                 ? b.max_pull_sigma
@@ -359,23 +443,39 @@ export function BenchmarkPullChart({
 
             return (
               <g
-                key={b.source_id ?? b.key ?? idx}
+                key={rowKey}
                 tabIndex={0}
                 role="button"
-                aria-label={`${b.name}: z(P) ${formatSignedSigma(b.pulls?.period)}, z(e) ${formatSignedSigma(b.pulls?.eccentricity)}, z(a0) ${formatSignedSigma(b.pulls?.semi_major_axis)}, z(i) ${formatSignedSigma(b.pulls?.inclination)}.`}
-                onMouseEnter={() => setActive(b)}
-                onFocus={() => setActive(b)}
-                onMouseLeave={() => setActive(null)}
-                className="cursor-default outline-none"
+                aria-label={`${b.name}: z(P) ${formatSignedSigma(b.pulls?.period)}, z(e) ${formatSignedSigma(b.pulls?.eccentricity)}, z(a0) ${formatSignedSigma(b.pulls?.semi_major_axis)}, z(i) ${formatSignedSigma(b.pulls?.inclination)}. Press Space or Enter to pin.`}
+                onMouseEnter={() => setHovered(b)}
+                onFocus={() => {
+                  setFocusedId(rowKey);
+                  setHovered(b);
+                }}
+                onBlur={() => {
+                  setFocusedId(null);
+                  setHovered(null);
+                }}
+                onClick={() => togglePin(b)}
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    togglePin(b);
+                  }
+                }}
+                className="cursor-pointer focus:outline-none"
               >
-                {/* Hover highlight */}
+                {/* Hover / keyboard focus highlight */}
                 <rect
                   x={4}
-                  y={rowTop}
+                  y={rowTop + 1}
                   width={VIEW_W - 8}
-                  height={ROW_H}
+                  height={ROW_H - 2}
+                  rx={3}
                   fill={isActive ? DV_COLORS.bgSubtle : "transparent"}
-                  opacity={isActive ? 0.85 : 0}
+                  fillOpacity={isActive ? 0.85 : 0}
+                  stroke={isFocused ? DV_COLORS.accent : "none"}
+                  strokeWidth={isFocused ? "1.8" : "0"}
                 />
 
                 {/* Row separator */}
@@ -395,7 +495,7 @@ export function BenchmarkPullChart({
                   x={PLOT_X - 10}
                   y={rowCy - 2}
                   textAnchor="end"
-                  fontSize="11.2"
+                  fontSize="11.5"
                   fontWeight={isActive ? "600" : "500"}
                   fill={DV_COLORS.inkPrimary}
                 >
@@ -404,9 +504,9 @@ export function BenchmarkPullChart({
                 {typeof b.period === "number" && Number.isFinite(b.period) ? (
                   <text
                     x={PLOT_X - 10}
-                    y={rowCy + 12}
+                    y={rowCy + 13}
                     textAnchor="end"
-                    fontSize="9.8"
+                    fontSize="10.2"
                     fill={DV_COLORS.inkMuted}
                   >
                     P = {b.period >= 100 ? b.period.toFixed(1) : b.period.toFixed(2)} d
@@ -417,13 +517,14 @@ export function BenchmarkPullChart({
                 {PULL_METRICS.map((m) => {
                   const val = b.pulls?.[m.key];
                   if (typeof val !== "number" || !Number.isFinite(val)) return null;
+                  const clipped = Math.abs(val) > zoomLimit;
                   const clamped = clamp(val, -zoomLimit, zoomLimit);
                   const px = xScale(clamped);
                   const py = rowCy + m.dy;
-                  const r = isActive ? 4.2 : 3.5;
+                  const r = isActive ? 4.3 : 3.6;
 
                   return (
-                    <g key={`${b.source_id}-${m.key}`}>
+                    <g key={`${rowKey}-${m.key}`}>
                       <line
                         x1={xZero}
                         x2={px}
@@ -431,9 +532,19 @@ export function BenchmarkPullChart({
                         y2={py}
                         stroke={m.color}
                         strokeWidth={isActive ? "1.6" : "1.15"}
-                        opacity="0.7"
+                        strokeDasharray={clipped ? "2 2" : undefined}
+                        opacity="0.75"
                       />
-                      {m.shape === "circle" ? (
+                      {clipped ? (
+                        <path
+                          d={
+                            val > 0
+                              ? `M${(px - 6).toFixed(1)},${(py - 3.5).toFixed(1)} L${px.toFixed(1)},${py.toFixed(1)} L${(px - 6).toFixed(1)},${(py + 3.5).toFixed(1)} Z`
+                              : `M${(px + 6).toFixed(1)},${(py - 3.5).toFixed(1)} L${px.toFixed(1)},${py.toFixed(1)} L${(px + 6).toFixed(1)},${(py + 3.5).toFixed(1)} Z`
+                          }
+                          fill={m.color}
+                        />
+                      ) : m.shape === "circle" ? (
                         <circle
                           cx={px}
                           cy={py}
@@ -473,7 +584,7 @@ export function BenchmarkPullChart({
                   x={MAX_Z_X}
                   y={rowCy + 4}
                   textAnchor="end"
-                  fontSize="11.2"
+                  fontSize="11.5"
                   fontWeight="600"
                   fill={DV_COLORS.inkPrimary}
                 >
@@ -492,6 +603,7 @@ export function BenchmarkPullChart({
             fill="none"
             stroke={DV_COLORS.axis}
             strokeWidth="1"
+            pointerEvents="none"
           />
 
           {/* X axis label */}
@@ -506,12 +618,15 @@ export function BenchmarkPullChart({
             Normalized pull residual z = (θ_fit − θ_DR4) / σ_comb
           </text>
         </svg>
+        <p className="no-print mt-1 px-2 text-[11px] text-[var(--ink-muted,#71717a)] sm:hidden">
+          Swipe horizontally to view full benchmark pull residuals.
+        </p>
       </div>
 
       {/* Caption */}
-      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
-        Blind solver parameter pull z-scores against published Gaia DR4 non-single-star orbits
-        (N = {benchmarks.length}; maximum |z| across all orbital parameters ={" "}
+      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
+        Blind solver parameter pull z-scores against published Gaia DR4 non-single-star orbits (N ={" "}
+        {benchmarks.length}; maximum |z| across all orbital parameters ={" "}
         {maxObservedAbsZ.toFixed(2)}σ). Shaded vertical band denotes ±1σ agreement. Near-circular
         reference orbits omit undefined eccentricity pulls (shown as n/a on focus).
       </figcaption>

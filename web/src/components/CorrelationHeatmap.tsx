@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Download, X } from "lucide-react";
 import {
   DV_COLORS,
   DV_HEX,
@@ -20,6 +20,8 @@ export interface CorrelationHeatmapProps {
   showDownload?: boolean;
   className?: string;
 }
+
+const STRONG_CORR_THRESHOLD = 0.5;
 
 const PARAM_LABELS: Record<string, { symbol: string; full: string }> = {
   period: { symbol: "P", full: "Orbital period P" },
@@ -57,11 +59,21 @@ function formatMethodLabel(method: string): string {
   const known: Record<string, string> = {
     student_t_is: "Student-t importance sampling",
     student_t_importance: "Student-t importance sampling",
+    marginalized_student_t_is: "Marginalized Student-t importance sampling",
+    goodman_weare_mcmc: "Goodman–Weare ensemble MCMC",
+    marginalized_goodman_weare_mcmc: "Marginalized Goodman–Weare MCMC",
     emcee: "Affine-invariant ensemble MCMC",
     ensemble_mcmc: "Affine-invariant ensemble MCMC",
     mcmc: "Ensemble MCMC",
   };
-  return known[method] ?? method.replace(/_/g, " ");
+  if (known[method]) return known[method];
+  const cleaned = method.replace(/_/g, " ").trim();
+  return cleaned.length > 0 ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : method;
+}
+
+function formatSignedR(r: number, digits = 3): string {
+  const sign = r > 0 ? "+" : r < 0 ? "−" : "";
+  return `${sign}${Math.abs(r).toFixed(digits)}`;
 }
 
 export function CorrelationHeatmap({
@@ -77,44 +89,73 @@ export function CorrelationHeatmap({
 }: CorrelationHeatmapProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hovered, setHovered] = useState<{ i: number; j: number } | null>(null);
+  const [focused, setFocused] = useState<{ i: number; j: number } | null>(null);
+  const [pinned, setPinned] = useState<{ i: number; j: number } | null>(null);
+  const [highlightStrong, setHighlightStrong] = useState(false);
 
   const n = Math.min(paramNames.length, matrix.length);
+  const names = useMemo(() => paramNames.slice(0, n), [paramNames, n]);
+
+  const strongPairs = useMemo(() => {
+    const out: Array<{ i: number; j: number; r: number }> = [];
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        const val = Number(matrix[i]?.[j] ?? Number.NaN);
+        if (Number.isFinite(val) && Math.abs(val) >= STRONG_CORR_THRESHOLD) {
+          out.push({ i, j, r: val });
+        }
+      }
+    }
+    return out.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+  }, [matrix, n]);
 
   if (n === 0) {
     return (
       <figure
-        className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] p-4 sm:p-5 ${className}`}
+        className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
       >
-        <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
-          {figureNumber !== undefined ? (
-            <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
-              Figure {figureNumber}.
-            </span>
-          ) : null}
-          {title}
+        <div className="border-b border-[var(--border-default,#e4e4e7)] px-4 py-3.5 sm:px-5">
+          <div className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+            {figureNumber !== undefined ? (
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
+                Figure {figureNumber}.
+              </span>
+            ) : null}
+            {title}
+          </div>
         </div>
-        <p className="mt-4 rounded border border-dashed border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)]">
+        <p className="bg-[var(--bg-subtle,#fafafa)]/50 px-4 py-8 text-center text-xs text-[var(--ink-muted,#71717a)] sm:px-5">
           No posterior correlation matrix is available for this solution.
         </p>
-        <figcaption className="mt-3 text-xs text-[var(--ink-muted,#71717a)] tnum">
+        <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs text-[var(--ink-muted,#71717a)] tnum sm:px-5">
           N = 0 parameters.
         </figcaption>
       </figure>
     );
   }
 
-  const names = paramNames.slice(0, n);
+  const active = hovered ?? pinned;
+  const isPinnedActive =
+    active !== null && pinned !== null && active.i === pinned.i && active.j === pinned.j;
+  const isActiveFocused =
+    active !== null && focused !== null && active.i === focused.i && active.j === focused.j;
   const activeVal =
-    hovered !== null ? Number(matrix[hovered.i]?.[hovered.j] ?? Number.NaN) : null;
+    active !== null ? Number(matrix[active.i]?.[active.j] ?? Number.NaN) : null;
+  const activeIsStrong =
+    active !== null &&
+    active.i !== active.j &&
+    activeVal !== null &&
+    Number.isFinite(activeVal) &&
+    Math.abs(activeVal) >= STRONG_CORR_THRESHOLD;
 
   const cellSize = 44;
-  const labelLeft = 62;
-  const labelTop = 44;
+  const labelLeft = 66;
+  const labelTop = 48;
   const rightPad = 18;
   const gridPx = n * cellSize;
   const legendTop = labelTop + gridPx + 30;
   const viewW = labelLeft + gridPx + rightPad;
-  const viewH = legendTop + 40;
+  const viewH = legendTop + 42;
 
   const legendBarW = Math.min(260, gridPx);
   const legendBarX = labelLeft + (gridPx - legendBarW) / 2;
@@ -122,16 +163,26 @@ export function CorrelationHeatmap({
 
   const hasValidEss = typeof ess === "number" && Number.isFinite(ess);
 
+  const togglePin = (cell: { i: number; j: number }) => {
+    setPinned((prev) => (prev && prev.i === cell.i && prev.j === cell.j ? null : cell));
+  };
+
   return (
     <figure
-      className={`rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setPinned(null);
+          setHovered(null);
+        }
+      }}
+      className={`paper-avoid-break overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] ${className}`}
     >
-      {/* Header & Metadata */}
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:pt-5">
+      {/* Header & Controls */}
+      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--ink-primary,#18181b)]">
+          <h3 className="text-sm font-semibold leading-5 text-[var(--ink-primary,#18181b)]">
             {figureNumber !== undefined ? (
-              <span className="mr-1.5 font-medium text-[var(--ink-muted,#71717a)] tnum">
+              <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
                 Figure {figureNumber}.
               </span>
             ) : null}
@@ -143,11 +194,7 @@ export function CorrelationHeatmap({
             </span>
             {method ? <span>{formatMethodLabel(method)}</span> : null}
             {hasValidEss ? (
-              <span
-                className={
-                  ess < 100 ? "font-medium text-[var(--dv-vermilion,#d55e00)]" : undefined
-                }
-              >
+              <span className={ess < 100 ? "font-medium text-[#b84b00]" : undefined}>
                 ESS {Math.round(ess)}
                 {ess < 100 ? " (low)" : ""}
               </span>
@@ -155,49 +202,112 @@ export function CorrelationHeatmap({
           </div>
         </div>
 
-        {showDownload ? (
+        <div className="no-print flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() =>
-              downloadSvgElement(
-                svgRef.current,
-                sourceId
-                  ? `stjarna-correlation-${sourceId}.svg`
-                  : "stjarna-correlation-matrix.svg"
-              )
-            }
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
+            onClick={() => setHighlightStrong((v) => !v)}
+            aria-pressed={highlightStrong}
+            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors tnum ${
+              highlightStrong
+                ? "border-[var(--accent,#1d4ed8)] bg-[var(--accent-subtle,#eff6ff)] text-[var(--accent,#1d4ed8)]"
+                : "border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
+            }`}
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Download SVG</span>
+            Highlight |r| ≥ 0.5 ({strongPairs.length})
           </button>
-        ) : null}
+
+          {showDownload ? (
+            <button
+              type="button"
+              onClick={() =>
+                downloadSvgElement(
+                  svgRef.current,
+                  sourceId
+                    ? `stjarna-correlation-${sourceId}.svg`
+                    : "stjarna-correlation-matrix.svg"
+                )
+              }
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Download SVG</span>
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {/* Exact Pearson r Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs tnum sm:px-5"
+        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
       >
-        {hovered !== null && activeVal !== null && Number.isFinite(activeVal) ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="text-[var(--ink-secondary,#52525b)]">
-              <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                {paramMeta(names[hovered.i]).full}
-              </strong>{" "}
-              ×{" "}
-              <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                {paramMeta(names[hovered.j]).full}
-              </strong>
-            </span>
-            <span className="font-semibold text-[var(--ink-primary,#18181b)]">
-              r = {activeVal > 0 ? "+" : activeVal < 0 ? "−" : ""}
-              {Math.abs(activeVal).toFixed(3)}
-            </span>
+        {active !== null && activeVal !== null && Number.isFinite(activeVal) ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+              {isPinnedActive ? (
+                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                  Pinned
+                </span>
+              ) : null}
+              <span>
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {paramMeta(names[active.i]).full}
+                </strong>{" "}
+                ×{" "}
+                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {paramMeta(names[active.j]).full}
+                </strong>
+              </span>
+              {activeIsStrong ? (
+                <span className="font-medium text-[#b84b00]">
+                  Strong degeneracy (|r| ≥ 0.5)
+                </span>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
+                r = {formatSignedR(activeVal, 3)}
+              </span>
+              {isPinnedActive ? (
+                <button
+                  type="button"
+                  onClick={() => setPinned(null)}
+                  aria-label="Unpin selected correlation cell"
+                  className="inline-flex items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Unpin</span>
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : highlightStrong ? (
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+            {strongPairs.length > 0 ? (
+              <>
+                <span className="font-medium text-[var(--ink-primary,#18181b)]">
+                  {strongPairs.length} off-diagonal{" "}
+                  {strongPairs.length === 1 ? "pair" : "pairs"} with |r| ≥ 0.5:
+                </span>
+                {strongPairs.slice(0, 3).map((pair) => (
+                  <span key={`${pair.i}-${pair.j}`}>
+                    {paramMeta(names[pair.i]).symbol} × {paramMeta(names[pair.j]).symbol} ={" "}
+                    <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                      {formatSignedR(pair.r, 2)}
+                    </strong>
+                  </span>
+                ))}
+              </>
+            ) : (
+              <span className="text-[var(--ink-muted,#71717a)]">
+                No off-diagonal parameter pairs exceed |r| ≥ 0.5 in this posterior matrix.
+              </span>
+            )}
           </div>
         ) : (
           <span className="text-[var(--ink-muted,#71717a)]">
-            Hover or focus any matrix cell to inspect the exact Pearson correlation coefficient r.
+            Hover or tap any matrix cell to inspect the exact Pearson correlation r; toggle
+            Highlight |r| ≥ 0.5 to isolate strong parameter degeneracies.
           </span>
         )}
       </div>
@@ -209,12 +319,13 @@ export function CorrelationHeatmap({
           viewBox={`0 0 ${viewW} ${viewH}`}
           role="img"
           aria-label={`${title}. ${n} by ${n} symmetric Pearson correlation matrix using a diverging blue to vermilion scale.`}
-          className="mx-auto block h-auto w-full min-w-[440px] max-w-[660px] tnum"
+          onMouseLeave={() => setHovered(null)}
+          className="mx-auto block h-auto w-full min-w-[460px] max-w-[660px] tnum"
         >
           {/* Top column axis ticks and labels */}
           {names.map((name, j) => {
             const cx = labelLeft + j * cellSize + cellSize / 2;
-            const isColActive = hovered?.j === j;
+            const isColActive = active?.j === j;
             return (
               <g key={`col-${name}-${j}`}>
                 <line
@@ -222,14 +333,14 @@ export function CorrelationHeatmap({
                   x2={cx}
                   y1={labelTop - 6}
                   y2={labelTop}
-                  stroke={isColActive ? DV_COLORS.inkPrimary : DV_COLORS.axis}
-                  strokeWidth={isColActive ? "1.3" : "0.9"}
+                  stroke={isColActive ? DV_COLORS.accent : DV_COLORS.axis}
+                  strokeWidth={isColActive ? "1.6" : "0.9"}
                 />
                 <text
                   x={cx}
-                  y={labelTop - 12}
+                  y={labelTop - 13}
                   textAnchor="middle"
-                  fontSize="11.5"
+                  fontSize="12"
                   fontWeight={isColActive ? "700" : "500"}
                   fill={isColActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
                 >
@@ -242,7 +353,7 @@ export function CorrelationHeatmap({
           {/* Left row axis ticks and labels */}
           {names.map((name, i) => {
             const cy = labelTop + i * cellSize + cellSize / 2;
-            const isRowActive = hovered?.i === i;
+            const isRowActive = active?.i === i;
             return (
               <g key={`row-${name}-${i}`}>
                 <line
@@ -250,14 +361,14 @@ export function CorrelationHeatmap({
                   x2={labelLeft}
                   y1={cy}
                   y2={cy}
-                  stroke={isRowActive ? DV_COLORS.inkPrimary : DV_COLORS.axis}
-                  strokeWidth={isRowActive ? "1.3" : "0.9"}
+                  stroke={isRowActive ? DV_COLORS.accent : DV_COLORS.axis}
+                  strokeWidth={isRowActive ? "1.6" : "0.9"}
                 />
                 <text
                   x={labelLeft - 11}
                   y={cy + 4}
                   textAnchor="end"
-                  fontSize="11.5"
+                  fontSize="12"
                   fontWeight={isRowActive ? "700" : "500"}
                   fill={isRowActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
                 >
@@ -273,12 +384,17 @@ export function CorrelationHeatmap({
               const rawVal = Number(matrix[i]?.[j] ?? Number.NaN);
               const isFiniteVal = Number.isFinite(rawVal);
               const isDiag = i === j;
-              const isHover = hovered?.i === i && hovered?.j === j;
+              const isHover = active?.i === i && active?.j === j;
+              const isFocusedCell = focused?.i === i && focused?.j === j;
+              const isStrongCell =
+                !isDiag && isFiniteVal && Math.abs(rawVal) >= STRONG_CORR_THRESHOLD;
+              const isDimmed = highlightStrong && !isStrongCell && !isHover && !isFocusedCell;
+
               const x = labelLeft + j * cellSize;
               const y = labelTop + i * cellSize;
 
               const colorPair = isDiag
-                ? { fill: "#f4f4f5", textColor: DV_HEX.inkMuted }
+                ? { fill: "#f4f4f5", textColor: DV_HEX.inkSecondary }
                 : isFiniteVal
                   ? divergingCorrelationColor(rawVal)
                   : { fill: "#fafafa", textColor: DV_HEX.inkMuted };
@@ -294,11 +410,24 @@ export function CorrelationHeatmap({
                   key={`cell-${rowName}-${colName}-${i}-${j}`}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Correlation between ${paramMeta(rowName).full} and ${paramMeta(colName).full}: ${isFiniteVal ? rawVal.toFixed(3) : "unavailable"}`}
+                  aria-label={`Correlation between ${paramMeta(rowName).full} and ${paramMeta(colName).full}: ${isFiniteVal ? rawVal.toFixed(3) : "unavailable"}. Press Space or Enter to pin.`}
                   onMouseEnter={() => setHovered({ i, j })}
-                  onFocus={() => setHovered({ i, j })}
-                  onMouseLeave={() => setHovered(null)}
-                  className="cursor-crosshair outline-none"
+                  onFocus={() => {
+                    setFocused({ i, j });
+                    setHovered({ i, j });
+                  }}
+                  onBlur={() => {
+                    setFocused(null);
+                    setHovered(null);
+                  }}
+                  onClick={() => togglePin({ i, j })}
+                  onKeyDown={(e) => {
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault();
+                      togglePin({ i, j });
+                    }
+                  }}
+                  className="cursor-crosshair focus:outline-none"
                 >
                   <rect
                     x={x}
@@ -306,16 +435,34 @@ export function CorrelationHeatmap({
                     width={cellSize}
                     height={cellSize}
                     fill={colorPair.fill}
-                    stroke={isHover ? DV_COLORS.inkPrimary : "#ffffff"}
-                    strokeWidth={isHover ? "2" : "1"}
+                    fillOpacity={isDimmed ? (isDiag ? 0.55 : 0.16) : 1}
+                    stroke={
+                      isFocusedCell
+                        ? DV_COLORS.accent
+                        : isHover
+                          ? DV_COLORS.inkPrimary
+                          : highlightStrong && isStrongCell
+                            ? DV_COLORS.inkPrimary
+                            : "#ffffff"
+                    }
+                    strokeWidth={
+                      isFocusedCell
+                        ? "2.2"
+                        : isHover
+                          ? "2"
+                          : highlightStrong && isStrongCell
+                            ? "1.35"
+                            : "1"
+                    }
                   />
                   <text
                     x={x + cellSize / 2}
                     y={y + cellSize / 2 + 4}
                     textAnchor="middle"
-                    fontSize="11"
-                    fontWeight={isHover ? "700" : isDiag ? "500" : "500"}
+                    fontSize="11.2"
+                    fontWeight={isHover || (highlightStrong && isStrongCell) ? "700" : "500"}
                     fill={colorPair.textColor}
+                    opacity={isDimmed ? 0.24 : 1}
                   >
                     {formattedVal}
                   </text>
@@ -323,6 +470,43 @@ export function CorrelationHeatmap({
               );
             })
           )}
+
+          {/* Row + column crosshair highlight overlay (non-exported) */}
+          {active !== null ? (
+            <g data-export-ignore="true" pointerEvents="none">
+              <rect
+                x={labelLeft}
+                y={labelTop + active.i * cellSize}
+                width={gridPx}
+                height={cellSize}
+                fill={DV_COLORS.accent}
+                fillOpacity="0.06"
+                stroke={DV_COLORS.accent}
+                strokeWidth="1.2"
+                strokeOpacity="0.55"
+              />
+              <rect
+                x={labelLeft + active.j * cellSize}
+                y={labelTop}
+                width={cellSize}
+                height={gridPx}
+                fill={DV_COLORS.accent}
+                fillOpacity="0.06"
+                stroke={DV_COLORS.accent}
+                strokeWidth="1.2"
+                strokeOpacity="0.55"
+              />
+              <rect
+                x={labelLeft + active.j * cellSize + 0.75}
+                y={labelTop + active.i * cellSize + 0.75}
+                width={cellSize - 1.5}
+                height={cellSize - 1.5}
+                fill="none"
+                stroke={isActiveFocused ? DV_COLORS.accent : DV_COLORS.inkPrimary}
+                strokeWidth="2"
+              />
+            </g>
+          ) : null}
 
           {/* Crisp outer matrix frame */}
           <rect
@@ -342,8 +526,8 @@ export function CorrelationHeatmap({
               x={legendBarW / 2}
               y={-7}
               textAnchor="middle"
-              fontSize="10.5"
-              fill={DV_COLORS.inkMuted}
+              fontSize="11"
+              fill={DV_COLORS.inkSecondary}
             >
               Pearson correlation r
             </text>
@@ -384,9 +568,9 @@ export function CorrelationHeatmap({
                   />
                   <text
                     x={tx}
-                    y={26}
+                    y={27}
                     textAnchor={tick === -1 ? "start" : tick === 1 ? "end" : "middle"}
-                    fontSize="10"
+                    fontSize="10.5"
                     fill={DV_COLORS.inkSecondary}
                   >
                     {tick > 0
@@ -400,10 +584,13 @@ export function CorrelationHeatmap({
             })}
           </g>
         </svg>
+        <p className="no-print mt-1 px-2 text-[11px] text-[var(--ink-muted,#71717a)] sm:hidden">
+          Swipe horizontally to view all parameters in the correlation matrix.
+        </p>
       </div>
 
       {/* Caption */}
-      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
+      <figcaption className="border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum sm:px-5">
         Symmetric {n} × {n} posterior Pearson correlation matrix
         {sourceId ? (
           <>
@@ -413,8 +600,8 @@ export function CorrelationHeatmap({
         ) : null}
         {method ? ` (${formatMethodLabel(method)}` : ""}
         {hasValidEss ? `${method ? ", " : " ("}ESS = ${Math.round(ess)}` : ""}
-        {method || hasValidEss ? ")" : ""}. Color encoding spans −1.0 (blue) through 0.0 (white)
-        to +1.0 (vermilion); diagonal self-correlations are shown in neutral gray.
+        {method || hasValidEss ? ")" : ""}. Color encoding spans −1.0 (blue) through 0.0 (white) to
+        +1.0 (vermilion); diagonal self-correlations are shown in neutral gray.
       </figcaption>
     </figure>
   );
