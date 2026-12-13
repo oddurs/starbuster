@@ -1,0 +1,86 @@
+{
+  "cohort": "Historical experiment, 12 December 2026",
+  "caption": "Recovery among converged radial-velocity modes on 18 paired cadences. The best fit minimizes orbital BIC. Alternatives can recover an injection even if the best period misses. Each joint match requires both quantities on the same solution.",
+  "width_inches": 7,
+  "height_inches": 2.9444444444444446,
+  "inputs": {
+    "results/rv-modes-2026-12-12/calibration-summary.json": "bdd85d8f65e1bcd0eac5fe10db33426d5884a5aefde0c0c3d0d51fa2ee8a3953"
+  },
+  "data": {
+    "constant": {
+      "n_attempted": 18,
+      "n_scored": 18,
+      "n_error": 0,
+      "n_excluded": 0,
+      "n_local_starts": 216,
+      "n_failed_starts": 47,
+      "n_scored_with_failed_starts": 17,
+      "n_orbit_lower_bic": 8,
+      "n_gain_ge_20": 0
+    },
+    "signal": {
+      "n_attempted": 18,
+      "n_scored": 18,
+      "n_error": 0,
+      "n_excluded": 0,
+      "n_local_starts": 216,
+      "n_failed_starts": 4,
+      "n_scored_with_failed_starts": 4,
+      "n_orbit_lower_bic": 18,
+      "n_gain_ge_20": 18,
+      "n_outside_bounds": 0,
+      "n_best_period": 16,
+      "n_any_period": 16,
+      "n_best_joint": 15,
+      "n_any_joint": 15
+    },
+    "jitter": {
+      "n_attempted": 18,
+      "n_scored": 18,
+      "n_error": 0,
+      "n_excluded": 0,
+      "n_local_starts": 216,
+      "n_failed_starts": 7,
+      "n_scored_with_failed_starts": 5,
+      "n_orbit_lower_bic": 18,
+      "n_gain_ge_20": 12,
+      "n_outside_bounds": 0,
+      "n_best_period": 8,
+      "n_any_period": 13,
+      "n_best_joint": 4,
+      "n_any_joint": 10
+    },
+    "outlier": {
+      "n_attempted": 18,
+      "n_scored": 18,
+      "n_error": 0,
+      "n_excluded": 0,
+      "n_local_starts": 216,
+      "n_failed_starts": 32,
+      "n_scored_with_failed_starts": 14,
+      "n_orbit_lower_bic": 18,
+      "n_gain_ge_20": 15,
+      "n_outside_bounds": 0,
+      "n_best_period": 9,
+      "n_any_period": 12,
+      "n_best_joint": 6,
+      "n_any_joint": 8
+    },
+    "sparse": {
+      "n_attempted": 18,
+      "n_scored": 18,
+      "n_error": 0,
+      "n_excluded": 0,
+      "n_local_starts": 216,
+      "n_failed_starts": 15,
+      "n_scored_with_failed_starts": 11,
+      "n_orbit_lower_bic": 18,
+      "n_gain_ge_20": 5,
+      "n_outside_bounds": 0,
+      "n_best_period": 2,
+      "n_any_period": 7,
+      "n_best_joint": 1,
+      "n_any_joint": 3
+    }
+  }
+}

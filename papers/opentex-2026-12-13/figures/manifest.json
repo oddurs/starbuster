@@ -1,0 +1,128 @@
+{
+  "source_snapshot": "ed4219a1d3955b828c531fa561000b44a1d38fdc",
+  "command": "python scripts/paper_figures.py",
+  "script_sha256": "063fca936e5cfd49f43385732f0507296413f0a43e9e9d01b9a212541e102f72",
+  "python": "3.13.18",
+  "versions": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.5",
+    "pillow": "13.0.0",
+    "fonttools": "4.69.1",
+    "contourpy": "1.4.0",
+    "cycler": "0.12.1",
+    "kiwisolver": "1.5.1",
+    "packaging": "26.4",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "4.0.0",
+    "tzdata": "2026.6"
+  },
+  "png_dpi": 300,
+  "figures": {
+    "screening": {
+      "cohort": "Academic snapshot, 13 December 2026",
+      "caption": "Primary outcomes for 167 screened sources. The lower two rows use the same 48 screening passes. Three passed verification, but none met all draft requirements.",
+      "width_inches": 7,
+      "height_inches": 2.5972222222222223,
+      "inputs": {
+        "results/academic-2026-12-13/discoveries.json": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31",
+        "results/academic-2026-12-13/pipeline.json": "eafc7bf8713b83ef8cfd5caa3673fa97a5045a66dd8ebbdf92673835b7fc5122"
+      },
+      "files": {
+        "screening.json": "cd77f97b698d068b28d31441b3fa7aae1fe3d26773a282d25505cd881bfd84d7",
+        "screening.pdf": "0a15c157bddc3c4e5f881fde21b5faa819af23103f4cb3d367c4eba332e8a7db",
+        "screening.png": "a7a23cf9f77f4ff22ec9a39a60e1ccfcc06003eca110df5013120be3a828a8d7",
+        "screening.svg": "f9f8029ecf742731d85bb80639a2e8bf344767e7ae9bef151e4b875b357ca6a4"
+      }
+    },
+    "prior-overlap": {
+      "cohort": "Academic snapshot, 13 December 2026",
+      "caption": "Mutually exclusive combinations of Gaia two-body catalogs for 48 screened systems. Each source contributes to one bar. Multiple solutions count once per table. An empty match leaves priority unresolved.",
+      "width_inches": 7,
+      "height_inches": 3.2916666666666665,
+      "inputs": {
+        "docs/scholarly-review-2026-12-13/catalog-priors.json": "e723da3c44c3b66476dc26852297175d21229d14a45fea89cfffa0299bdedfe9"
+      },
+      "files": {
+        "prior-overlap.json": "77812e470082b7ae5b2f91b7ae493ae14e0c109e0048e0a53e85e8679282b730",
+        "prior-overlap.pdf": "6c8a58ce4b88d9ecba7f9e70e9663aea8c1b4f17342530b37c3fe83755d42c6d",
+        "prior-overlap.png": "303bcd0cc42da477ab8c3f06f7f6776bc5bfda4918cf83cdb4d12695c756b33b",
+        "prior-overlap.svg": "43131ce13331cf651091a94be31600be068aa583b85aeede0d35158438daaad5"
+      }
+    },
+    "calibration": {
+      "cohort": "Academic snapshot, 13 December 2026",
+      "caption": "A. Each null class has 25 attempts. Incomplete fits remain unresolved. B. Recovery uses all 90 injections, including failed fits. SNR is the injected axis divided by the median formal transit uncertainty.",
+      "width_inches": 7,
+      "height_inches": 3.5694444444444446,
+      "inputs": {
+        "results/academic-2026-12-13/calibration.json": "136f0a5665558a8f0043579054dea701bc6c9113a8c0cd673b40927130914317"
+      },
+      "files": {
+        "calibration.json": "f2f97f3b4c7de2078fbe36ee76cc9d9dd62dadeb1cbb48af887f5d8703b39bcd",
+        "calibration.pdf": "22a57451bb6546ea8078ff6d214ef12b469657eea6ad270bd665d2c97f68a515",
+        "calibration.png": "299637518d80bf656a701b34116b6a158716de02f92fc892902548c8dc32859d",
+        "calibration.svg": "d2d269a3f067c20f6c8596c73cca109d1aade462c7cf72126e36662ac844303c"
+      }
+    },
+    "rv-modes": {
+      "cohort": "Historical experiment, 12 December 2026",
+      "caption": "Recovery among converged radial-velocity modes on 18 paired cadences. The best fit minimizes orbital BIC. Alternatives can recover an injection even if the best period misses. Each joint match requires both quantities on the same solution.",
+      "width_inches": 7,
+      "height_inches": 2.9444444444444446,
+      "inputs": {
+        "results/rv-modes-2026-12-12/calibration-summary.json": "bdd85d8f65e1bcd0eac5fe10db33426d5884a5aefde0c0c3d0d51fa2ee8a3953"
+      },
+      "files": {
+        "rv-modes.json": "4825a09e355d506fac9deb305b2fed93b9b06974ca0bed64efa58a3025d11576",
+        "rv-modes.pdf": "d685a854686e1bce33e25d85cd956ce98b15d96f5362a39dad41b4945abefa9b",
+        "rv-modes.png": "428fc0a3ee8b105f474994b3514b205796977daad5e7b015f05d09d49e8c4ee5",
+        "rv-modes.svg": "e12322ed522a0ef4dc261abab8f3158b5368c70b961a8e77093b24a7385e67f4"
+      }
+    },
+    "residuals": {
+      "cohort": "Historical experiment, 12 December 2026",
+      "caption": "Historical primary and residual screens on 91 repeated cadences. Scan-angle bias produced 15 primary and seven residual-only alerts. The lower panel counts recoveries across all attempts, including incomplete trials.",
+      "width_inches": 7,
+      "height_inches": 3.9305555555555554,
+      "inputs": {
+        "results/release-2026-12-12/residual-calibration/summary.json": "ccebcb6a366310c476c7136f217187bdca77972741596ef4d926ce290de2f16d"
+      },
+      "files": {
+        "residuals.json": "efbc25b73cf5207357543a98d7a5bd23a8d25cf615fe5063334b8091b0b99d57",
+        "residuals.pdf": "bfe450f0d67b1a2bef307aa52072920ea3f5670c69025494042f2fd55352af3d",
+        "residuals.png": "648579df28098c24d3c8f9ded4214fa221adbb9b910adb8cec426d85a605ae65",
+        "residuals.svg": "e1c0375fe2fac297823d58c0fbf238a5421bf0582d3cec93caf61bfd95e7ccad"
+      }
+    },
+    "eclipse": {
+      "cohort": "Academic snapshot, 13 December 2026",
+      "caption": "Held-out along-scan root mean square residual in milliarcseconds. Five sources have complete comparisons. One has a moving-model score only. Folds reuse each source and condition on fixed catalog photometry.",
+      "width_inches": 7,
+      "height_inches": 3.138888888888889,
+      "inputs": {
+        "results/academic-2026-12-13/discoveries.json": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31"
+      },
+      "files": {
+        "eclipse.json": "b56cce3bbca4b2eaca89026b09c5f799fab9425c2981b6f768a05d1982a8b271",
+        "eclipse.pdf": "36afe8251955376a961a508f9f8265abf64a5be84eb95798a13124c6ea322f92",
+        "eclipse.png": "7e919f0a590f2bb036b45bba74601ac9d6e2f5c149a94cf4e1fe22dfd4982d94",
+        "eclipse.svg": "6a04f6dc618d17c36793744fd04a0bc53b9f4f6e6ed299e34c404d49a72c0ba6"
+      }
+    },
+    "checks": {
+      "cohort": "Academic snapshot, 13 December 2026",
+      "caption": "Ten verification outcomes for each of 48 primary passes, ordered by internal designation across two panels. Unavailable inputs and evaluation errors are separate from a failed scientific check.",
+      "width_inches": 7,
+      "height_inches": 5.944444444444445,
+      "inputs": {
+        "results/academic-2026-12-13/discoveries.json": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31"
+      },
+      "files": {
+        "checks.json": "f8b82b45769bc8f410559b74f165226561cbe3072c681805de68404e278ac201",
+        "checks.pdf": "83532ab28073bb4eb63981a3c44692a7539333ec4fecdadbcf21592f44266671",
+        "checks.png": "23e980af1caa1629006bd0f54c31e11111ae20392d6072e2b77fddba15750ef9",
+        "checks.svg": "0284d5e4e88b0ec5b18933f6a6b103283a860d3c79d83b597ec308d727758dd5"
+      }
+    }
+  }
+}

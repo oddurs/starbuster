@@ -1,0 +1,25 @@
+{
+  "author": "Oddur Sigurdsson",
+  "affiliation": "Serre AI",
+  "status": "unsubmitted",
+  "papers": {
+    "catalog": {
+      "pdf_sha256": "71d88041caad64cee80728d4134575e276ad2702cd86f156c9f5578d2396b81a",
+      "completed_with": "OpenTeX export, BibTeX, two explicit pdflatex passes",
+      "unresolved_citations_or_references": 0,
+      "overfull_boxes": 0
+    },
+    "validation": {
+      "pdf_sha256": "f0767473df039b099d6239296529597115fe2748c7dad91ab74983b0778827da",
+      "completed_with": "OpenTeX export, BibTeX, two explicit pdflatex passes",
+      "unresolved_citations_or_references": 0,
+      "overfull_boxes": 0
+    },
+    "prior-work": {
+      "pdf_sha256": "79ea7d7b04a0a8c331c66ddb8ce5ee2cac61ffb7918f709309050c53b1d64dda",
+      "completed_with": "OpenTeX export, BibTeX, two explicit pdflatex passes",
+      "unresolved_citations_or_references": 0,
+      "overfull_boxes": 0
+    }
+  }
+}

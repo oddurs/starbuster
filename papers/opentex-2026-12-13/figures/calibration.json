@@ -1,0 +1,214 @@
+{
+  "cohort": "Academic snapshot, 13 December 2026",
+  "caption": "A. Each null class has 25 attempts. Incomplete fits remain unresolved. B. Recovery uses all 90 injections, including failed fits. SNR is the injected axis divided by the median formal transit uncertainty.",
+  "width_inches": 7,
+  "height_inches": 3.5694444444444446,
+  "inputs": {
+    "results/academic-2026-12-13/calibration.json": "136f0a5665558a8f0043579054dea701bc6c9113a8c0cd673b40927130914317"
+  },
+  "data": {
+    "null": {
+      "single_low_jitter": {
+        "n_trials": 25,
+        "n_eligible": 25,
+        "n_completed": 23,
+        "n_failed": 2,
+        "failures": [
+          {
+            "seed": 1057,
+            "stage": "acceleration",
+            "error": "RuntimeError"
+          },
+          {
+            "seed": 1061,
+            "stage": "orbit",
+            "error": "RuntimeError"
+          }
+        ],
+        "n_false_positives": 0,
+        "n_possible_alerts": 2,
+        "empirical_far": 0.0,
+        "far_upper_95cl": 0.2310399339581441,
+        "acceleration_fallback": {
+          "n_eligible": 24,
+          "n_completed": 23,
+          "n_false_positives": 0
+        }
+      },
+      "single_high_jitter": {
+        "n_trials": 25,
+        "n_eligible": 25,
+        "n_completed": 21,
+        "n_failed": 4,
+        "failures": [
+          {
+            "seed": 1072,
+            "stage": "acceleration",
+            "error": "RuntimeError"
+          },
+          {
+            "seed": 1080,
+            "stage": "acceleration",
+            "error": "RuntimeError"
+          },
+          {
+            "seed": 1088,
+            "stage": "orbit",
+            "error": "RuntimeError"
+          },
+          {
+            "seed": 1091,
+            "stage": "acceleration",
+            "error": "RuntimeError"
+          }
+        ],
+        "n_false_positives": 0,
+        "n_possible_alerts": 4,
+        "empirical_far": 0.0,
+        "far_upper_95cl": 0.32960829806558906,
+        "acceleration_fallback": {
+          "n_eligible": 24,
+          "n_completed": 21,
+          "n_false_positives": 0
+        }
+      },
+      "pure_accel": {
+        "n_trials": 25,
+        "n_eligible": 25,
+        "n_completed": 18,
+        "n_failed": 7,
+        "failures": [
+          {
+            "seed": 1093,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1095,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1097,
+            "stage": "orbit",
+            "error": "RuntimeError"
+          },
+          {
+            "seed": 1099,
+            "stage": "acceleration",
+            "error": "RuntimeError"
+          },
+          {
+            "seed": 1101,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1105,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1107,
+            "stage": "orbit",
+            "error": "ValueError"
+          }
+        ],
+        "n_false_positives": 0,
+        "n_possible_alerts": 7,
+        "empirical_far": 0.0,
+        "far_upper_95cl": 0.46220892170364464,
+        "acceleration_fallback": {
+          "n_eligible": 19,
+          "n_completed": 18,
+          "n_false_positives": 0
+        }
+      },
+      "pure_jerk": {
+        "n_trials": 25,
+        "n_eligible": 25,
+        "n_completed": 16,
+        "n_failed": 9,
+        "failures": [
+          {
+            "seed": 1117,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1120,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1125,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1127,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1129,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1130,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1133,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1136,
+            "stage": "orbit",
+            "error": "ValueError"
+          },
+          {
+            "seed": 1139,
+            "stage": "orbit",
+            "error": "ValueError"
+          }
+        ],
+        "n_false_positives": 0,
+        "n_possible_alerts": 9,
+        "empirical_far": 0.0,
+        "far_upper_95cl": 0.5439332139229074,
+        "acceleration_fallback": {
+          "n_eligible": 16,
+          "n_completed": 16,
+          "n_false_positives": 0
+        }
+      }
+    },
+    "injections": [
+      {
+        "snr": 3,
+        "attempts": 30,
+        "recovered": 11,
+        "failed": 1,
+        "missed_after_fit": 18
+      },
+      {
+        "snr": 6,
+        "attempts": 30,
+        "recovered": 16,
+        "failed": 0,
+        "missed_after_fit": 14
+      },
+      {
+        "snr": 12,
+        "attempts": 30,
+        "recovered": 19,
+        "failed": 1,
+        "missed_after_fit": 10
+      }
+    ]
+  }
+}

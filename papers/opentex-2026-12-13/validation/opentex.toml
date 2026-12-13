@@ -1,0 +1,28 @@
+[document]
+class = "article"
+
+[layout]
+margin_top = "1in"
+margin_right = "1in"
+margin_bottom = "1in"
+margin_left = "1in"
+
+[typography]
+font = "computer-modern"
+font_size = 11
+
+[bibliography]
+style = "plain"
+engine = "natbib"
+natbib_options = ["round", "authoryear"]
+files = ["references.bib"]
+
+[floats]
+graphics_paths = ["figures/", "../figures/"]
+
+
+
+[metadata]
+title = "Which orbital signals survive a change in the analysis?"
+author = "Oddur Sigurdsson"
+subject = "Unsubmitted technical report; Serre AI"

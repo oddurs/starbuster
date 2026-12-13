@@ -1,0 +1,83 @@
+{
+  "cohort": "Academic snapshot, 13 December 2026",
+  "caption": "Held-out along-scan root mean square residual in milliarcseconds. Five sources have complete comparisons. One has a moving-model score only. Folds reuse each source and condition on fixed catalog photometry.",
+  "width_inches": 7,
+  "height_inches": 3.138888888888889,
+  "inputs": {
+    "results/academic-2026-12-13/discoveries.json": "7357fa36b6ccf4cc3ca6eb5edd53777d11e752279af5842e323a0b691d0a4c31"
+  },
+  "data": [
+    {
+      "source_id": "1977099276019785984",
+      "status": "scored",
+      "n_transits": 100,
+      "pooled_rms_mas": {
+        "orbit": 0.1560074271512961,
+        "moving": 0.1507536653678678,
+        "static": 0.15632922148458397,
+        "drifting": 0.157335219009063,
+        "scan": 0.16237725224967015
+      }
+    },
+    {
+      "source_id": "4632931233072288896",
+      "status": "scored",
+      "n_transits": 88,
+      "pooled_rms_mas": {
+        "orbit": 0.18106349733914856,
+        "moving": 0.04068868535958521,
+        "static": 0.23708176872893164,
+        "drifting": 0.2292635546045665,
+        "scan": 0.18174003554288126
+      }
+    },
+    {
+      "source_id": "4702006058222771072",
+      "status": "scored",
+      "n_transits": 88,
+      "pooled_rms_mas": {
+        "orbit": 0.1588137109314175,
+        "moving": 0.12383222077127816,
+        "static": 0.16943370382145242,
+        "drifting": 0.3347450676459576,
+        "scan": 0.18376607458772576
+      }
+    },
+    {
+      "source_id": "4883510895115548928",
+      "status": "scored",
+      "n_transits": 102,
+      "pooled_rms_mas": {
+        "orbit": 0.36168151118008396,
+        "moving": 0.06999153852893548,
+        "static": 0.4599446243392394,
+        "drifting": 0.5176480400281626,
+        "scan": 0.48990016039514733
+      }
+    },
+    {
+      "source_id": "997092948579595008",
+      "status": "scored",
+      "n_transits": 68,
+      "pooled_rms_mas": {
+        "orbit": 1.3473178192897852,
+        "moving": 0.9688303025190731,
+        "static": 1.3154620341261098,
+        "drifting": 1.3068256239156109,
+        "scan": 1.2595048231694026
+      }
+    },
+    {
+      "source_id": "1980105753132084480",
+      "status": "error",
+      "n_transits": 90,
+      "pooled_rms_mas": {
+        "orbit": null,
+        "moving": 0.043557281405185014,
+        "static": null,
+        "drifting": null,
+        "scan": null
+      }
+    }
+  ]
+}

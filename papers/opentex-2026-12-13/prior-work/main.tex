@@ -1,0 +1,388 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{graphicx,booktabs,amsmath}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\setlength{\textwidth}{6.3in}
+\setlength{\oddsidemargin}{0.1in}
+\setlength{\evensidemargin}{0.1in}
+\setlength{\textheight}{8.6in}
+\setlength{\topmargin}{-0.55in}
+\setlength{\emergencystretch}{2em}
+\title{What did the orbit search recover?\\A prior-work audit of 48 Gaia DR4 candidates}
+\author{Oddur Sigurdsson\\\small Serre AI}
+\date{13 December 2026\\\small Research report, unsubmitted}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A binary catalog can contain a solution for the right star and the wrong
+companion. I examined how that distinction changes the interpretation of a
+Gaia DR4 orbit search. Of 167 screened sources, 48 passed the primary fit
+criteria. Three Gaia orbit tables contained solutions for 33 of those sources.
+A separate review of five selected cases, including one outside the current
+sample, identified three previously reported periodic signals. Among the
+15 sources without a match in the orbit tables, one appeared in a historical
+observing log. The literature searches had incomplete coverage for every
+candidate. No candidate qualified for a scientific draft or for author review.
+I report the evidence for each type of overlap and identify the measurements
+needed to distinguish a recovered period from a contribution to orbital
+knowledge.
+\end{abstract}
+
+\section{The claim under review}
+
+An investigator fits a periodic displacement to the apparent position of a
+star. A catalog search then returns a spectroscopic orbit at nearly the same
+period. Has the investigator measured something new? The answer depends on
+which quantity the investigator proposes to report. A period already in the
+literature can coexist with an unmeasured orientation on the sky. Conversely,
+a reader who checks only the most prominent entry in a recent catalog can
+miss the orientation in an earlier release or a supplementary table.
+
+I audited the Stjarna orbit search with this problem in mind. I separated
+three questions. Does a published orbital solution exist for this source?
+Does an earlier solution describe the periodic signal under discussion?
+Which measurement, if any, would the local analysis add? The first question
+admits a bounded database query. The second requires a judgment about the
+evidence for a particular signal. The third requires a comparison of
+observables, uncertainties and data dependencies.
+
+This distinction matters for unresolved binaries. Gaia measures the motion
+of the center of light in its observing band. Radial velocities trace the
+spectral features that dominate a velocity estimate. The two observables
+can respond to different components of a multiple system. A change in
+relative brightness can also change the measured displacement. The diversity
+of solutions in Gaia DR3 illustrates why an investigator needs to inspect
+both the type of fit and the published elements \citep{gaia3,halbwachs}.
+
+\section{Sample and search design}
+
+\subsection{A fixed cohort}
+
+I used the screening and review records frozen on 13 December 2026. The
+parent search tested 167 sources and retained 48 primary screening passes.
+The screen selects candidates for further checks. The parent list combines
+targeted searches, so the ratio of passes to screened sources cannot
+estimate binary incidence in the sky. Throughout this report the unit of
+analysis is a Gaia DR4 source, except where I explicitly count catalog rows
+or literature queries.
+
+A primary pass leaves open questions about orbital aliases, model stability,
+uncertainty estimates and predictive performance. Stjarna records those
+checks separately from the prior-work review. Its scientific decision
+requires current evidence for the input observations and the posterior
+analysis. It also requires improved predictions on chronologically held-out
+observations. A literature match cannot repair a failed numerical check.
+Likewise, a successful prediction cannot establish that a measurement is
+absent from the literature.
+
+\subsection{Matching across releases}
+
+I used the Gaia DR4 neighbourhood relation to identify DR3 counterparts.
+I required one probable match per DR4 source and checked that no other
+selected source claimed the same probable counterpart. The search returned
+49 neighbourhood rows for the 48 candidates. All 48 had a unique probable
+assignment under this rule. The additional row illustrates why counting
+neighbours without reading their match flags would give a different answer.
+I retained the release label with each identifier. Identical decimal strings
+alone do not establish continuity across releases \citep{neighbourhood}.
+
+I then examined the DR4 main and supplementary two-body orbit tables and
+the DR3 two-body orbit table \citep{gaia3,dr4main,dr4supp}. I used the DR4
+identifier for both DR4 queries and the matched identifier for the DR3
+query. An entry counted as a prior solution if the table reported orbital
+elements for the selected source. The search included single-lined
+spectroscopic solutions (SB1), astrometric solutions and combined solutions.
+I made no period cut at this step. A period cut could remove evidence of
+a different component before the comparison began.
+
+Let $A$, $B$ and $C$ denote the sets of sources with at least one reported
+solution in the DR4 main, DR4 supplementary and DR3 tables, respectively.
+The count of systems with catalog evidence is
+\begin{equation}
+  N_{\mathrm{prior}} = \sum_{s\in S}
+  \mathbf{1}\{s\in A\cup B\cup C\},
+\end{equation}
+where $S$ is the primary selection. Multiple rows in a single table
+contribute one membership. A source can have memberships in several tables.
+I kept every distinct solution for the subsequent comparison.
+
+\subsection{Literature retrieval}
+
+I adapted the search-reporting principles of PRISMA-S to a targeted
+astronomical audit \citep{prismas}. The archive gives the provider, query
+text, search scope and retrieval outcome for each entry. This design
+supports inspection of specific queries. It does not constitute a systematic
+review of the entire binary-star literature.
+
+For each candidate the search plan included a numerical identifier, available
+aliases and a broader topic. The topic supplied background papers that might
+omit a target name from the title. A number without a release designation
+can be ambiguous. An alias can refer to a system rather than to one
+component. I treated metadata hits as leads for reading. Agreement on a
+title alone was insufficient to merge records. The collector compared
+stable identifiers such as a DOI, an arXiv identifier or a bibliographic code.
+
+The required searches used Crossref and arXiv. The plan also included the
+Astrophysics Data System (ADS), for which credentials were unavailable.
+The collector requested one page of up to 20 records per query and could
+reuse a cached response for up to 30 days. It recorded a partial outcome
+if some records could not be normalized or the page contained fewer records
+than expected. When partial retrieval and truncation coincided, the partial
+status took precedence. A complete query accounts for the provider's
+reported result set within this protocol. It says nothing about references
+the provider did not index.
+
+\section{What the searches recovered}
+
+\subsection{The result depends on the table}
+
+The three orbit queries returned 21 rows from the DR4 main table, 8 from
+the supplement and 19 from DR3. The sum happens to equal the number of
+screening passes. It would be a substantial error to conclude that every
+candidate had a prior orbit. Counting distinct sources gives 19 in the
+main table, 7 in the supplement and 18 in DR3. Their union contains
+33 sources, or 68.75\% of the selected cohort.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/prior-overlap}
+\caption{Membership of the primary screening sample in three Gaia orbit
+tables. Each source contributes to one mutually exclusive combination.
+Multiple solutions for the same source within a table count once. A source
+without a matching row can still have a published orbit elsewhere.}
+\label{fig:overlap}
+\end{figure}
+
+Figure~\ref{fig:overlap} gives a practical test of the search design.
+Restricting the query to the main DR4 table would leave 29 candidates
+without a match. Adding the supplement brings in four more distinct sources.
+DR3 contributes ten further sources present in neither DR4 table.
+Thus 14 of the 29 apparent gaps in the main table have a published solution
+in one of the other two tables. This comparison measures the consequence
+of a specific choice of tables for a fixed list of targets. It cannot
+measure the completeness of a Gaia release.
+
+The remaining 15 sources have no matching orbital row in these tables.
+After the case review, the broader classification retained 14 without an
+identified record in scope and one with a prior observation. Both groups
+remain open to further investigation. The observing log discussed below
+shows why an orbit-table query and a literature search answer different
+questions.
+
+\subsection{How much of the search was read?}
+
+Table~\ref{tab:queries} counts entries in the per-source search plans. The
+678 entries contain 543 distinct query configuration hashes. Candidates
+can share a topic query, and an earlier response can serve several entries.
+Neither count measures network requests, unique papers or papers read
+in full.
+
+\begin{table}[htbp]
+\centering
+\caption{Recorded query outcomes by provider. Each entry has one status.
+The optional ADS entries lacked credentials.}
+\label{tab:queries}
+\begin{tabular}{lrrrr}
+\toprule
+Status & Crossref & arXiv & ADS & Total \\
+\midrule
+Complete    &  50 & 145 &   0 & 195 \\
+Truncated   & 129 &  48 &   0 & 177 \\
+Partial     &  47 &   0 &   0 &  47 \\
+Error       &   0 &  33 &   0 &  33 \\
+Unavailable &   0 &   0 & 226 & 226 \\
+\midrule
+Total       & 226 & 226 & 226 & 678 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Excluding the optional service leaves 452 required entries, of which
+195 were complete. All 47 partial entries also had a truncation flag.
+Counting that flag gives 224 entries, whereas counting the mutually
+exclusive status gives 177. These are two summaries of the same retrieval
+record. Adding them would count some entries twice.
+
+Every candidate had at least one incomplete required query. A precise
+identifier search might finish while a broad topic query exhausted its page
+limit. A failed request carries a different implication from a successful
+one with no results. I kept both distinctions because the remedies differ.
+A reviewer can retry the former, page through a truncated result set or
+look for additional names in an older catalog.
+
+\section{Five comparisons and their limits}
+
+I examined five purposively selected cases. Four belong to the current
+selection. The fifth records a historical lead whose current fit failed.
+The labels beginning with BH are local identifiers and imply no physical
+classification. Table~\ref{tab:cases} supplies the numerical identifiers
+needed to reproduce the joins. The selection favors informative contrasts,
+so the frequency of recoveries in these examples cannot be extrapolated
+to the other candidates.
+
+\begin{table}[htbp]
+\centering
+\caption{Case identifiers and local periods. Periods are rounded point
+estimates in days. The historical case has no current successful fit.}
+\label{tab:cases}
+\begin{tabular}{llrl}
+\toprule
+Label & Gaia DR4 source & Period & Interpretation \\
+\midrule
+BH-023 & 1864682733293254016 & 211.415 & Prior orbital signal \\
+BH-015 & 4478420918484111360 & 385.626 & Prior orbital signal \\
+BH-039 & 2019208922116329856 & 132.248 & Prior orbital signal \\
+BH-045 & 5383818303849948544 & ---     & Historical signal \\
+BH-048 & 2572477297664367360 & 110.030 & Prior observation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{BH-023: an earlier sky orbit}
+
+The local astrometric period is close to both the 210.963-day DR3 orbit
+and the 211.885-day DR4 SB1 solution. The DR3 Thiele--Innes coefficients
+also permit a geometric comparison using the conversion described by
+\citet{halbwachs}. The derived DR3 angular semimajor axis is 0.911
+milliarcseconds (mas), and its inclination is $106.44^\circ$. The local
+fit gives 0.897 mas and $104.52^\circ$.
+
+I classify the periodic signal as a recovery. An improved estimate of
+the sky motion would require a comparison in the same photocenter
+convention, with an account of the observations common to both solutions.
+One of six local search starts failed. A small formal error within the
+retained solution does not describe the possible alternatives lost at
+that stage.
+
+\subsection{BH-015: what the supplement changes}
+
+HR 6902 illustrates the cost of stopping at an SB1 entry. The main DR4
+solution gives a period of 385.070 days. The supplement reports a combined
+astrometric and spectroscopic solution with a 385.086-day period,
+an inclination of $92.24^\circ$ and an angular scale of 2.042 mas.
+The local fit yields $91.12^\circ$ and 1.990 mas. A claim to the first
+sky orientation would overlook the supplementary solution.
+
+The record also predates Gaia. The Ninth Catalogue of Spectroscopic Binary
+Orbits (SB9) lists the earlier double-lined solution under sequence 1050
+\citep{griffin,sb9}. A later study combined light and velocity curves
+\citep{maceroni}. The local eccentricity of 0.392 differs from the
+supplementary value of 0.310. A study of that difference should examine
+line blending, the definition of the luminous component and uncertainty
+in the orbital model. Two of six local starts failed. I would first test
+whether alternative solutions survive when those starts converge.
+The discrepancy alone gives no evidence for a further companion.
+
+\subsection{BH-039: a control for recovery}
+
+The DR3 combined orbit has a period of 132.327 days and eccentricity
+0.253. The corresponding local values are 132.248 days and 0.243.
+The DR3 angular semimajor axis derived from the archived coefficients is
+0.920 mas, compared with 0.888 mas locally. This system offers a useful
+test of whether a search can recover a reported signal from the selected
+observations. The posterior diagnostic did not meet the scientific
+criterion. A successful period recovery cannot validate the width of the
+reported parameter intervals.
+
+\subsection{BH-045: a published signal without a current fit}
+
+The earlier Stjarna analysis flagged a period near 39.8 days.
+\citet{desidera} reported photometric modulation of $39\pm7$ days
+for TYC 7743-1091-1 and noted a velocity difference of
+$4.3\,\mathrm{km\,s^{-1}}$ suggestive of binarity. Photometric modulation
+can reflect stellar rotation. A velocity difference alone cannot supply
+the phase dependence of an orbit. The failed fit remains in the 167 screened sources but excludes this
+source from the 48-pass prior-work sample.
+An informative follow-up would measure velocities at multiple phases and
+monitor activity indicators alongside them.
+
+\subsection{BH-048: an observation without an orbit}
+
+The search for GSC 00622-01301 located a lunar occultation observation on
+23 November 2004. The identifier appears in the observing log in Table~5
+of \citet{richichi}. I found no corresponding entry in their Table~4 of
+positive results. An observing log alone cannot set a limit on companion
+brightness or separation. Such a limit would require the original
+sensitivity, scan direction and expected projected separation at the epoch.
+
+The local period is near 110 days. The conditional odd/even verification
+check recorded an error. The separate three-block chronological prediction
+assessment passed. A companion-light check was unavailable. These conditions matter before
+a physical interpretation of the fit. I leave the priority of the orbital
+claim unresolved.
+
+\section{Interpretation and publication scope}
+
+The three identified recoveries address the claim that the periodic
+signal is new. They leave open whether a subsequent analysis can improve
+a particular element. I assigned no conclusion about priority to the
+other 45 primary passes. This group includes sources with a known catalog
+orbit for which correspondence with the local signal has yet to be shown.
+
+A useful next comparison would first specify the observable and the
+component, then report a change in that observable with its uncertainty.
+For two estimates $x_1$ and $x_2$ of a common quantity, the variance of
+their difference is
+\begin{equation}
+ \mathrm{Var}(x_1-x_2) = \mathrm{Var}(x_1)+\mathrm{Var}(x_2)
+                         -2\,\mathrm{Cov}(x_1,x_2).
+\end{equation}
+Overlapping Gaia observations make the covariance term relevant. I did
+not convert the differences above into significance levels. The archive
+does not establish the required cross-solution covariances. A comparison
+of intervals conditional on different orbital modes would also require
+a common treatment of aliases.
+
+I used the distinction between overlap and contribution to guide attribution.
+COPE advises examining the nature and extent of overlap when reviewing
+possible redundancy \citep{cope}. Recovery of a published orbit can serve
+a legitimate methodological purpose when the earlier work is credited
+and the validation question is explicit. This analysis makes no finding
+of publication misconduct. The source records and release identifiers
+support the data citation practice described by the American Astronomical
+Society \citep{aasrefs}.
+
+All 167 scientific decisions were blocked. No source dossier reached
+author review. The review records separate ratings for identity, search
+coverage, comparison with prior work, orbital novelty and reproducibility.
+A zero for orbital novelty marks an earlier signal. An unresolved rating
+leaves the question open. Combining these into a single score would
+obscure the difference.
+
+The automated venue check addresses format only. Research Notes of the
+AAS is a moderated, non-peer-reviewed venue with a limit of 1,500 words
+and one figure or one table \citep{rnaas,limits}. This longer audit lies
+outside that format. It is an unsubmitted methods report. No rating
+estimates acceptance or grants permission to submit a candidate paper.
+
+\section{Reproducibility and conclusion}
+
+At Stjarna revision \texttt{ed4219a} the archive is in
+\path{results/scholarly-2026-12-13/}. Within it,
+\path{catalog-priors.json} records the bounded queries,
+\path{evidence.json} records the case comparisons and
+\path{review.json} links retrieval outcomes to the decisions.
+\path{basis.json} holds candidate inputs and
+\path{software.json} identifies the implementation.
+The companion \path{claims.json} links numerical statements to those
+records by file digest and JSON Pointer.
+
+Running \texttt{python validate.py} in the archive checks file integrity
+and internal consistency. This check cannot authenticate a remote response
+or repeat a fit. The raw responses and working database are outside the
+public snapshot. Search indexes also change over time. An independent
+repeat should preserve the query strings and dates, record changes to
+the results and evaluate the affected claims again.
+
+The most consequential change in this audit came from widening the
+catalog comparison. Fourteen systems absent from the main DR4 table had
+solutions in the supplement or DR3. Even after that comparison, a source
+match left the relevant period and physical component to be checked.
+A defensible report should identify the earlier measurement, explain the
+observable that remains uncertain and show how new evidence could
+resolve it.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

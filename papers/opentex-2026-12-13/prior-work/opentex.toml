@@ -1,0 +1,21 @@
+[document]
+class = "article"
+
+[layout]
+paper = "letter"
+
+[typography]
+font = "computer-modern"
+font_size = 11
+
+[bibliography]
+style = "plain"
+engine = "natbib"
+natbib_options = ["authoryear", "round"]
+files = ["references.bib"]
+
+
+[metadata]
+title = "What did the orbit search recover? A prior-work audit of 48 Gaia DR4 candidates"
+author = "Oddur Sigurdsson"
+subject = "Unsubmitted technical report; Serre AI"

@@ -1,0 +1,28 @@
+[document]
+class = "article"
+
+[layout]
+paper = "a4"
+margin_top = "25mm"
+margin_right = "25mm"
+margin_bottom = "25mm"
+margin_left = "25mm"
+
+[typography]
+font = "computer-modern"
+font_size = 11
+microtype = true
+
+[bibliography]
+style = "plain"
+engine = "natbib"
+natbib_options = ["numbers", "sort&compress"]
+files = ["references.bib"]
+
+[floats]
+graphics_paths = ["figures/", "../figures/"]
+
+[metadata]
+title = "A failure-aware audit of 167 Gaia orbital screens"
+author = "Oddur Sigurdsson"
+subject = "Unsubmitted technical report; Serre AI"

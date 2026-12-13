@@ -1,0 +1,3 @@
+# Preserve exported SVG bytes and the context prefixes in review patches.
+figures/*.svg -whitespace
+dogfood/patches/*.patch -whitespace

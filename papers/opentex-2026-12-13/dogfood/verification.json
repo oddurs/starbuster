@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-13",
+  "client_version": "1.4.0",
+  "client_revision": "95ba416df45189651121c435cdbea7fc765afe40",
+  "projects": {
+    "catalog": {
+      "project_url": "https://opentex.org/app/doc/proj-831253b4-e",
+      "status": "in-review",
+      "review_scope": "author review",
+      "unsubmitted": true,
+      "source_text_matches_local": true
+    },
+    "validation": {
+      "project_url": "https://opentex.org/app/doc/proj-75baf994-e",
+      "status": "in-review",
+      "review_scope": "author review",
+      "unsubmitted": true,
+      "source_text_matches_local": true
+    },
+    "prior-work": {
+      "project_url": "https://opentex.org/app/doc/proj-80c85a5f-2",
+      "status": "in-review",
+      "review_scope": "author review",
+      "unsubmitted": true,
+      "source_text_matches_local": true
+    }
+  },
+  "mcp_binary_reads": {
+    "catalog/screening": {
+      "bytes": 76634,
+      "sha256": "a7a23cf9f77f4ff22ec9a39a60e1ccfcc06003eca110df5013120be3a828a8d7",
+      "matches_original": true
+    },
+    "catalog/checks": {
+      "bytes": 241922,
+      "sha256": "23e980af1caa1629006bd0f54c31e11111ae20392d6072e2b77fddba15750ef9",
+      "matches_original": true
+    },
+    "validation/calibration": {
+      "bytes": 145223,
+      "sha256": "299637518d80bf656a701b34116b6a158716de02f92fc892902548c8dc32859d",
+      "matches_original": true
+    },
+    "validation/rv-modes": {
+      "bytes": 130937,
+      "sha256": "428fc0a3ee8b105f474994b3514b205796977daad5e7b015f05d09d49e8c4ee5",
+      "matches_original": true
+    },
+    "validation/residuals": {
+      "bytes": 175288,
+      "sha256": "648579df28098c24d3c8f9ded4214fa221adbb9b910adb8cec426d85a605ae65",
+      "matches_original": true
+    },
+    "validation/eclipse": {
+      "bytes": 217654,
+      "sha256": "7e919f0a590f2bb036b45bba74601ac9d6e2f5c149a94cf4e1fe22dfd4982d94",
+      "matches_original": true
+    },
+    "prior-work/prior-overlap": {
+      "bytes": 77068,
+      "sha256": "303bcd0cc42da477ab8c3f06f7f6776bc5bfda4918cf83cdb4d12695c756b33b",
+      "matches_original": true
+    }
+  },
+  "download_with_mcp_assets": {
+    "catalog": {
+      "mcp_binary_retrieval": true,
+      "download_compiles_after_binary_retrieval": true,
+      "unresolved_references": 0
+    },
+    "validation": {
+      "mcp_binary_retrieval": true,
+      "download_compiles_after_binary_retrieval": true,
+      "unresolved_references": 0
+    },
+    "prior-work": {
+      "mcp_binary_retrieval": true,
+      "download_compiles_after_binary_retrieval": true,
+      "unresolved_references": 0
+    }
+  },
+  "original_cli_pull": {
+    "ok_reported": true,
+    "expected_binary_files": 7,
+    "empty_binary_files": 7,
+    "workaround": "MCP resources/read"
+  },
+  "pdfs": {
+    "catalog": {
+      "sha256": "71d88041caad64cee80728d4134575e276ad2702cd86f156c9f5578d2396b81a",
+      "pages": 6,
+      "unresolved_references": 0,
+      "overfull_boxes": 0
+    },
+    "validation": {
+      "sha256": "f0767473df039b099d6239296529597115fe2748c7dad91ab74983b0778827da",
+      "pages": 8,
+      "unresolved_references": 0,
+      "overfull_boxes": 0
+    },
+    "prior-work": {
+      "sha256": "79ea7d7b04a0a8c331c66ddb8ce5ee2cac61ffb7918f709309050c53b1d64dda",
+      "pages": 8,
+      "unresolved_references": 0,
+      "overfull_boxes": 0
+    }
+  },
+  "browser_scope": "Anonymous Guest Studio imports of the complete sources. No authenticated browser test.",
+  "patch_checks": {
+    "combined_tests_passed": 669,
+    "test_files": 60,
+    "full_check_passed": true,
+    "patches": [
+      "paper-build-readiness.patch",
+      "multiline-hypersetup.patch",
+      "binary-project-pull.patch"
+    ],
+    "hosted_deployment": false,
+    "patched_binary_pull_scope": "Offline mocked API responses; seven real PNG assets"
+  }
+}
