@@ -1,51 +1,91 @@
 @import "tailwindcss";
 
 :root {
+  /* Surfaces */
   --bg-canvas: #ffffff;
+  --bg-subtle: #fafafa;
+  --bg-muted: #f4f4f5;
+  --bg-inset: #f8fafc;
   --bg-sidebar: #fafafa;
-  --bg-subtle: #f4f4f5;
   --bg-hover: #f4f4f5;
 
+  /* Borders */
   --border-default: #e4e4e7;
   --border-strong: #d4d4d8;
+  --border-subtle: #f1f5f9;
 
+  /* Ink */
   --ink-primary: #18181b;
   --ink-secondary: #52525b;
   --ink-muted: #71717a;
 
+  /* Action (single cobalt accent) */
   --accent: #1d4ed8;
   --accent-hover: #1e40af;
   --accent-subtle: #eff6ff;
   --accent-border: #bfdbfe;
+
+  /* Semantic status tones */
+  --tone-pass-bg: #ecfdf5;
+  --tone-pass-border: #a7f3d0;
+  --tone-pass-ink: #065f46;
+  --tone-warn-bg: #fffbeb;
+  --tone-warn-border: #fde68a;
+  --tone-warn-ink: #92400e;
+  --tone-fail-bg: #fef2f2;
+  --tone-fail-border: #fecaca;
+  --tone-fail-ink: #991b1b;
+
+  /* Academic Data-Vis palette (Okabe-Ito colorblind-safe) */
+  --dv-blue: #0072b2;
+  --dv-vermilion: #d55e00;
+  --dv-teal: #009e73;
+  --dv-amber: #e69f00;
+  --dv-sky: #56b4e9;
+  --dv-purple: #cc79a7;
+  --dv-neutral: #64748b;
+  --dv-grid: #e4e4e7;
+  --dv-axis: #52525b;
+
+  /* Typography & layout geometry */
+  --font-sans-stack:
+    var(--font-inter),
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  --font-mono-stack:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    monospace;
+  --shell-sidebar-w: 240px;
+  --content-max-w: 72rem;
+  --prose-max-w: 45rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans-stack);
+  --font-mono: var(--font-mono-stack);
 }
 
 html {
   color-scheme: light;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family:
-    var(--font-inter),
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans-stack);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family:
-    var(--font-inter),
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans-stack);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -56,17 +96,33 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Machine-readable monospace voice ONLY for IDs, paths, commands, hashes, and code. */
+/* Machine-readable monospace voice strictly for IDs, paths, commands, hashes, and code. */
 .font-code {
-  font-family:
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    "Liberation Mono",
-    monospace;
+  font-family: var(--font-mono-stack);
   font-variant-numeric: tabular-nums;
+}
+
+/* Editorial inline links: visibly styled as links without adding clutter. */
+.editorial-link {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+.editorial-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* Crisp keyboard focus outline using the single action color. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .paper-avoid-break {
@@ -88,6 +144,16 @@ body {
 
   .no-print {
     display: none !important;
+  }
+
+  figure,
+  .paper-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
   }
 
   .paper-sheet {

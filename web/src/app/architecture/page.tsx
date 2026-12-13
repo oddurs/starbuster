@@ -1,49 +1,87 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { buildArchitectureSnapshot } from "@/lib/architecture";
+import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  ButtonLink,
+  EmptyState,
+  MetricStrip,
+  SectionHeader,
+  type MetricStripItem,
+} from "@/components/ui";
 import { ArchitectureObserver } from "@/components/ArchitectureObserver";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  title: WORKBENCH_COPY.architecture.title,
+  description: WORKBENCH_COPY.architecture.lead,
+};
+
 export default function ArchitecturePage() {
   const snapshot = buildArchitectureSnapshot();
 
+  const metrics: MetricStripItem[] = [
+    {
+      label: "Pipeline stages",
+      value: snapshot.stages.length,
+      detail: "Ingest through SHA-256 export",
+    },
+    {
+      label: "Python modules",
+      value: snapshot.totalModules,
+      detail: `${snapshot.totalLines.toLocaleString()} lines in starnoodle/`,
+    },
+    {
+      label: "Audited candidates",
+      value: snapshot.nVettedWithVerification,
+      detail: "Checked across ten verification pillars",
+    },
+    {
+      label: "Verification checks",
+      value: snapshot.pillars.length,
+      detail: "UNAVAILABLE tracked separately from FAIL",
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-3 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-            Architecture and engines
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-zinc-600">
-            Live inspection of Stjarna&apos;s discovery pipeline, solver models,
-            ten-pillar verification distributions, qualification gate, and
-            Python module inventory.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 tnum">
-          <span>
-            <strong className="font-semibold text-zinc-900">
-              {snapshot.totalModules}
-            </strong>{" "}
-            modules
-          </span>
-          <span>
-            <strong className="font-semibold text-zinc-900">
-              {snapshot.totalLines.toLocaleString()}
-            </strong>{" "}
-            lines
-          </span>
-          <Link
-            href="/methods"
-            className="font-medium text-blue-700 hover:underline"
-          >
+      <SectionHeader
+        as="h1"
+        title={WORKBENCH_COPY.architecture.title}
+        description={WORKBENCH_COPY.architecture.lead}
+        meta={
+          <>
+            <Link href="/catalog" className="editorial-link">
+              Candidate catalog
+            </Link>
+            <Link href="/research" className="editorial-link">
+              Research releases
+            </Link>
+            <Link href="/publications" className="editorial-link">
+              Publications
+            </Link>
+          </>
+        }
+        actions={
+          <ButtonLink href="/methods" size="sm" variant="secondary">
             Calibration benchmarks
-          </Link>
-        </div>
-      </header>
+          </ButtonLink>
+        }
+      />
 
-      <ArchitectureObserver snapshot={snapshot} />
+      {snapshot.totalModules === 0 && snapshot.stages.length === 0 ? (
+        <EmptyState
+          tone="unavailable"
+          title="Architecture telemetry unavailable"
+          description={WORKBENCH_COPY.architecture.emptyState}
+        />
+      ) : (
+        <>
+          <MetricStrip items={metrics} bordered="bottom" columns={4} />
+          <ArchitectureObserver snapshot={snapshot} />
+        </>
+      )}
     </div>
   );
 }

@@ -1,10 +1,18 @@
 import type { VerificationReport } from "@/lib/types";
 import { fmtNum } from "@/lib/format";
 import {
-  StatusPill,
+  Badge,
+  Callout,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableRow,
+  SectionHeader,
   formatStatusLabel,
   verificationTone,
-} from "./StatusPill";
+} from "@/components/ui";
 
 interface VerificationScorecardProps {
   verification: VerificationReport;
@@ -52,72 +60,78 @@ export function VerificationScorecard({
     <section
       id="evidence-checks"
       aria-label="Evidence checks"
-      className="space-y-6 border-t border-zinc-200 pt-6"
+      className="space-y-5 border-t border-zinc-200 pt-6"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-            Ten-pillar evidence checks
-          </h2>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-zinc-600">
-            Independent tests for scan-law aliasing, scan-angle PSF harmonics,
-            odd/even cross-validation, residuals, luminosity dilution, Gaia
-            neighbors, LOTO/ESS convergence, multi-wavelength SEDs, RV
-            consistency, and CMD parallax degeneracy.
-          </p>
-        </div>
+      <SectionHeader
+        as="h2"
+        title="Ten-pillar evidence checks"
+        description="Independent tests for scan-law aliasing, scan-angle PSF harmonics, odd/even cross-validation, residual structure, luminosity dilution, Gaia neighbors, LOTO/ESS convergence, multi-wavelength SEDs, RV consistency, and CMD parallax degeneracy."
+        actions={
+          <div className="flex flex-wrap items-center gap-2 text-xs tnum">
+            <Badge tone={verificationTone(v.overall_status)} size="md">
+              {formatStatusLabel(v.overall_status)}
+            </Badge>
+            <span className="text-zinc-600">
+              {v.n_pass}/{total} passed
+              {v.n_warn > 0 ? ` · ${v.n_warn} warn` : ""}
+              {v.n_fail > 0 ? ` · ${v.n_fail} fail` : ""}
+              {unavailable > 0 ? ` · ${unavailable} unavailable` : ""}
+              {errors > 0 ? ` · ${errors} error` : ""}
+            </span>
+          </div>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2 text-xs tnum">
-          <StatusPill tone={verificationTone(v.overall_status)}>
-            {formatStatusLabel(v.overall_status)}
-          </StatusPill>
-          <span className="text-zinc-600">
-            {v.n_pass}/{total} passed
-            {v.n_warn > 0 ? ` · ${v.n_warn} warn` : ""}
-            {v.n_fail > 0 ? ` · ${v.n_fail} fail` : ""}
-            {unavailable > 0 ? ` · ${unavailable} unavailable` : ""}
-            {errors > 0 ? ` · ${errors} error` : ""}
-          </span>
-        </div>
-      </div>
+      {unavailable > 0 ? (
+        <Callout tone="neutral">
+          {unavailable === 1
+            ? "1 check is marked Unavailable"
+            : `${unavailable} checks are marked Unavailable`}{" "}
+          because required archival data (such as a Gaia DR4 SB1 solution or
+          external multi-wavelength match) is absent. Unavailable checks are
+          tracked separately from Fail and never count as Pass.
+        </Callout>
+      ) : null}
 
       {/* Main Checks Table */}
-      <div className="overflow-x-auto rounded-md border border-zinc-200">
-        <table className="w-full min-w-[700px] border-collapse text-left text-xs tnum">
-          <thead>
-            <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-              <th className="px-3.5 py-2.5 font-medium">Check</th>
-              <th className="px-3.5 py-2.5 font-medium">Status</th>
-              <th className="px-3.5 py-2.5 font-medium">Measured</th>
-              <th className="px-3.5 py-2.5 font-medium">Threshold</th>
-              <th className="px-3.5 py-2.5 font-medium">Detail</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 bg-white">
-            {v.checks.map((c) => (
-              <tr key={c.name} className="hover:bg-zinc-50/70">
-                <td className="px-3.5 py-2.5 font-medium whitespace-nowrap text-zinc-900">
-                  {c.label}
-                </td>
-                <td className="px-3.5 py-2.5 whitespace-nowrap">
-                  <StatusPill tone={verificationTone(c.status)}>
-                    {formatStatusLabel(c.status)}
-                  </StatusPill>
-                </td>
-                <td className="px-3.5 py-2.5 whitespace-nowrap text-zinc-900">
-                  {c.value}
-                </td>
-                <td className="px-3.5 py-2.5 whitespace-nowrap text-zinc-500">
-                  {c.threshold}
-                </td>
-                <td className="px-3.5 py-2.5 text-zinc-600">{c.detail}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        caption="Ten-pillar verification checks, measured diagnostics, and pass thresholds"
+        minWidthClassName="min-w-[700px]"
+        className="text-xs tnum"
+      >
+        <DataTableHead>
+          <tr>
+            <DataTableHeaderCell>Check</DataTableHeaderCell>
+            <DataTableHeaderCell>Status</DataTableHeaderCell>
+            <DataTableHeaderCell>Measured</DataTableHeaderCell>
+            <DataTableHeaderCell>Threshold</DataTableHeaderCell>
+            <DataTableHeaderCell>Detail</DataTableHeaderCell>
+          </tr>
+        </DataTableHead>
+        <DataTableBody>
+          {v.checks.map((c) => (
+            <DataTableRow key={c.name} interactive>
+              <DataTableCell nowrap className="font-medium text-zinc-900">
+                {c.label}
+              </DataTableCell>
+              <DataTableCell nowrap>
+                <Badge tone={verificationTone(c.status)}>
+                  {formatStatusLabel(c.status)}
+                </Badge>
+              </DataTableCell>
+              <DataTableCell nowrap className="text-zinc-900">
+                {c.value}
+              </DataTableCell>
+              <DataTableCell nowrap>
+                <span className="text-zinc-500">{c.threshold}</span>
+              </DataTableCell>
+              <DataTableCell muted>{c.detail}</DataTableCell>
+            </DataTableRow>
+          ))}
+        </DataTableBody>
+      </DataTable>
 
-      {/* Supporting Diagnostics (clean grid, no nested card boxes) */}
+      {/* Supporting Diagnostics */}
       <div className="grid grid-cols-1 gap-8 pt-2 md:grid-cols-3">
         {/* Dark-companion exclusion */}
         <div>
@@ -139,7 +153,7 @@ export function VerificationScorecard({
                 </dd>
               </div>
               <div className="flex justify-between gap-2 py-1.5">
-                <dt className="text-zinc-500">Dilution ratio</dt>
+                <dt className="text-zinc-500">Dilution ratio (a₀/a₁)</dt>
                 <dd className="text-zinc-900">
                   {fmtNum(dark.dilution_ratio, 3)} ±{" "}
                   {fmtNum(dark.sigma_dilution, 3)}
@@ -171,7 +185,9 @@ export function VerificationScorecard({
             <div className="flex justify-between gap-2 py-1.5">
               <dt className="text-zinc-500">Blend risk</dt>
               <dd className="font-medium text-zinc-900">
-                {nb ? `${nb.blend_risk} (${nb.n_neighbors} sources)` : "Unavailable"}
+                {nb
+                  ? `${nb.blend_risk} (${nb.n_neighbors} sources)`
+                  : "Unavailable"}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
@@ -179,7 +195,7 @@ export function VerificationScorecard({
               <dd className="text-zinc-900">
                 {nb && nb.nearest_sep_arcsec !== null
                   ? `${fmtNum(nb.nearest_sep_arcsec, 2)}" / ${signedFmt(nb.nearest_delta_g, 2)} mag`
-                  : "None within 10\""}
+                  : 'None within 10"'}
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
@@ -212,7 +228,7 @@ export function VerificationScorecard({
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">RV dBIC / RMS over K1</dt>
+              <dt className="text-zinc-500">RV ΔBIC / RMS over K₁</dt>
               <dd className="text-zinc-900">
                 {numOrNull(p9m.rv_dbic_vs_const) !== null
                   ? `${fmtNum(numOrNull(p9m.rv_dbic_vs_const), 1)} / ${fmtNum(numOrNull(p9m.rv_rms_over_k1), 2)}`
@@ -220,7 +236,7 @@ export function VerificationScorecard({
               </dd>
             </div>
             <div className="flex justify-between gap-2 py-1.5">
-              <dt className="text-zinc-500">CMD ΔM_G / |corr(ϖ, a0)|</dt>
+              <dt className="text-zinc-500">CMD ΔM_G / |corr(ϖ, a₀)|</dt>
               <dd className="text-zinc-900">
                 {numOrNull(p10m.cmd_delta_mg) !== null
                   ? `${signedFmt(numOrNull(p10m.cmd_delta_mg), 2)} mag`

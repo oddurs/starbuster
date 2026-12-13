@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import {
@@ -5,15 +6,54 @@ import {
   loadMethodsSummaryMd,
   loadProvenanceJson,
 } from "@/lib/paper";
-import { MarkdownArticle } from "@/components/MarkdownArticle";
+import { WORKBENCH_COPY } from "@/lib/copy";
 import { benchmarkStatus, stressOutcome } from "@/lib/format";
-import { StatusPill, verificationTone, formatStatusLabel } from "@/components/StatusPill";
+import { MarkdownArticle } from "@/components/MarkdownArticle";
+import {
+  Badge,
+  ButtonLink,
+  Callout,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableCodeCell,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableNumericCell,
+  DataTableRow,
+  EmptyState,
+  MetricStrip,
+  SectionHeader,
+  formatStatusLabel,
+  verificationTone,
+  type MetricStripItem,
+} from "@/components/ui";
+import {
+  BenchmarkPullChart,
+  CompletenessMatrixPlot,
+  type BenchmarkPullEntry,
+  type CompletenessCell,
+  type CompletenessData,
+} from "@/components/charts";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: WORKBENCH_COPY.methods.title,
+  description: WORKBENCH_COPY.methods.lead,
+};
 
 function num(v: unknown, digits = 2): string {
   if (typeof v === "number" && Number.isFinite(v)) return v.toFixed(digits);
   return "—";
+}
+
+function asOptionalNum(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+}
+
+function asNullableNum(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
 function signedNum(v: unknown, digits = 2): string {
@@ -31,10 +71,75 @@ function pct(v: unknown): string {
 }
 
 function completenessTone(rate: number): string {
-  if (rate >= 0.85) return "bg-blue-700 text-white";
-  if (rate >= 0.6) return "bg-blue-200 text-blue-950";
-  if (rate >= 0.3) return "bg-blue-50 text-blue-900";
-  return "bg-zinc-100 text-zinc-600";
+  if (rate >= 0.85) return "bg-blue-700 text-white border-blue-700";
+  if (rate >= 0.6) return "bg-blue-100 text-blue-950 border-blue-200";
+  if (rate >= 0.3) return "bg-blue-50 text-blue-900 border-blue-200";
+  return "bg-zinc-100 text-zinc-700 border-zinc-200";
+}
+
+function mapBenchmarkPullEntries(
+  rawBenchmarks: Record<string, unknown>[]
+): BenchmarkPullEntry[] {
+  return rawBenchmarks.map((b, idx) => {
+    const rawPulls =
+      b.pulls && typeof b.pulls === "object"
+        ? (b.pulls as Record<string, unknown>)
+        : {};
+    return {
+      key: typeof b.key === "string" ? b.key : undefined,
+      name: String(b.name ?? b.key ?? `Benchmark ${idx + 1}`),
+      source_id: String(b.source_id ?? ""),
+      period: asOptionalNum(b.period),
+      max_pull_sigma: asNullableNum(b.max_pull_sigma),
+      rms_mas: asNullableNum(b.rms_mas),
+      verification_status: benchmarkStatus(b),
+      pulls: {
+        period: asNullableNum(rawPulls.period),
+        eccentricity: asNullableNum(rawPulls.eccentricity),
+        semi_major_axis: asNullableNum(rawPulls.semi_major_axis),
+        inclination: asNullableNum(rawPulls.inclination),
+      },
+    };
+  });
+}
+
+function mapCompletenessData(
+  raw: Record<string, unknown> | null
+): CompletenessData | null {
+  if (!raw) return null;
+  const rawCells = Array.isArray(raw.cells)
+    ? (raw.cells as Record<string, unknown>[])
+    : [];
+  const cells: CompletenessCell[] = rawCells
+    .filter(
+      (c) => typeof c.period_d === "number" && typeof c.snr === "number"
+    )
+    .map((c) => ({
+      period_d: c.period_d as number,
+      snr: c.snr as number,
+      eccentricity: asOptionalNum(c.eccentricity),
+      n_trials: typeof c.n_trials === "number" ? c.n_trials : 0,
+      n_recovered: typeof c.n_recovered === "number" ? c.n_recovered : 0,
+      completeness: asOptionalNum(c.completeness),
+      rate: asOptionalNum(c.rate),
+    }));
+
+  return {
+    n_injections: asOptionalNum(raw.n_injections),
+    n_injected: asOptionalNum(raw.n_injected),
+    n_recovered: typeof raw.n_recovered === "number" ? raw.n_recovered : 0,
+    overall: asOptionalNum(raw.overall),
+    overall_rate: asOptionalNum(raw.overall_rate ?? raw.recovery_rate),
+    by_snr:
+      raw.by_snr && typeof raw.by_snr === "object"
+        ? (raw.by_snr as Record<string, number>)
+        : undefined,
+    by_period_d:
+      raw.by_period_d && typeof raw.by_period_d === "object"
+        ? (raw.by_period_d as Record<string, number>)
+        : undefined,
+    cells,
+  };
 }
 
 export default function MethodsPage() {
@@ -45,8 +150,11 @@ export default function MethodsPage() {
   const benchmarks = Array.isArray(calibration?.benchmarks)
     ? (calibration.benchmarks as Record<string, unknown>[])
     : [];
+  const benchmarkPullEntries = mapBenchmarkPullEntries(benchmarks);
 
   const far = (calibration?.far ?? null) as Record<string, unknown> | null;
+  const farUpper95 =
+    far?.far_upper_95cl ?? far?.far_upper_95 ?? far?.upper_bound_95;
   const farByClass =
     far && typeof far.by_class === "object" && far.by_class !== null
       ? Object.entries(far.by_class as Record<string, Record<string, unknown>>)
@@ -64,9 +172,17 @@ export default function MethodsPage() {
     string,
     unknown
   > | null;
+  const completenessData = mapCompletenessData(completeness);
   const completenessCells = Array.isArray(completeness?.cells)
     ? (completeness.cells as Record<string, unknown>[])
     : [];
+  const completenessInjected =
+    completeness?.n_injections ?? completeness?.n_injected ?? "—";
+  const completenessRate =
+    completeness?.overall ??
+    completeness?.overall_rate ??
+    completeness?.recovery_rate;
+
   const bySnr =
     completeness &&
     typeof completeness.by_snr === "object" &&
@@ -90,375 +206,494 @@ export default function MethodsPage() {
       ?.systematics ??
     null) as Record<string, unknown> | null;
 
+  let maxBenchmarkZ: number | null = null;
+  for (const b of benchmarkPullEntries) {
+    if (typeof b.max_pull_sigma === "number") {
+      maxBenchmarkZ =
+        maxBenchmarkZ === null
+          ? Math.abs(b.max_pull_sigma)
+          : Math.max(maxBenchmarkZ, Math.abs(b.max_pull_sigma));
+    }
+  }
+  const nBenchmarksVerifiedPass = benchmarks.filter(
+    (b) => benchmarkStatus(b) === "PASS"
+  ).length;
+  const nAdversarialFailed =
+    typeof adversarial?.n_failed === "number" ? adversarial.n_failed : null;
+
+  const metrics: MetricStripItem[] = calibration
+    ? [
+        {
+          label: "DR4 NSS benchmarks",
+          value: `${benchmarks.length} orbits`,
+          tone:
+            nBenchmarksVerifiedPass === benchmarks.length &&
+            benchmarks.length > 0
+              ? "pass"
+              : maxBenchmarkZ !== null && maxBenchmarkZ >= 3
+                ? "warn"
+                : "default",
+          detail:
+            benchmarks.length === 0
+              ? "No benchmark rows"
+              : maxBenchmarkZ !== null
+                ? `Max pull ${maxBenchmarkZ.toFixed(2)}σ · ${nBenchmarksVerifiedPass}/${benchmarks.length} verified`
+                : `Pull comparison unavailable · ${nBenchmarksVerifiedPass}/${benchmarks.length} verified`,
+        },
+        {
+          label: "Synthetic null trials",
+          value: `${String(far?.n_false_positives ?? "—")} / ${String(far?.n_null ?? "—")}`,
+          detail:
+            typeof far?.n_failed === "number" && far.n_failed > 0
+              ? `95% upper bound ${pct(farUpper95)} (${far.n_failed} fit errors)`
+              : `95% upper bound ${pct(farUpper95)}`,
+        },
+        {
+          label: "Adversarial checks",
+          value: `${String(adversarial?.n_rejected ?? "—")} / ${String(adversarial?.n_adversarial ?? adversarialCases.length)}`,
+          tone:
+            nAdversarialFailed !== null && nAdversarialFailed > 0
+              ? "warn"
+              : "pass",
+          detail:
+            nAdversarialFailed !== null
+              ? `${nAdversarialFailed} fit ${nAdversarialFailed === 1 ? "error" : "errors"}`
+              : "Synthetic failure modes rejected",
+        },
+        {
+          label: "Injection recovery",
+          value: pct(completenessRate),
+          detail: `${String(completeness?.n_recovered ?? "—")} of ${String(completenessInjected)} synthetic orbits`,
+        },
+      ]
+    : [];
+
   return (
     <div className="space-y-10">
       {/* Header */}
-      <header className="flex flex-col gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-            Calibration and methods
-          </h1>
-          <p className="mt-1.5 max-w-3xl text-sm leading-6 text-zinc-600">
-            Benchmark z-score recovery against published Gaia DR4 NSS orbits,
-            empirical null false-alarm bounds, adversarial failure checks,
-            injection-recovery completeness, and systematics provenance.
-          </p>
-        </div>
+      <SectionHeader
+        as="h1"
+        title={WORKBENCH_COPY.methods.title}
+        description={WORKBENCH_COPY.methods.lead}
+        meta={
+          <>
+            {calibration?.generated_at_utc ? (
+              <span>
+                Calibrated {String(calibration.generated_at_utc).slice(0, 10)}
+              </span>
+            ) : null}
+            <Link href="/architecture" className="editorial-link">
+              Engine architecture
+            </Link>
+            <Link href="/research" className="editorial-link">
+              Research releases
+            </Link>
+            <Link href="/publications" className="editorial-link">
+              Publications
+            </Link>
+          </>
+        }
+        actions={
+          <>
+            <ButtonLink
+              href="/api/export/calibration"
+              download="starnoodle_calibration.json"
+              size="sm"
+              variant="secondary"
+            >
+              <Download
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-zinc-500"
+              />
+              <span className="font-code text-[11px]">calibration.json</span>
+            </ButtonLink>
+            <ButtonLink
+              href="/api/export/provenance"
+              download="starnoodle_provenance.json"
+              size="sm"
+              variant="secondary"
+            >
+              <Download
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-zinc-500"
+              />
+              <span className="font-code text-[11px]">provenance.json</span>
+            </ButtonLink>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="/api/export/calibration"
-            download="starnoodle_calibration.json"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
-          >
-            <Download className="h-3.5 w-3.5 text-zinc-400" />
-            <span className="font-code text-[11px]">calibration.json</span>
-          </a>
-          <a
-            href="/api/export/provenance"
-            download="starnoodle_provenance.json"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
-          >
-            <Download className="h-3.5 w-3.5 text-zinc-400" />
-            <span className="font-code text-[11px]">provenance.json</span>
-          </a>
-        </div>
-      </header>
+      {!calibration ? (
+        <EmptyState
+          tone="unavailable"
+          title="Calibration outputs unavailable"
+          description={WORKBENCH_COPY.methods.emptyState}
+          codeDetail="results/paper/calibration.json"
+        />
+      ) : (
+        <>
+          <MetricStrip items={metrics} bordered="bottom" columns={4} />
 
-      {/* 1. Benchmarks */}
-      <section className="space-y-3">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-              Gaia DR4 NSS benchmarks ({benchmarks.length} orbits)
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Pull z-scores between local fits and published Gaia
-              DR4 non-single-star orbital parameters. A verification pass requires
-              complete check coverage. Older reports may omit coverage.
-            </p>
-          </div>
-          {calibration?.generated_at_utc ? (
-            <span className="text-xs text-zinc-500 tnum">
-              Calibrated {String(calibration.generated_at_utc).slice(0, 10)}
-            </span>
+          {WORKBENCH_COPY.methods.caveat ? (
+            <Callout tone="neutral" title="Calibration scope">
+              {WORKBENCH_COPY.methods.caveat}
+            </Callout>
           ) : null}
-        </div>
 
-        {benchmarks.length === 0 ? (
-          <p className="rounded-md border border-zinc-200 bg-zinc-50 p-5 text-xs text-zinc-600">
-            Calibration benchmark data is not yet available.
-          </p>
-        ) : (
-          <div className="overflow-x-auto rounded-md border border-zinc-200">
-            <table className="w-full min-w-[760px] border-collapse text-left text-xs tnum">
-              <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                  <th className="px-3.5 py-2.5 font-medium">Benchmark</th>
-                  <th className="px-3.5 py-2.5 font-medium">Source ID</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">P (d)</th>
-                  <th className="px-3 py-2.5 text-right font-medium">z(P)</th>
-                  <th className="px-3 py-2.5 text-right font-medium">z(e)</th>
-                  <th className="px-3 py-2.5 text-right font-medium">z(a0)</th>
-                  <th className="px-3 py-2.5 text-right font-medium">z(i)</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">
-                    Max |z|
-                  </th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">
-                    RMS (mas)
-                  </th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">
-                    Verification
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-200 bg-white">
-                {benchmarks.map((b, idx) => {
-                  const pulls = (b.pulls ?? {}) as Record<string, unknown>;
-                  const maxZ = b.max_pull_sigma;
-                  const status = benchmarkStatus(b);
-                  return (
-                    <tr
-                      key={String(b.source_id ?? b.key ?? idx)}
-                      className="hover:bg-zinc-50/70"
-                    >
-                      <td className="px-3.5 py-2.5 font-medium text-zinc-900">
-                        {String(b.name ?? b.key ?? `benchmark-${idx + 1}`)}
-                      </td>
-                      <td className="font-code px-3.5 py-2.5 text-[11px] text-zinc-600">
-                        {String(b.source_id ?? "—")}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right text-zinc-800">
-                        {num(b.period, 2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-zinc-600">
-                        {signedNum(pulls.period, 2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-zinc-600">
-                        {signedNum(pulls.eccentricity, 2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-zinc-600">
-                        {signedNum(pulls.semi_major_axis, 2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-zinc-600">
-                        {signedNum(pulls.inclination, 2)}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right font-semibold text-zinc-950">
-                        {num(maxZ, 2)}σ
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right text-zinc-600">
-                        {num(b.rms_mas, 3)}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right">
-                        <StatusPill tone={verificationTone(status)}>
-                          {formatStatusLabel(status)}
-                        </StatusPill>
-                      </td>
+          {/* 1. Benchmarks */}
+          <section className="space-y-4">
+            <SectionHeader
+              as="h2"
+              title={`Gaia DR4 NSS benchmarks (${benchmarks.length} orbits)`}
+              description="Pull z-scores between local fits and published Gaia DR4 non-single-star orbital parameters. A verification pass requires complete check coverage. Older reports may omit coverage."
+            />
+
+            {benchmarks.length === 0 ? (
+              <EmptyState
+                compact
+                tone="unavailable"
+                title="No benchmark orbits recorded"
+                description="Export calibration benchmarks to populate pull comparisons."
+              />
+            ) : (
+              <>
+                <BenchmarkPullChart
+                  benchmarks={benchmarkPullEntries}
+                  figureNumber={1}
+                />
+
+                <DataTable
+                  caption="Gaia DR4 NSS benchmark orbital parameter pull residuals and verification coverage"
+                  minWidthClassName="min-w-[760px]"
+                  className="text-xs tnum"
+                >
+                  <DataTableHead>
+                    <tr>
+                      <DataTableHeaderCell>Benchmark</DataTableHeaderCell>
+                      <DataTableHeaderCell>Source ID</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>P (d)</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>z(P)</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>z(e)</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>z(a₀)</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>z(i)</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>Max |z|</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        RMS (mas)
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell align="right">
+                        Verification
+                      </DataTableHeaderCell>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* 2. Adversarial & FAR Stress Tests */}
-      <div className="grid grid-cols-1 gap-8 border-t border-zinc-200 pt-8 lg:grid-cols-2">
-        {adversarial ? (
-          <section className="space-y-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-                Adversarial artifact checks
-              </h2>
-              <p className="mt-0.5 text-xs text-zinc-500 tnum">
-                Rejected {String(adversarial.n_rejected ?? 0)} of{" "}
-                {String(adversarial.n_adversarial ?? adversarialCases.length)}{" "}
-                synthetic Gaia DR4 failure modes. {String(adversarial.n_failed ?? "Unknown")} fit errors.
-              </p>
-            </div>
-            <div className="overflow-x-auto rounded-md border border-zinc-200">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                    <th className="px-3 py-2 font-medium">Case</th>
-                    <th className="px-3 py-2 font-medium">Verdict</th>
-                    <th className="px-3 py-2 font-medium">Trigger</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white">
-                  {adversarialCases.map((c, idx) => {
-                    const verdict = stressOutcome(c);
-                    const failedChecks = Array.isArray(c.failed_pillars)
-                      ? (c.failed_pillars as string[]).join(", ") || String(c.error_type ?? "—")
-                      : String(c.trigger ?? c.detail ?? "—");
-                    return (
-                      <tr key={idx}>
-                        <td className="px-3 py-2 font-medium text-zinc-900">
-                          {String(c.name ?? c.case ?? `Case ${idx + 1}`)}
-                        </td>
-                        <td className="px-3 py-2">
-                          <StatusPill tone={verdict.tone}>
-                            {verdict.label}
-                          </StatusPill>
-                        </td>
-                        <td className="font-code px-3 py-2 text-[11px] text-zinc-600">
-                          {failedChecks}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {benchmarks.map((b, idx) => {
+                      const pulls = (b.pulls ?? {}) as Record<string, unknown>;
+                      const maxZ = b.max_pull_sigma;
+                      const status = benchmarkStatus(b);
+                      return (
+                        <DataTableRow
+                          key={String(b.source_id ?? b.key ?? idx)}
+                          interactive
+                        >
+                          <DataTableCell className="font-medium text-zinc-900">
+                            {String(b.name ?? b.key ?? `Benchmark ${idx + 1}`)}
+                          </DataTableCell>
+                          <DataTableCodeCell muted>
+                            {String(b.source_id ?? "—")}
+                          </DataTableCodeCell>
+                          <DataTableNumericCell>
+                            {num(b.period, 2)}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell muted>
+                            {signedNum(pulls.period, 2)}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell muted>
+                            {signedNum(pulls.eccentricity, 2)}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell muted>
+                            {signedNum(pulls.semi_major_axis, 2)}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell muted>
+                            {signedNum(pulls.inclination, 2)}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell className="font-semibold text-zinc-950">
+                            {typeof maxZ === "number" && Number.isFinite(maxZ)
+                              ? `${maxZ.toFixed(2)}σ`
+                              : "—"}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell muted>
+                            {num(b.rms_mas, 3)}
+                          </DataTableNumericCell>
+                          <DataTableCell align="right" nowrap>
+                            <Badge tone={verificationTone(status)}>
+                              {formatStatusLabel(status)}
+                            </Badge>
+                          </DataTableCell>
+                        </DataTableRow>
+                      );
+                    })}
+                  </DataTableBody>
+                </DataTable>
+              </>
+            )}
           </section>
-        ) : null}
 
-        {far ? (
-          <section className="space-y-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-                Null false-alarm rate
-              </h2>
-              <p className="mt-0.5 text-xs text-zinc-500 tnum">
-                {String(far.n_false_positives ?? "—")} false positives across{" "}
-                {String(far.n_null ?? "—")} null trials (95% upper bound{" "}
-                {pct(far.far_upper_95cl ?? far.far_upper_95 ?? far.upper_bound_95)}).{" "}
-                {typeof far.n_failed === "number"
-                  ? `${far.n_failed} failed trials count as alerts in the bound.`
-                  : "Failure counts were not recorded in this archive."}{" "}
-                Repeated scan cadences limit the result to this simulation.
-              </p>
-            </div>
-            {farByClass.length > 0 ? (
-              <div className="overflow-x-auto rounded-md border border-zinc-200">
-                <table className="w-full border-collapse text-left text-xs tnum">
-                  <thead>
-                    <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                      <th className="px-3 py-2 font-medium">Null class</th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        Trials
-                      </th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        False alarms
-                      </th>
+          {/* 2. Adversarial & FAR Stress Tests */}
+          <div className="grid grid-cols-1 gap-8 border-t border-zinc-200 pt-8 lg:grid-cols-2">
+            {adversarial ? (
+              <section className="space-y-3">
+                <SectionHeader
+                  as="h2"
+                  title="Adversarial artifact checks"
+                  description={`Rejected ${String(adversarial.n_rejected ?? 0)} of ${String(adversarial.n_adversarial ?? adversarialCases.length)} synthetic Gaia DR4 failure modes. ${String(adversarial.n_failed ?? "Unknown")} fit errors.`}
+                />
+                <DataTable
+                  caption="Adversarial synthetic failure modes tested against ten-pillar verification"
+                  className="text-xs"
+                >
+                  <DataTableHead>
+                    <tr>
+                      <DataTableHeaderCell>Case</DataTableHeaderCell>
+                      <DataTableHeaderCell>Verdict</DataTableHeaderCell>
+                      <DataTableHeaderCell>Trigger</DataTableHeaderCell>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 bg-white">
-                    {farByClass.map(([cls, info]) => (
-                      <tr key={cls}>
-                        <td className="font-code px-3 py-2 text-zinc-900">
-                          {cls}
-                        </td>
-                        <td className="px-3 py-2 text-right text-zinc-700">
-                          {String(info.n_trials ?? info.n ?? "—")}
-                        </td>
-                        <td className="px-3 py-2 text-right text-zinc-700">
-                          {String(info.n_false_positives ?? info.fp ?? "—")}
-                        </td>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {adversarialCases.map((c, idx) => {
+                      const verdict = stressOutcome(c);
+                      const triggers = Array.isArray(c.failed_pillars)
+                        ? (c.failed_pillars as string[]).join(", ") ||
+                          String(c.error_type ?? "—")
+                        : String(c.trigger ?? c.detail ?? "—");
+                      return (
+                        <DataTableRow key={String(c.name ?? idx)} interactive>
+                          <DataTableCell>
+                            <div className="font-code text-[11px] font-medium text-zinc-900">
+                              {String(c.name ?? c.case ?? `case_${idx + 1}`)}
+                            </div>
+                            {c.description ? (
+                              <div className="mt-0.5 text-[11px] text-zinc-500">
+                                {String(c.description)}
+                              </div>
+                            ) : null}
+                          </DataTableCell>
+                          <DataTableCell nowrap>
+                            <Badge tone={verdict.tone}>{verdict.label}</Badge>
+                          </DataTableCell>
+                          <DataTableCodeCell muted nowrap={false}>
+                            {triggers}
+                          </DataTableCodeCell>
+                        </DataTableRow>
+                      );
+                    })}
+                  </DataTableBody>
+                </DataTable>
+              </section>
+            ) : null}
+
+            {far ? (
+              <section className="space-y-3">
+                <SectionHeader
+                  as="h2"
+                  title="Null false-alarm rate"
+                  description={`${String(far.n_false_positives ?? "—")} false positives across ${String(far.n_null ?? "—")} null trials (95% upper bound ${pct(farUpper95)}). ${
+                    typeof far.n_failed === "number"
+                      ? `${far.n_failed} failed trials count as alerts in the bound.`
+                      : "Failure counts were not recorded in this archive."
+                  } Repeated scan cadences limit the result to this simulation.`}
+                />
+                {farByClass.length > 0 ? (
+                  <DataTable
+                    caption="Null trial breakdown by synthetic non-orbital astrometric class"
+                    className="text-xs tnum"
+                  >
+                    <DataTableHead>
+                      <tr>
+                        <DataTableHeaderCell>Null class</DataTableHeaderCell>
+                        <DataTableHeaderCell numeric>Trials</DataTableHeaderCell>
+                        <DataTableHeaderCell numeric>
+                          False alarms
+                        </DataTableHeaderCell>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-          </section>
-        ) : null}
-      </div>
-
-      {/* 3. Injection-Recovery Completeness */}
-      {completeness ? (
-        <section className="space-y-4 border-t border-zinc-200 pt-8">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-              Injection-recovery completeness
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-500 tnum">
-              Recovered {String(completeness.n_recovered ?? "—")} of{" "}
-              {String(completeness.n_injections ?? completeness.n_injected ?? "—")} synthetic orbits injected
-              into real Gaia DR4 scan cadences (
-              {pct(completeness.overall ?? completeness.overall_rate ?? completeness.recovery_rate)}).
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {bySnr.length > 0 ? (
-              <div>
-                <h3 className="mb-2 text-xs font-semibold text-zinc-900">
-                  Recovery rate by signal-to-noise
-                </h3>
-                <div className="grid grid-cols-3 gap-2 text-xs tnum">
-                  {bySnr.map(([snr, rate]) => (
-                    <div
-                      key={snr}
-                      className={`rounded-md border border-zinc-200 px-3 py-2.5 ${completenessTone(rate)}`}
-                    >
-                      <div className="opacity-80">SNR {snr}</div>
-                      <div className="mt-0.5 text-sm font-semibold">
-                        {pct(rate)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {byPeriod.length > 0 ? (
-              <div>
-                <h3 className="mb-2 text-xs font-semibold text-zinc-900">
-                  Recovery rate by orbital period
-                </h3>
-                <div className="grid grid-cols-3 gap-2 text-xs tnum">
-                  {byPeriod.map(([per, rate]) => (
-                    <div
-                      key={per}
-                      className={`rounded-md border border-zinc-200 px-3 py-2.5 ${completenessTone(rate)}`}
-                    >
-                      <div className="opacity-80">{per} d</div>
-                      <div className="mt-0.5 text-sm font-semibold">
-                        {pct(rate)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                    </DataTableHead>
+                    <DataTableBody>
+                      {farByClass.map(([cls, info]) => (
+                        <DataTableRow key={cls} interactive>
+                          <DataTableCodeCell className="text-zinc-900">
+                            {cls}
+                          </DataTableCodeCell>
+                          <DataTableNumericCell muted>
+                            {String(info.n_trials ?? info.n ?? "—")}
+                          </DataTableNumericCell>
+                          <DataTableNumericCell muted>
+                            {String(info.n_false_positives ?? info.fp ?? "—")}
+                          </DataTableNumericCell>
+                        </DataTableRow>
+                      ))}
+                    </DataTableBody>
+                  </DataTable>
+                ) : null}
+              </section>
             ) : null}
           </div>
 
-          {completenessCells.length > 0 ? (
-            <details>
-              <summary className="cursor-pointer text-xs font-medium text-zinc-600 hover:text-zinc-950">
-                Inspect full period × eccentricity × SNR grid ({completenessCells.length} cells)
-              </summary>
-              <div className="mt-3 overflow-x-auto rounded-md border border-zinc-200">
-                <table className="w-full border-collapse text-left text-xs tnum">
-                  <thead>
-                    <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
-                      <th className="px-3 py-2 font-medium">Period (d)</th>
-                      <th className="px-3 py-2 font-medium">Eccentricity</th>
-                      <th className="px-3 py-2 font-medium">SNR</th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        Recovered
-                      </th>
-                      <th className="px-3 py-2 text-right font-medium">Rate</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 bg-white">
-                    {completenessCells.map((cell, idx) => (
-                      <tr key={idx}>
-                        <td className="px-3 py-2 text-zinc-800">
-                          {String(cell.period_d ?? "—")}
-                        </td>
-                        <td className="px-3 py-2 text-zinc-800">
-                          {String(cell.eccentricity ?? "—")}
-                        </td>
-                        <td className="px-3 py-2 text-zinc-800">
-                          {String(cell.snr ?? "—")}
-                        </td>
-                        <td className="px-3 py-2 text-right text-zinc-700">
-                          {String(cell.n_recovered ?? "—")}/
-                          {String(cell.n_trials ?? "—")}
-                        </td>
-                        <td className="px-3 py-2 text-right font-medium text-zinc-900">
-                          {pct(cell.completeness ?? cell.rate)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {/* 3. Injection-Recovery Completeness */}
+          {completeness && completenessData ? (
+            <section className="space-y-4 border-t border-zinc-200 pt-8">
+              <SectionHeader
+                as="h2"
+                title="Injection-recovery completeness"
+                description={`Recovered ${String(completeness.n_recovered ?? "—")} of ${String(completenessInjected)} synthetic orbits injected into real Gaia DR4 scan cadences (${pct(completenessRate)} overall).`}
+              />
+
+              <CompletenessMatrixPlot
+                completeness={completenessData}
+                figureNumber={2}
+              />
+
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {bySnr.length > 0 ? (
+                  <div>
+                    <h3 className="mb-2 text-xs font-semibold text-zinc-900">
+                      Marginal recovery rate by signal-to-noise
+                    </h3>
+                    <div className="grid grid-cols-3 gap-2 text-xs tnum">
+                      {bySnr.map(([snr, rate]) => (
+                        <div
+                          key={snr}
+                          className={`rounded-md border px-3 py-2.5 ${completenessTone(rate)}`}
+                        >
+                          <div className="opacity-80">SNR {snr}</div>
+                          <div className="mt-0.5 text-sm font-semibold">
+                            {pct(rate)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {byPeriod.length > 0 ? (
+                  <div>
+                    <h3 className="mb-2 text-xs font-semibold text-zinc-900">
+                      Marginal recovery rate by orbital period
+                    </h3>
+                    <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5 tnum">
+                      {byPeriod.map(([per, rate]) => (
+                        <div
+                          key={per}
+                          className={`rounded-md border px-3 py-2.5 ${completenessTone(rate)}`}
+                        >
+                          <div className="opacity-80">{per} d</div>
+                          <div className="mt-0.5 text-sm font-semibold">
+                            {pct(rate)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </details>
+
+              {completenessCells.length > 0 ? (
+                <details>
+                  <summary className="cursor-pointer text-xs font-medium text-zinc-600 hover:text-zinc-950">
+                    Inspect full period × eccentricity × SNR grid (
+                    {completenessCells.length} cells)
+                  </summary>
+                  <div className="mt-3">
+                    <DataTable
+                      caption="Full injection-recovery grid by period, eccentricity, and signal-to-noise ratio"
+                      className="text-xs tnum"
+                    >
+                      <DataTableHead>
+                        <tr>
+                          <DataTableHeaderCell numeric>
+                            Period (d)
+                          </DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>
+                            Eccentricity
+                          </DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>SNR</DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>
+                            Recovered
+                          </DataTableHeaderCell>
+                          <DataTableHeaderCell numeric>
+                            Rate
+                          </DataTableHeaderCell>
+                        </tr>
+                      </DataTableHead>
+                      <DataTableBody>
+                        {completenessCells.map((cell, idx) => (
+                          <DataTableRow key={idx} interactive>
+                            <DataTableNumericCell>
+                              {String(cell.period_d ?? "—")}
+                            </DataTableNumericCell>
+                            <DataTableNumericCell muted>
+                              {typeof cell.eccentricity === "number"
+                                ? cell.eccentricity.toFixed(2)
+                                : "—"}
+                            </DataTableNumericCell>
+                            <DataTableNumericCell muted>
+                              {String(cell.snr ?? "—")}
+                            </DataTableNumericCell>
+                            <DataTableNumericCell muted>
+                              {String(cell.n_recovered ?? "—")}/
+                              {String(cell.n_trials ?? "—")}
+                            </DataTableNumericCell>
+                            <DataTableNumericCell className="font-medium text-zinc-900">
+                              {pct(cell.completeness ?? cell.rate)}
+                            </DataTableNumericCell>
+                          </DataTableRow>
+                        ))}
+                      </DataTableBody>
+                    </DataTable>
+                  </div>
+                </details>
+              ) : null}
+            </section>
           ) : null}
-        </section>
-      ) : null}
+        </>
+      )}
 
       {/* 4. Systematics & Data Release */}
       {systematics || dataRelease ? (
         <section className="grid grid-cols-1 gap-8 border-t border-zinc-200 pt-8 md:grid-cols-2">
           {systematics ? (
             <div>
-              <h2 className="text-base font-semibold tracking-tight text-zinc-950">
+              <h2 className="text-base font-semibold text-zinc-950">
                 Systematics budget
               </h2>
               <dl className="mt-3 divide-y divide-zinc-200 text-xs tnum">
                 <div className="flex justify-between gap-4 py-2">
                   <dt className="text-zinc-500">Parallax sensitivity scale</dt>
-                  <dd>{num(systematics.parallax_sys_sigma_mas, 3)} mas</dd>
-                </div>
-                <div className="py-2">
-                  <dt>Limitations</dt>
-                  <dd className="mt-1 text-zinc-600">
-                    The EDR3 reference scale gives no DR4 zero-point correction.
-                    No source-specific bound on perspective acceleration is available.
+                  <dd className="text-zinc-900">
+                    {num(systematics.parallax_sys_sigma_mas, 3)} mas
                   </dd>
                 </div>
+                <div className="py-2">
+                  <dt className="text-zinc-500">Limitations</dt>
+                  <dd className="mt-1 text-zinc-600">
+                    The EDR3 reference scale gives no DR4 zero-point correction.
+                    No source-specific bound on perspective acceleration is
+                    available.
+                  </dd>
+                </div>
+                {systematics.parallax_zero_point_ref ? (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-zinc-500">Zero-point reference</dt>
+                    <dd className="text-right text-zinc-700">
+                      {String(systematics.parallax_zero_point_ref)}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
           ) : null}
 
           {dataRelease ? (
             <div>
-              <h2 className="text-base font-semibold tracking-tight text-zinc-950">
+              <h2 className="text-base font-semibold text-zinc-950">
                 Reference frame and endpoints
               </h2>
               <dl className="mt-3 divide-y divide-zinc-200 text-xs">
@@ -478,7 +713,7 @@ export default function MethodsPage() {
                 </div>
                 <div className="flex justify-between gap-4 py-2">
                   <dt className="text-zinc-500">TAP endpoint</dt>
-                  <dd className="font-code text-[11px] text-zinc-700">
+                  <dd className="font-code break-all text-right text-[11px] text-zinc-700">
                     {String(dataRelease.tap_endpoint ?? "—")}
                   </dd>
                 </div>
@@ -490,18 +725,28 @@ export default function MethodsPage() {
 
       {/* 5. Methods Summary Markdown */}
       {methodsMd ? (
-        <section className="border-t border-zinc-200 pt-8">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-              Methods summary
-            </h2>
-            <Link
-              href="/papers"
-              className="text-xs font-medium text-blue-700 hover:underline"
-            >
-              Read all reports in library
-            </Link>
-          </div>
+        <section className="space-y-4 border-t border-zinc-200 pt-8">
+          <SectionHeader
+            as="h2"
+            title="Methods summary"
+            description="Formulation and calibration narrative exported from results/paper/methods_summary.md."
+            actions={
+              <div className="flex items-center gap-4 text-xs">
+                <Link
+                  href="/publications"
+                  className="font-medium text-blue-700 hover:underline"
+                >
+                  Publications hub
+                </Link>
+                <Link
+                  href="/papers"
+                  className="font-medium text-blue-700 hover:underline"
+                >
+                  Full report library
+                </Link>
+              </div>
+            }
+          />
           <div className="max-w-[68ch]">
             <MarkdownArticle markdown={methodsMd} stripFirstH1 />
           </div>

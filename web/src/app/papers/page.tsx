@@ -1,8 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { listResearchDocuments } from "@/lib/documents";
 import { PapersBrowser } from "@/components/PapersBrowser";
+import {
+  ButtonLink,
+  EmptyState,
+  MetricStrip,
+  SectionHeader,
+  type MetricStripItem,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Papers and report library",
+  description:
+    "Tracked repository archive of verification-qualified candidate drafts, dated discovery run dossiers, calibration reports, and engineering standards.",
+};
 
 export default function PapersIndexPage() {
   const documents = listResearchDocuments();
@@ -12,45 +26,66 @@ export default function PapersIndexPage() {
     (d) => d.category === "strategy"
   ).length;
 
+  const metrics: MetricStripItem[] = [
+    {
+      label: "Tracked documents",
+      value: documents.length,
+      detail: "Loaded directly from docs/ and results/",
+    },
+    {
+      label: "Candidate drafts",
+      value: draftCount,
+      detail: "Immutable drafts with claim ledgers",
+    },
+    {
+      label: "Discovery and engine reports",
+      value: runCount,
+      detail: "Dated run dossiers and sub-reports",
+    },
+    {
+      label: "Standards and strategy",
+      value: strategyCount,
+      detail: "Qualification policies and comparisons",
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-3 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-            Papers and reports
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-zinc-600">
-            Read generated research drafts, dated discovery run dossiers,
-            calibration reports, and engineering standards directly from the
-            repository.
-          </p>
-        </div>
+      <SectionHeader
+        as="h1"
+        title="Papers and report library"
+        description="Complete tracked repository archive of verification-qualified candidate drafts, dated discovery run dossiers, calibration studies, and engineering standards."
+        meta={
+          <>
+            <Link href="/research" className="editorial-link">
+              Curated research releases
+            </Link>
+            <Link href="/publications" className="editorial-link">
+              Publications hub
+            </Link>
+            <Link href="/paper" className="editorial-link">
+              AASTeX manuscript source
+            </Link>
+          </>
+        }
+        actions={
+          <ButtonLink href="/publications" size="sm" variant="secondary">
+            Publications hub
+          </ButtonLink>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 tnum">
-          <span>
-            <strong className="font-semibold text-zinc-900">{draftCount}</strong>{" "}
-            drafts
-          </span>
-          <span>
-            <strong className="font-semibold text-zinc-900">{runCount}</strong>{" "}
-            reports
-          </span>
-          <span>
-            <strong className="font-semibold text-zinc-900">
-              {strategyCount}
-            </strong>{" "}
-            strategy notes
-          </span>
-          <Link
-            href="/paper"
-            className="font-medium text-blue-700 hover:underline"
-          >
-            Manuscript view
-          </Link>
-        </div>
-      </header>
+      <MetricStrip items={metrics} bordered="bottom" columns={4} />
 
-      <PapersBrowser documents={documents} />
+      {documents.length === 0 ? (
+        <EmptyState
+          tone="unavailable"
+          title="No tracked documents found"
+          description="No Markdown reports or verification-qualified drafts were discovered in docs/ or results/."
+        />
+      ) : (
+        <PapersBrowser documents={documents} />
+      )}
     </div>
   );
 }
