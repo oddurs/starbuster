@@ -48,12 +48,16 @@ interface CatalogShellProps {
   initialCatalog: CatalogPayload;
   bibtexText?: string | null;
   latexText?: string | null;
+  hasBibtex?: boolean;
+  hasLatex?: boolean;
 }
 
 export function CatalogShell({
   initialCatalog,
   bibtexText = null,
   latexText = null,
+  hasBibtex = false,
+  hasLatex = false,
 }: CatalogShellProps) {
   const [catalog, setCatalog] = useState<CatalogPayload>(initialCatalog);
   const [refreshing, setRefreshing] = useState(false);
@@ -215,7 +219,12 @@ export function CatalogShell({
 
       <DiscoveryExplorer discoveries={catalog.discoveries} />
 
-      <ExportBar bibtexText={bibtexText} latexText={latexText} />
+      <ExportBar
+        bibtexText={bibtexText}
+        latexText={latexText}
+        hasBibtex={hasBibtex}
+        hasLatex={hasLatex}
+      />
 
       <MetricGlossary collapsible defaultOpen={false} id="metric-glossary" />
 

@@ -60,7 +60,7 @@ export function PaperLayoutShell({ children }: PaperLayoutShellProps) {
             download="manuscript_rnaas.tex"
             className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
           >
-            <Download className="h-3.5 w-3.5 text-zinc-400" />
+            <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
             <span className="font-code text-[11px]">.tex</span>
           </a>
 
@@ -69,7 +69,7 @@ export function PaperLayoutShell({ children }: PaperLayoutShellProps) {
             download="stjarna_references.bib"
             className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
           >
-            <Download className="h-3.5 w-3.5 text-zinc-400" />
+            <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
             <span className="font-code text-[11px]">.bib</span>
           </a>
 
@@ -78,7 +78,7 @@ export function PaperLayoutShell({ children }: PaperLayoutShellProps) {
             download="catalog_publishable.ecsv"
             className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
           >
-            <Download className="h-3.5 w-3.5 text-zinc-400" />
+            <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
             <span>ECSV</span>
           </a>
         </div>

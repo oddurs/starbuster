@@ -36,6 +36,7 @@ const STAGE_SHORT_TITLES: Record<string, string> = {
   verify: "Verification",
   qualification: "Qualification gate",
   export: "Drafts & export",
+  scholarly: "Scholarly review",
 };
 
 function formatStageMetricLabel(label: string): string {
@@ -110,7 +111,7 @@ export function ArchitectureObserver({
 
   return (
     <div className="space-y-12">
-      {/* Interactive 7-Stage Pipeline Flow */}
+      {/* Interactive 8-Stage Pipeline Flow */}
       <section aria-label="Pipeline stages" className="space-y-4">
         <SectionHeader
           as="h2"
@@ -118,8 +119,8 @@ export function ArchitectureObserver({
           description="Select a stage to inspect its inputs, vetting thresholds, live catalog counts, and owning Python modules."
         />
 
-        {/* Stage Selector Strip (horizontal rail on mobile, balanced 7-col bar on lg+) */}
-        <ol className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
+        {/* Stage Selector Strip (horizontal snap rail on mobile, balanced 4x2 grid on lg+) */}
+        <ol className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
           {snapshot.stages.map((stage) => {
             const active = stage.id === activeStage?.id;
             const headlineMetric = stage.metrics[0];
@@ -127,7 +128,7 @@ export function ArchitectureObserver({
             return (
               <li
                 key={stage.id}
-                className="w-40 shrink-0 snap-start lg:w-auto"
+                className="w-44 shrink-0 snap-start lg:w-auto"
               >
                 <button
                   type="button"

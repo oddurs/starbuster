@@ -162,6 +162,14 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 </li>
                 <li>
                   <Link
+                    href="/scholarly"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
+                  >
+                    Scholarly review
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/velocities"
                     className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >

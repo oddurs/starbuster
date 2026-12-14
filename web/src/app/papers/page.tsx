@@ -3,6 +3,7 @@ import { listResearchDocuments } from "@/lib/documents";
 import { PapersBrowser } from "@/components/PapersBrowser";
 import {
   ButtonLink,
+  Callout,
   EmptyState,
   MetricStrip,
   SectionHeader,
@@ -29,7 +30,7 @@ export default function PapersIndexPage() {
     {
       label: "Tracked documents",
       value: documents.length,
-      detail: "Loaded directly from docs/ and results/",
+      detail: "Drafts, run dossiers, and engineering standards",
     },
     {
       label: "Candidate drafts",
@@ -53,7 +54,7 @@ export default function PapersIndexPage() {
       <SectionHeader
         as="h1"
         title="Papers and report library"
-        description="Complete tracked repository archive of verification-qualified candidate drafts, dated discovery run dossiers, calibration studies, and engineering standards."
+        description="Complete tracked archive of verification-qualified candidate drafts, dated discovery run dossiers, calibration studies, and engineering standards."
         actions={
           <ButtonLink href="/publications" size="sm" variant="secondary">
             Publications hub
@@ -63,11 +64,38 @@ export default function PapersIndexPage() {
 
       <MetricStrip items={metrics} bordered="bottom" columns={4} />
 
+      <Callout
+        tone="info"
+        title="Checked companion PDF bundle available"
+        actions={
+          <>
+            <ButtonLink
+              href="/publications#companion-reports"
+              size="sm"
+              variant="secondary"
+            >
+              Open checked PDF bundle
+            </ButtonLink>
+            <ButtonLink
+              href="/publications#reproducible-figures"
+              size="sm"
+              variant="secondary"
+            >
+              Browse 7 vector figures
+            </ButtonLink>
+          </>
+        }
+      >
+        The three typeset unsubmitted companion reports (13 Dec 2026), their
+        SHA-256 sealed LaTeX source bundles, 7 reproducible vector figures, and
+        3,878-value claim ledgers live on the Publications hub.
+      </Callout>
+
       {documents.length === 0 ? (
         <EmptyState
           tone="unavailable"
           title="No tracked documents found"
-          description="No Markdown reports or verification-qualified drafts were discovered in docs/ or results/."
+          description="No tracked Markdown reports or verification-qualified drafts are available in the local archive."
         />
       ) : (
         <PapersBrowser documents={documents} />

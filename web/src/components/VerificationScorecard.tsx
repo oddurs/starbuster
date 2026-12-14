@@ -1,5 +1,5 @@
 import type { VerificationReport } from "@/lib/types";
-import { fmtNum, formatCheckDetail } from "@/lib/format";
+import { fmtNum, formatBlendRisk, formatCheckDetail } from "@/lib/format";
 import {
   Badge,
   Callout,
@@ -219,7 +219,7 @@ export function VerificationScorecard({
               <dt className="text-[var(--ink-muted)]">Blend risk</dt>
               <dd className="font-medium text-[var(--ink-primary)]">
                 {nb
-                  ? `${nb.blend_risk} (${nb.n_neighbors} sources)`
+                  ? `${formatBlendRisk(nb.blend_risk)} (${nb.n_neighbors} ${nb.n_neighbors === 1 ? "source" : "sources"})`
                   : "Unavailable"}
               </dd>
             </div>

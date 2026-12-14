@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
-import { loadLiveCatalog } from "@/lib/results";
+import { ArrowRight, ArrowUpRight, Download, ExternalLink } from "lucide-react";
+import { loadLiveCatalog, trimCatalogForClient } from "@/lib/results";
 import {
   getFeaturedResearchPosts,
   listResearchPosts,
@@ -26,104 +26,7 @@ import {
   type BadgeTone,
 } from "@/components/ui";
 import { PeriodEccentricityPlot } from "@/components/charts";
-import type {
-  CatalogPayload,
-  Discovery,
-  RejectedCandidate,
-} from "@/lib/types";
-
-function trimDiscoveriesForPlot(discoveries: Discovery[]): Discovery[] {
-  return discoveries.map((d) => ({
-    source_id: d.source_id,
-    designation: d.designation ?? null,
-    custom_name: d.custom_name ?? null,
-    niche: d.niche,
-    mode: d.mode,
-    passed: d.passed,
-    tier: d.tier,
-    classification: d.classification,
-    rv_confirmed: d.rv_confirmed,
-    nss_verified: d.nss_verified,
-    simbad_id: d.simbad_id,
-    simbad_otype: d.simbad_otype,
-    simbad_sp_type: d.simbad_sp_type,
-    simbad_known_binary: d.simbad_known_binary,
-    loto_max_sigma: d.loto_max_sigma,
-    loto_max_dp_rel: d.loto_max_dp_rel,
-    loto_max_de: d.loto_max_de,
-    reasons: d.reasons,
-    metadata: d.metadata,
-    fitted_at: d.fitted_at,
-    period: d.period,
-    period_error: d.period_error,
-    eccentricity: d.eccentricity,
-    eccentricity_error: d.eccentricity_error,
-    t_periastron: d.t_periastron,
-    t_periastron_error: d.t_periastron_error,
-    semi_major_axis: d.semi_major_axis,
-    semi_major_axis_error: d.semi_major_axis_error,
-    inclination: d.inclination,
-    inclination_error: d.inclination_error,
-    arg_periastron: d.arg_periastron,
-    arg_periastron_error: d.arg_periastron_error,
-    pos_ascending_node: d.pos_ascending_node,
-    pos_ascending_node_error: d.pos_ascending_node_error,
-    parallax: d.parallax,
-    parallax_error: d.parallax_error,
-    pmra: d.pmra,
-    pmra_error: d.pmra_error,
-    pmdec: d.pmdec,
-    pmdec_error: d.pmdec_error,
-    mass_function: d.mass_function,
-    mass_function_error: d.mass_function_error,
-    jitter: d.jitter,
-    rms_mas: d.rms_mas,
-    single_star_rms_mas: d.single_star_rms_mas,
-    n_transits: d.n_transits,
-    n_ccd_kept: d.n_ccd_kept,
-    n_ccd_total: d.n_ccd_total,
-    tuwe_single: d.tuwe_single,
-    tuwe_orbit: d.tuwe_orbit,
-    dbic: d.dbic,
-    dbic_vs_single: d.dbic_vs_single,
-    dbic_vs_accel: d.dbic_vs_accel,
-    dbic_vs_jerk: d.dbic_vs_jerk,
-    max_phase_gap: d.max_phase_gap,
-    n_cycles: d.n_cycles,
-    significance: d.significance,
-    alias_dbic: d.alias_dbic,
-    verification: d.verification
-      ? {
-          overall_status: d.verification.overall_status,
-          n_pass: d.verification.n_pass,
-          n_warn: d.verification.n_warn,
-          n_fail: d.verification.n_fail,
-          checks: [],
-        }
-      : null,
-    elapsed_s: d.elapsed_s,
-    plot_path: d.plot_path,
-    plot_url: d.plot_url,
-  }));
-}
-
-function trimRejectedForPlot(rejected: RejectedCandidate[]): RejectedCandidate[] {
-  return rejected.map((r) => ({
-    source_id: r.source_id,
-    niche: r.niche,
-    mode: r.mode,
-    passed: r.passed,
-    tier: r.tier,
-    reasons: r.reasons,
-    period: r.period,
-    significance: r.significance,
-    dbic_vs_single: r.dbic_vs_single,
-    dbic_vs_jerk: r.dbic_vs_jerk,
-    tuwe_single: r.tuwe_single,
-    tuwe_orbit: r.tuwe_orbit,
-    eccentricity: r.eccentricity,
-  }));
-}
+import type { CatalogPayload } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -224,7 +127,7 @@ export default function HomePage() {
   let catalog: CatalogPayload | null = null;
   let catalogError: string | null = null;
   try {
-    catalog = loadLiveCatalog();
+    catalog = trimCatalogForClient(loadLiveCatalog());
   } catch (err) {
     catalogError =
       err instanceof Error ? err.message : "Live catalog could not be loaded.";
@@ -264,6 +167,8 @@ export default function HomePage() {
     : 0;
 
   const preprint = publications.catalogPreprint;
+  const companionReports = publications.companionReports;
+  const companionBundle = publications.companionBundle;
   const drafts = publications.candidateDrafts;
 
   return (
@@ -337,8 +242,8 @@ export default function HomePage() {
 
         {catalog ? (
           <PeriodEccentricityPlot
-            discoveries={trimDiscoveriesForPlot(catalog.discoveries)}
-            rejected={trimRejectedForPlot(catalog.rejected)}
+            discoveries={catalog.discoveries}
+            rejected={catalog.rejected}
             figureNumber={1}
           />
         ) : (
@@ -639,23 +544,99 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Qualified Candidate Research Drafts */}
+          {/* Checked Companion Reports (Unsubmitted) */}
           <div className="space-y-4 py-6 lg:col-span-6 lg:pl-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 tnum">
-              <span className="font-medium text-zinc-700">
-                Verification-qualified candidate drafts
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)] tnum">
+              <span className="font-medium text-[var(--ink-primary)]">
+                Checked companion reports (unsubmitted)
               </span>
               <span>
-                {drafts.length}{" "}
-                {drafts.length === 1 ? "unsubmitted draft" : "unsubmitted drafts"}
-                {verificationCounts
-                  ? ` of ${verificationCounts.total} evaluated`
-                  : ""}
+                {companionBundle
+                  ? `${companionBundle.totals.reports} PDFs · ${companionBundle.totals.figures} vector figures · ${companionBundle.date}`
+                  : `${drafts.length} qualified drafts`}
               </span>
             </div>
 
-            {drafts.length > 0 ? (
-              <ul className="divide-y divide-zinc-200">
+            {companionReports.length > 0 ? (
+              <>
+                <ul className="divide-y divide-[var(--border-default)]">
+                  {companionReports.map((report) => (
+                    <li
+                      key={report.slug}
+                      className="space-y-1.5 py-3.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <Badge tone="warn">Unsubmitted</Badge>
+                        <span className="text-[var(--ink-muted)] tnum">
+                          {report.pageCount} pp ·{" "}
+                          {report.claimLedgerSummary.claimCount} claims ·{" "}
+                          {report.claimLedgerSummary.evidenceValueCount.toLocaleString()}{" "}
+                          checked values
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm font-semibold leading-snug text-[var(--ink-primary)]">
+                        <Link href={report.href} className="editorial-link">
+                          {report.shortTitle}
+                        </Link>
+                      </h3>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                        <Link
+                          href={report.href}
+                          className="font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)] hover:decoration-[var(--accent-hover)]"
+                        >
+                          Read report
+                        </Link>
+                        <a
+                          href={report.pdf.inlineHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="editorial-link inline-flex items-center gap-1 text-[var(--ink-secondary)]"
+                        >
+                          <span>PDF</span>
+                          <ExternalLink
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                            className="h-3 w-3 text-[var(--ink-muted)]"
+                          />
+                        </a>
+                        <a
+                          href={report.claimsHref}
+                          download={`${report.id}-claims.json`}
+                          className="editorial-link inline-flex items-center gap-1 text-[var(--ink-secondary)]"
+                        >
+                          <Download
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                            className="h-3 w-3 text-[var(--ink-muted)]"
+                          />
+                          <span>Claims JSON</span>
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="border-t border-[var(--border-default)] pt-3 text-xs leading-5 text-[var(--ink-muted)] tnum">
+                  {drafts.length} automated candidate drafts are qualified for
+                  release
+                  {verificationCounts
+                    ? ` of ${verificationCounts.total} evaluated`
+                    : ""}
+                  . The three companion reports share evidence from the
+                  167-source screen (48 primary passes, zero confirmed new
+                  discoveries).{" "}
+                  <Link
+                    href="/publications#reproducible-figures"
+                    className="editorial-link text-[var(--ink-secondary)]"
+                  >
+                    Inspect all 7 vector figures
+                  </Link>
+                </p>
+              </>
+            ) : drafts.length > 0 ? (
+              <ul className="divide-y divide-[var(--border-default)]">
                 {drafts.map((draft) => {
                   const cat = draft.catalogEntry;
                   const val = draft.heldOutValidation;
@@ -667,26 +648,26 @@ export default function HomePage() {
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <Badge tone="warn">Unsubmitted draft</Badge>
                         {cat?.designation ? (
-                          <span className="font-medium text-zinc-900">
+                          <span className="font-medium text-[var(--ink-primary)]">
                             {cat.designation}
                           </span>
                         ) : null}
-                        <code className="font-code text-zinc-600">
+                        <code className="font-code text-[var(--ink-secondary)]">
                           {draft.sourceId}
                         </code>
                       </div>
 
-                      <h3 className="text-sm font-semibold leading-snug text-zinc-950">
+                      <h3 className="text-sm font-semibold leading-snug text-[var(--ink-primary)]">
                         <Link href={draft.href} className="editorial-link">
                           {draft.title}
                         </Link>
                       </h3>
 
-                      <p className="text-xs leading-5 text-zinc-600 tnum">
+                      <p className="text-xs leading-5 text-[var(--ink-secondary)] tnum">
                         {cat ? (
                           <>
-                            P = {fmtValErr(cat.period, cat.periodError, 2, "d")} · e ={" "}
-                            {fmtNum(cat.eccentricity, 3)}
+                            P = {fmtValErr(cat.period, cat.periodError, 2, "d")}{" "}
+                            · e = {fmtNum(cat.eccentricity, 3)}
                           </>
                         ) : null}
                         {val.nullRmsMas !== null && val.orbitRmsMas !== null ? (
@@ -701,14 +682,14 @@ export default function HomePage() {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                         <Link
                           href={draft.href}
-                          className="font-medium text-blue-700 underline decoration-blue-300 underline-offset-3 hover:text-blue-900 hover:decoration-blue-700"
+                          className="font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]"
                         >
                           Read draft &amp; claim ledger
                         </Link>
                         {cat ? (
                           <Link
                             href={cat.starHref}
-                            className="editorial-link text-zinc-600"
+                            className="editorial-link text-[var(--ink-secondary)]"
                           >
                             Inspect orbit fit
                           </Link>

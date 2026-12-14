@@ -56,6 +56,9 @@ function FieldWrapper({
   children: ReactNode;
 }) {
   if (!label && !hint && !error) {
+    if (className) {
+      return <div className={className}>{children}</div>;
+    }
     return <>{children}</>;
   }
   return (

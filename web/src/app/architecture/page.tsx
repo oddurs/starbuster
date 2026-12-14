@@ -25,7 +25,7 @@ export default function ArchitecturePage() {
     {
       label: "Pipeline stages",
       value: snapshot.stages.length,
-      detail: "Ingest through SHA-256 export",
+      detail: "Ingest through scholarly review",
     },
     {
       label: "Python modules",

@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { Download, ExternalLink } from "lucide-react";
 import {
   getPublicationBySlug,
+  loadPublicationsCatalog,
   type CatalogPreprintPublication,
   type CandidateDraftPublication,
+  type CompanionReportPublication,
   type TechnicalReportPublication,
 } from "@/lib/publications";
 import { PUBLICATIONS_COPY } from "@/lib/copy";
@@ -13,7 +15,9 @@ import { fmtMassFunction, fmtNum, fmtValErr } from "@/lib/format";
 import {
   Badge,
   Breadcrumbs,
+  ButtonLink,
   Callout,
+  CopyButton,
   DataTable,
   DataTableBody,
   DataTableCell,
@@ -30,6 +34,7 @@ import {
   PublicationSourceTabs,
   type PublicationDownloadLink,
 } from "@/components/PublicationCitationBar";
+import { CompanionFigureGallery } from "@/components/CompanionFigureGallery";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
 
 export const dynamic = "force-dynamic";
@@ -943,6 +948,676 @@ function TechnicalReportReader({
   );
 }
 
+function CompanionReportReader({
+  report,
+  siblingReports,
+}: {
+  report: CompanionReportPublication;
+  siblingReports: readonly CompanionReportPublication[];
+}) {
+  const shaBySourceFile = new Map(
+    report.claimLedgerSummary.sourceFiles.map((sf) => [sf.file, sf.sha256])
+  );
+
+  const structuredContent = (
+    <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="min-w-0 space-y-10">
+        {/* Abstract */}
+        <section
+          id="abstract"
+          aria-labelledby="companion-abstract-heading"
+          className="max-w-[68ch] space-y-3 scroll-mt-20"
+        >
+          <h2
+            id="companion-abstract-heading"
+            className="border-b border-[var(--border-default)] pb-2 text-base font-semibold text-[var(--ink-primary)]"
+          >
+            Abstract
+          </h2>
+          <p className="text-sm leading-6 text-[var(--ink-secondary)]">
+            {report.abstractText}
+          </p>
+        </section>
+
+        {/* Parsed Sections */}
+        {report.sections.map((section) => (
+          <section
+            key={section.id}
+            id={section.id}
+            className="max-w-[68ch] space-y-3 scroll-mt-20"
+          >
+            {section.level === 2 ? (
+              <h2 className="border-b border-[var(--border-default)] pb-2 text-base font-semibold text-[var(--ink-primary)]">
+                {section.heading}
+              </h2>
+            ) : (
+              <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                {section.heading}
+              </h3>
+            )}
+            {section.paragraphs.map((paragraph, idx) => (
+              <p
+                key={idx}
+                className="text-sm leading-6 text-[var(--ink-secondary)]"
+              >
+                {paragraph}
+              </p>
+            ))}
+          </section>
+        ))}
+
+        {/* Parsed Tables */}
+        {report.tables.length > 0 ? (
+          <section id="tables" className="space-y-6 scroll-mt-20">
+            {report.tables.map((table, tIdx) => (
+              <div
+                key={table.id}
+                id={`table-${tIdx + 1}`}
+                className="space-y-3 scroll-mt-20"
+              >
+                <h2 className="text-base font-semibold text-[var(--ink-primary)] tnum">
+                  Table {tIdx + 1}. {table.caption}
+                </h2>
+                <DataTable
+                  caption={table.caption}
+                  minWidthClassName="min-w-[640px]"
+                  className="text-xs tnum"
+                >
+                  <DataTableHead>
+                    <tr>
+                      {table.columns.map((col, cIdx) => (
+                        <DataTableHeaderCell key={cIdx} nowrap>
+                          {col}
+                        </DataTableHeaderCell>
+                      ))}
+                    </tr>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {table.rows.map((cells, rIdx) => (
+                      <DataTableRow key={rIdx} interactive>
+                        {cells.map((cell, cIdx) => {
+                          if (looksLikeGaiaSourceId(cell)) {
+                            return (
+                              <DataTableCodeCell key={cIdx}>
+                                <Link
+                                  href={`/star/${cell.trim()}`}
+                                  className="text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]"
+                                >
+                                  {cell}
+                                </Link>
+                              </DataTableCodeCell>
+                            );
+                          }
+                          if (cIdx > 0 && looksNumericCell(cell)) {
+                            return (
+                              <DataTableNumericCell key={cIdx} align="right">
+                                {cell}
+                              </DataTableNumericCell>
+                            );
+                          }
+                          return (
+                            <DataTableCell key={cIdx} className="text-xs">
+                              {cell}
+                            </DataTableCell>
+                          );
+                        })}
+                      </DataTableRow>
+                    ))}
+                  </DataTableBody>
+                </DataTable>
+              </div>
+            ))}
+          </section>
+        ) : null}
+
+        {/* Embedded Vector Figures */}
+        {report.figures.length > 0 ? (
+          <section
+            id="figures"
+            aria-labelledby="companion-figures-heading"
+            className="space-y-4 border-t border-[var(--border-default)] pt-8 scroll-mt-20"
+          >
+            <div className="space-y-1">
+              <h2
+                id="companion-figures-heading"
+                className="text-base font-semibold text-[var(--ink-primary)]"
+              >
+                Vector figures ({report.figures.length})
+              </h2>
+              <p className="text-xs leading-5 text-[var(--ink-secondary)]">
+                SHA-256 verified vector figures embedded in the compiled PDF.
+                Select any figure to inspect full screen or download SVG, PNG,
+                PDF, and JSON source arrays.
+              </p>
+            </div>
+            <CompanionFigureGallery figures={report.figures} layout="single" />
+          </section>
+        ) : null}
+
+        {/* Server-Summarized Claim & Evidence Ledger */}
+        <section
+          id="claim-ledger"
+          aria-labelledby="companion-claims-heading"
+          className="space-y-4 border-t border-[var(--border-default)] pt-8 scroll-mt-20"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h2
+                id="companion-claims-heading"
+                className="text-base font-semibold text-[var(--ink-primary)] tnum"
+              >
+                Claim and evidence ledger (
+                {report.claimLedgerSummary.claimCount} claims ·{" "}
+                {report.claimLedgerSummary.evidenceValueCount.toLocaleString()}{" "}
+                checked values)
+              </h2>
+              <p className="max-w-3xl text-xs leading-5 text-[var(--ink-secondary)]">
+                Every numerical statement in this report binds to exact JSON
+                pointers and SHA-256 file digests in the repository snapshot (
+                <code className="font-code">
+                  {report.claimLedgerSummary.commit.slice(0, 12)}
+                </code>
+                ). Download the full{" "}
+                <code className="font-code">claims.json</code> file to replay
+                individual pointer assertions.
+              </p>
+            </div>
+            <ButtonLink
+              href={report.claimsHref}
+              download={`${report.id}-claims.json`}
+              variant="secondary"
+              size="sm"
+            >
+              <Download
+                strokeWidth={1.6}
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+              />
+              <span>Download claims.json</span>
+            </ButtonLink>
+          </div>
+
+          <DataTable
+            caption="Server-summarized claim and evidence ledger"
+            minWidthClassName="min-w-[680px]"
+            className="text-xs tnum"
+          >
+            <DataTableHead>
+              <tr>
+                <DataTableHeaderCell>Claim ID</DataTableHeaderCell>
+                <DataTableHeaderCell nowrap={false}>
+                  Statement
+                </DataTableHeaderCell>
+                <DataTableHeaderCell numeric>
+                  Evidence values
+                </DataTableHeaderCell>
+                <DataTableHeaderCell nowrap={false}>
+                  Source files and SHA-256
+                </DataTableHeaderCell>
+              </tr>
+            </DataTableHead>
+            <DataTableBody>
+              {report.claimLedgerSummary.claims.map((claim) => (
+                <DataTableRow key={claim.id} interactive>
+                  <DataTableCodeCell className="font-medium text-[var(--ink-primary)]">
+                    {claim.id}
+                  </DataTableCodeCell>
+                  <DataTableCell className="min-w-[240px] leading-5">
+                    {claim.statement}
+                  </DataTableCell>
+                  <DataTableNumericCell className="font-medium">
+                    {claim.evidenceCount.toLocaleString()}
+                  </DataTableNumericCell>
+                  <DataTableCell muted className="min-w-[200px]">
+                    <ul className="space-y-1">
+                      {claim.sourceFiles.map((file) => {
+                        const sha = shaBySourceFile.get(file);
+                        return (
+                          <li
+                            key={file}
+                            className="flex flex-wrap items-baseline gap-x-1.5 text-[11px]"
+                          >
+                            <code className="font-code break-all text-[var(--ink-primary)]">
+                              {file}
+                            </code>
+                            {sha ? (
+                              <code className="font-code text-[var(--ink-muted)]">
+                                {sha.slice(0, 10)}
+                              </code>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </DataTableCell>
+                </DataTableRow>
+              ))}
+            </DataTableBody>
+          </DataTable>
+
+          {report.claimLedgerSummary.sourceFiles.length > 0 ? (
+            <details className="pt-1">
+              <summary className="cursor-pointer text-xs font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]">
+                Inspect checked input file digests (
+                {report.claimLedgerSummary.sourceFiles.length} files)
+              </summary>
+              <div className="mt-3">
+                <DataTable
+                  caption="SHA-256 digests of input files checked by the claim ledger"
+                  minWidthClassName="min-w-[540px]"
+                  className="text-xs tnum"
+                >
+                  <DataTableHead>
+                    <tr>
+                      <DataTableHeaderCell>Input file</DataTableHeaderCell>
+                      <DataTableHeaderCell numeric>
+                        Pointers
+                      </DataTableHeaderCell>
+                      <DataTableHeaderCell>SHA-256</DataTableHeaderCell>
+                    </tr>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {report.claimLedgerSummary.sourceFiles.map((sf) => (
+                      <DataTableRow key={sf.file}>
+                        <DataTableCodeCell nowrap={false} className="break-all">
+                          {sf.file}
+                        </DataTableCodeCell>
+                        <DataTableNumericCell muted>
+                          {sf.pointerCount.toLocaleString()}
+                        </DataTableNumericCell>
+                        <DataTableCodeCell
+                          nowrap={false}
+                          className="break-all text-[11px]"
+                        >
+                          {sf.sha256}
+                        </DataTableCodeCell>
+                      </DataTableRow>
+                    ))}
+                  </DataTableBody>
+                </DataTable>
+              </div>
+            </details>
+          ) : null}
+        </section>
+
+        {/* BibTeX Citation & References */}
+        <section
+          id="bibtex"
+          className="max-w-3xl space-y-3 border-t border-[var(--border-default)] pt-8 scroll-mt-20"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+              BibTeX citation
+            </h2>
+            <CopyButton
+              text={report.bibtexCitation}
+              label="Copy BibTeX"
+              copiedLabel="Copied BibTeX"
+              size="sm"
+              variant="secondary"
+            />
+          </div>
+          <pre className="font-code overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs leading-5 text-[var(--ink-primary)]">
+            <code>{report.bibtexCitation}</code>
+          </pre>
+
+          {report.referencesBibtex ? (
+            <details className="pt-2">
+              <summary className="cursor-pointer text-xs font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]">
+                Inspect report bibliography (
+                <code className="font-code">references.bib</code> ·{" "}
+                {report.referenceCount} entries)
+              </summary>
+              <pre className="font-code mt-3 max-h-96 overflow-auto rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs leading-5 text-[var(--ink-primary)]">
+                <code>{report.referencesBibtex}</code>
+              </pre>
+            </details>
+          ) : null}
+        </section>
+
+        {/* Sealed Bundle Artifacts */}
+        <section
+          id="artifacts"
+          className="space-y-3 border-t border-[var(--border-default)] pt-8 scroll-mt-20"
+        >
+          <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+            Sealed bundle artifacts and checksums
+          </h2>
+          <DataTable
+            caption="Companion report artifacts verified against SHA-256 manifest"
+            minWidthClassName="min-w-[680px]"
+          >
+            <DataTableHead>
+              <tr>
+                <DataTableHeaderCell>Artifact</DataTableHeaderCell>
+                <DataTableHeaderCell>Format</DataTableHeaderCell>
+                <DataTableHeaderCell numeric>Size</DataTableHeaderCell>
+                <DataTableHeaderCell>SHA-256</DataTableHeaderCell>
+                <DataTableHeaderCell align="right">Actions</DataTableHeaderCell>
+              </tr>
+            </DataTableHead>
+            <DataTableBody>
+              {report.artifacts.map((artifact) => (
+                <DataTableRow key={artifact.id}>
+                  <DataTableCell>
+                    <div className="font-medium text-[var(--ink-primary)]">
+                      {artifact.label}
+                    </div>
+                    <code className="font-code text-[11px] text-[var(--ink-muted)]">
+                      {artifact.filename}
+                    </code>
+                  </DataTableCell>
+                  <DataTableCell muted nowrap className="text-xs">
+                    {artifact.format}
+                  </DataTableCell>
+                  <DataTableNumericCell className="text-xs">
+                    {formatBytes(artifact.byteSize)}
+                  </DataTableNumericCell>
+                  <DataTableCodeCell
+                    nowrap={false}
+                    className="max-w-[200px] break-all text-[11px]"
+                  >
+                    {artifact.sha256.slice(0, 16)}…
+                  </DataTableCodeCell>
+                  <DataTableCell align="right" nowrap>
+                    <div className="flex items-center justify-end gap-3 text-xs">
+                      {artifact.inlineHref ? (
+                        <a
+                          href={artifact.inlineHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
+                        >
+                          <span>Open</span>
+                          <ExternalLink
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                            className="h-3 w-3"
+                          />
+                        </a>
+                      ) : null}
+                      <a
+                        href={artifact.downloadHref}
+                        download={artifact.filename}
+                        className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
+                      >
+                        <Download
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="h-3 w-3"
+                        />
+                        <span>Download</span>
+                      </a>
+                    </div>
+                  </DataTableCell>
+                </DataTableRow>
+              ))}
+            </DataTableBody>
+          </DataTable>
+        </section>
+      </div>
+
+      {/* Sticky Outline */}
+      <aside className="no-print space-y-6 xl:sticky xl:top-20 xl:self-start">
+        <nav aria-label="On this page">
+          <div className="text-xs font-semibold text-[var(--ink-primary)]">
+            On this page
+          </div>
+          <ul className="mt-2.5 space-y-1.5 border-l border-[var(--border-default)] pl-3 text-xs">
+            <li>
+              <a
+                href="#abstract"
+                className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline"
+              >
+                Abstract
+              </a>
+            </li>
+            {report.headings.map((h) => (
+              <li key={h.id} className={h.level === 3 ? "pl-2.5" : ""}>
+                <a
+                  href={`#${h.id}`}
+                  className="block leading-snug text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline"
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+            {report.tables.length > 0 ? (
+              <li>
+                <a
+                  href="#tables"
+                  className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline tnum"
+                >
+                  Tables ({report.tables.length})
+                </a>
+              </li>
+            ) : null}
+            {report.figures.length > 0 ? (
+              <li>
+                <a
+                  href="#figures"
+                  className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline tnum"
+                >
+                  Vector figures ({report.figures.length})
+                </a>
+              </li>
+            ) : null}
+            <li>
+              <a
+                href="#claim-ledger"
+                className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline tnum"
+              >
+                Claim ledger ({report.claimLedgerSummary.claimCount})
+              </a>
+            </li>
+            <li>
+              <a
+                href="#bibtex"
+                className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline"
+              >
+                BibTeX citation
+              </a>
+            </li>
+            <li>
+              <a
+                href="#artifacts"
+                className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline"
+              >
+                Sealed artifacts
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        {siblingReports.length > 0 ? (
+          <div className="border-t border-[var(--border-default)] pt-5">
+            <div className="text-xs font-semibold text-[var(--ink-primary)]">
+              Companion reports
+            </div>
+            <ul className="mt-2 space-y-2 text-xs">
+              {siblingReports.map((sib) => (
+                <li key={sib.slug}>
+                  <Link
+                    href={sib.href}
+                    className="editorial-link text-[var(--ink-secondary)]"
+                  >
+                    {sib.shortTitle}
+                  </Link>
+                  <div className="text-[11px] text-[var(--ink-muted)] tnum">
+                    {sib.pageCount} pp · {sib.claimLedgerSummary.claimCount}{" "}
+                    claims
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="border-t border-[var(--border-default)] pt-5">
+          <div className="text-xs font-semibold text-[var(--ink-primary)]">
+            Related workbench views
+          </div>
+          <ul className="mt-2 space-y-1.5 text-xs">
+            <li>
+              <Link
+                href="/publications#reproducible-figures"
+                className="editorial-link text-[var(--ink-secondary)]"
+              >
+                All 7 reproducible figures
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/catalog"
+                className="editorial-link text-[var(--ink-secondary)]"
+              >
+                Candidate catalog
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/methods"
+                className="editorial-link text-[var(--ink-secondary)]"
+              >
+                Methods and calibration
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/scholarly"
+                className="editorial-link text-[var(--ink-secondary)]"
+              >
+                Scholarly review
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  );
+
+  return (
+    <div className="space-y-8">
+      <MetricStrip
+        layout="inline"
+        bordered="top-bottom"
+        items={[
+          { label: "pages", value: report.pageCount },
+          { label: "claims", value: report.claimLedgerSummary.claimCount },
+          {
+            label: "checked evidence values",
+            value:
+              report.claimLedgerSummary.evidenceValueCount.toLocaleString(),
+          },
+          {
+            label: "LaTeX checks",
+            value: `${report.buildVerification.unresolvedCitationsOrReferences} unresolved · ${report.buildVerification.overfullBoxes} overfull`,
+            tone:
+              report.buildVerification.unresolvedCitationsOrReferences === 0 &&
+              report.buildVerification.overfullBoxes === 0
+                ? "pass"
+                : "warn",
+          },
+          {
+            label: "PDF SHA-256",
+            value: report.pdf.sha256.slice(0, 12),
+            code: true,
+          },
+        ]}
+      />
+
+      {/* Primary Download & Citation Toolbar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <ButtonLink
+          href={report.pdf.inlineHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          external
+          variant="primary"
+          size="sm"
+        >
+          <span>Open PDF</span>
+          <ExternalLink
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="h-3.5 w-3.5"
+          />
+        </ButtonLink>
+        <ButtonLink
+          href={report.pdf.downloadHref}
+          download={report.pdf.filename}
+          variant="secondary"
+          size="sm"
+        >
+          <Download
+            strokeWidth={1.6}
+            aria-hidden="true"
+            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+          />
+          <span>Download PDF</span>
+        </ButtonLink>
+        <ButtonLink
+          href={report.sourceZip.downloadHref}
+          download={report.sourceZip.filename}
+          variant="secondary"
+          size="sm"
+        >
+          <Download
+            strokeWidth={1.6}
+            aria-hidden="true"
+            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+          />
+          <span>LaTeX source ZIP</span>
+        </ButtonLink>
+        <ButtonLink
+          href={report.claimsHref}
+          download={`${report.id}-claims.json`}
+          variant="secondary"
+          size="sm"
+        >
+          <Download
+            strokeWidth={1.6}
+            aria-hidden="true"
+            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+          />
+          <span>Download claims.json</span>
+        </ButtonLink>
+        <CopyButton
+          text={report.bibtexCitation}
+          label="Copy BibTeX"
+          copiedLabel="Copied BibTeX"
+          variant="secondary"
+          size="sm"
+        />
+        <ButtonLink
+          href={report.opentexUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          external
+          variant="secondary"
+          size="sm"
+        >
+          <span>OpenTeX project</span>
+          <ExternalLink
+            strokeWidth={1.6}
+            aria-hidden="true"
+            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+          />
+        </ButtonLink>
+      </div>
+
+      <PublicationSourceTabs
+        primaryLabel="Structured report"
+        sourceLabel="Raw LaTeX (main.tex)"
+        primaryContent={structuredContent}
+        sourceContent={report.latexContent}
+        sourceFilename="main.tex"
+        sourceFormatLabel={report.opentexConfig.documentClass ?? "LaTeX"}
+      />
+    </div>
+  );
+}
+
 export default async function PublicationDetailPage(context: {
   params: Promise<{ slug: string }>;
 }) {
@@ -951,6 +1626,13 @@ export default async function PublicationDetailPage(context: {
   if (!pub) {
     notFound();
   }
+
+  const siblingCompanionReports =
+    pub.track === "companion-report"
+      ? loadPublicationsCatalog().companionReports.filter(
+          (r) => r.slug !== pub.slug
+        )
+      : [];
 
   return (
     <div className="space-y-8">
@@ -967,6 +1649,12 @@ export default async function PublicationDetailPage(context: {
         <h1 className="type-page max-w-3xl">
           {pub.title.replace(/^Unsubmitted research draft\.\s*/i, "")}
         </h1>
+
+        {pub.track === "companion-report" && pub.companionReport.subtitle ? (
+          <p className="max-w-3xl text-sm leading-6 text-[var(--ink-secondary)]">
+            {pub.companionReport.subtitle}
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
           <Badge
@@ -986,19 +1674,42 @@ export default async function PublicationDetailPage(context: {
             </span>
           ) : null}
           <time dateTime={pub.date}>{pub.date}</time>
-          <span>
-            {pub.readMinutes} min read · {pub.wordCount.toLocaleString()} words
-          </span>
+          {pub.track === "companion-report" ? (
+            <span>
+              {pub.companionReport.pageCount} pages ·{" "}
+              {pub.companionReport.claimLedgerSummary.claimCount} claims ·{" "}
+              {pub.companionReport.claimLedgerSummary.evidenceValueCount.toLocaleString()}{" "}
+              evidence values
+            </span>
+          ) : (
+            <span>
+              {pub.readMinutes} min read · {pub.wordCount.toLocaleString()}{" "}
+              words
+            </span>
+          )}
         </div>
       </header>
 
-      {pub.track !== "technical-report" && pub.isUnsubmitted ? (
+      {pub.track === "companion-report" ? (
+        <Callout tone="warn" title="Unsubmitted companion technical report">
+          This unsubmitted report is part of a three-report technical audit
+          sharing evidence from the same 167-source Gaia DR4 screen (48 primary
+          passes, zero confirmed new discoveries, zero qualified drafts). Claim
+          ledgers audit recorded repository values; they do not establish
+          independent observational confirmation or peer review.
+        </Callout>
+      ) : pub.track !== "technical-report" && pub.isUnsubmitted ? (
         <Callout tone="warn" title="Before journal submission">
           {PUBLICATIONS_COPY.unsubmittedNotice}
         </Callout>
       ) : null}
 
-      {pub.track === "catalog-preprint" ? (
+      {pub.track === "companion-report" ? (
+        <CompanionReportReader
+          report={pub.companionReport}
+          siblingReports={siblingCompanionReports}
+        />
+      ) : pub.track === "catalog-preprint" ? (
         <CatalogPreprintReader preprint={pub.preprint} />
       ) : pub.track === "candidate-draft" ? (
         <CandidateDraftReader draft={pub.draft} pathToHref={pub.pathToHref} />
