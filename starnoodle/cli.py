@@ -26,7 +26,7 @@ from starnoodle.gaia import (
     load_epoch_rv,
 )
 from starnoodle.hunt import fetch_and_hunt, format_hunt_markdown, format_hunt_report, hunt_directory
-from starnoodle.integrity import atomic_write
+from starnoodle.integrity import atomic_write, sanitize_json
 from starnoodle.orbit import (
     ELEMENTS,
     JointOrbitResult,
@@ -44,6 +44,10 @@ from starnoodle.verify import check_original_scan_context
 
 DEFAULT_TARGETS = ("gaia4", "bh3")
 _BENCHMARK_BY_SID = {b.source_id: b for b in BENCHMARKS.values() if b.key != "bh3-combined"}
+
+
+def _dump_json(payload: object) -> str:
+    return json.dumps(sanitize_json(payload), indent=2, allow_nan=False)
 
 
 def _resolve_target(spec: str) -> dict[str, Any]:
@@ -175,7 +179,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR, help="Directory containing CSVs")
     parser.add_argument("--max-period", type=float, default=None, help="Maximum search period in days")
-    parser.add_argument("--min-period", type=float, default=10.0, help="Minimum search period in days")
+    parser.add_argument(
+        "--min-period",
+        type=float,
+        default=None,
+        help="Minimum search period in days (default: 10.0 for astrometry, 1.5 for --rv-only)",
+    )
     parser.add_argument("--clip-sigma", type=float, default=3.0, help="Within-transit CCD clipping threshold")
     parser.add_argument(
         "--transit-clip-sigma", type=float, default=3.0, help="Iterative transit-level outlier clipping threshold"
@@ -281,7 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-live-metadata",
         action="store_true",
-        help="Skip live TAP/VizieR metadata fetches during --daemon cycles",
+        help="Skip live TAP/VizieR metadata fetches during --daemon, --verify-all, or --verify-and-write",
     )
     parser.add_argument(
         "--name",
@@ -348,11 +357,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.no_writer and not args.daemon:
         parser.error("--no-writer requires --daemon")
+    if args.workers < 1:
+        parser.error("workers must be positive")
+    if args.min_period is not None and args.min_period <= 0:
+        parser.error("--min-period must be positive")
+    astro_min_period = args.min_period if args.min_period is not None else 10.0
+    rv_min_period = args.min_period if args.min_period is not None else 1.5
     db_only_flags = [
         flag
         for flag, active in (
             ("--status", args.status),
             ("--verify-all", args.verify_all),
+            ("--verify-catalogs", args.verify_catalogs is not None),
+            ("--multiwavelength", args.multiwavelength is not None),
             ("--export-paper", args.export_paper is not None),
             ("--export-submission", args.export_submission is not None),
             ("--ingest", bool(args.ingest)),
@@ -417,8 +434,6 @@ def main(argv: list[str] | None = None) -> int:
             or args.targets
         ):
             parser.error("run --verify-and-write separately from cycle, daemon, calibration, hunts and target fits")
-        if args.workers < 1:
-            parser.error("workers must be positive")
     if args.score_eclipses is not None and args.db is None:
         parser.error("--score-eclipses requires --db")
     if args.score_eclipses is not None and (args.cycle or args.daemon):
@@ -457,15 +472,14 @@ def main(argv: list[str] | None = None) -> int:
             out_path=args.calibrate,
         )
         print(
-            json.dumps(
+            _dump_json(
                 {
                     "out_path": str(args.calibrate),
                     "elapsed_s": cal["elapsed_s"],
                     "far": cal["far"],
                     "completeness_overall": cal["completeness"]["overall"],
                     "benchmarks": len(cal["benchmarks"]),
-                },
-                indent=2,
+                }
             )
         )
         return 0
@@ -477,10 +491,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         df_rv = load_epoch_rv(rv_source, raw_dir=args.raw_dir)
         t0 = time.perf_counter()
-        rv_res = fit_rv_orbit(df_rv, max_period=args.max_period)
+        rv_res = fit_rv_orbit(df_rv, min_period=rv_min_period, max_period=args.max_period)
         elapsed_s = time.perf_counter() - t0
         if args.json:
-            print(json.dumps({"target": spec, "elapsed_s": elapsed_s, **rv_res.to_dict()}, indent=2))
+            print(_dump_json({"target": spec, "elapsed_s": elapsed_s, **rv_res.to_dict()}))
         else:
             print(f"\n=== Pure-RV Orbit Fit: {spec} ({rv_res.n_rv}/{rv_res.n_rv_total} RVs, {elapsed_s:.2f} s) ===")
             print(
@@ -504,14 +518,14 @@ def main(argv: list[str] | None = None) -> int:
         orb1 = fit_orbit(
             df,
             max_period=max_period,
-            min_period=args.min_period,
+            min_period=astro_min_period,
             clip_sigma=args.clip_sigma,
             transit_clip_sigma=args.transit_clip_sigma,
         )
         orb2, dbic_2nd = screen_residual_orbit(
             df,
             orb1,
-            min_period=args.min_period,
+            min_period=astro_min_period,
             clip_sigma=args.clip_sigma,
             transit_clip_sigma=args.transit_clip_sigma,
         )
@@ -519,7 +533,7 @@ def main(argv: list[str] | None = None) -> int:
         scan_context = check_original_scan_context(df, orb1, clip_sigma=args.clip_sigma)
         if args.json:
             print(
-                json.dumps(
+                _dump_json(
                     {
                         "target": args.screen_residuals,
                         "candidate_2nd_orbit": detected,
@@ -527,8 +541,7 @@ def main(argv: list[str] | None = None) -> int:
                         "dbic_2nd_vs_1st": dbic_2nd,
                         "orbit1": orb1.to_dict(),
                         "orbit2": orb2.to_dict(),
-                    },
-                    indent=2,
+                    }
                 )
             )
         else:
@@ -574,9 +587,8 @@ def main(argv: list[str] | None = None) -> int:
             )
             history = run_daemon(cfg)
             print(
-                json.dumps(
-                    {"daemon_cycles": len(history), "status_path": str(cfg.resolved_status_path), "history": history},
-                    indent=2,
+                _dump_json(
+                    {"daemon_cycles": len(history), "status_path": str(cfg.resolved_status_path), "history": history}
                 )
             )
             return 0
@@ -593,11 +605,11 @@ def main(argv: list[str] | None = None) -> int:
                 cat_sum = cat.summary()
                 if args.json:
                     summary["status"] = cat_sum
-                    print(json.dumps(summary, indent=2))
+                    print(_dump_json(summary))
                 else:
                     print(format_catalog_status(cat_sum))
             else:
-                print(json.dumps(summary, indent=2))
+                print(_dump_json(summary))
             return 0
         if args.harvest:
             summary["harvest"] = cat.harvest(limit=args.limit if args.limit is not None else 10, use_rv=True)
@@ -639,7 +651,7 @@ def main(argv: list[str] | None = None) -> int:
             summary["verify_all"] = cat.verify_all(
                 catalogs_path=cat_path,
                 multiwavelength_path=mw_path,
-                live=(cat_path is None or mw_path is None),
+                live=(not args.no_live_metadata) and (cat_path is None or mw_path is None),
             )
         if args.assign_designations:
             assigned = cat.assign_designations()
@@ -649,9 +661,7 @@ def main(argv: list[str] | None = None) -> int:
             summary["named"] = cat.set_custom_name(int(sid_str), custom_name)
         if args.designation is not None:
             sid_str, des_code = args.designation
-            existing_rows = [r for r in cat.query_results() if int(r["source_id"]) == int(sid_str)]
-            existing_name = existing_rows[0].get("custom_name") if existing_rows else None
-            summary["designated"] = cat.set_custom_name(int(sid_str), existing_name, designation=des_code)
+            summary["designated"] = cat.set_custom_name(int(sid_str), designation=des_code, preserve_name=True)
         if args.verify_and_write is not None:
             cat_path = args.verify_catalogs or args.raw_dir / "verification_catalogs.json"
             mw_path = args.multiwavelength or args.raw_dir / "multiwavelength.json"
@@ -704,11 +714,11 @@ def main(argv: list[str] | None = None) -> int:
             cat_sum = cat.summary()
             if args.json:
                 summary["status"] = cat_sum
-                print(json.dumps(summary, indent=2))
+                print(_dump_json(summary))
             else:
                 print(format_catalog_status(cat_sum))
         else:
-            print(json.dumps(summary, indent=2))
+            print(_dump_json(summary))
         return 0
 
     if args.fetch_hunt is not None:
@@ -718,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
             out_dir,
             limit=args.limit if args.limit is not None else 10,
             max_period=args.max_period,
-            min_period=args.min_period,
+            min_period=astro_min_period,
             clip_sigma=args.clip_sigma,
             transit_clip_sigma=args.transit_clip_sigma,
         )
@@ -728,7 +738,7 @@ def main(argv: list[str] | None = None) -> int:
                 format_hunt_markdown(candidates, title=f"Gaia DR4 Orbit Hunt ({args.fetch_hunt}): {out_dir}"),
             )
         if args.json:
-            print(json.dumps([c.to_dict() for c in candidates], indent=2))
+            print(_dump_json([c.to_dict() for c in candidates]))
         else:
             print(format_hunt_report(candidates))
         return 0
@@ -739,7 +749,7 @@ def main(argv: list[str] | None = None) -> int:
             use_rv=args.rv,
             m1_default=args.m1,
             max_period=args.max_period,
-            min_period=args.min_period,
+            min_period=astro_min_period,
             clip_sigma=args.clip_sigma,
             transit_clip_sigma=args.transit_clip_sigma,
         )
@@ -749,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
                 format_hunt_markdown(candidates, title=f"Gaia DR4 Orbit Hunt: {args.hunt}"),
             )
         if args.json:
-            print(json.dumps([c.to_dict() for c in candidates], indent=2))
+            print(_dump_json([c.to_dict() for c in candidates]))
         else:
             print(format_hunt_report(candidates))
         return 0
@@ -778,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
                 df,
                 df_rv,
                 max_period=max_period,
-                min_period=args.min_period,
+                min_period=astro_min_period,
                 clip_sigma=args.clip_sigma,
                 transit_clip_sigma=args.transit_clip_sigma,
             )
@@ -786,7 +796,7 @@ def main(argv: list[str] | None = None) -> int:
             res = fit_orbit(
                 df,
                 max_period=max_period,
-                min_period=args.min_period,
+                min_period=astro_min_period,
                 clip_sigma=args.clip_sigma,
                 transit_clip_sigma=args.transit_clip_sigma,
             )
@@ -832,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     if args.json:
-        print(json.dumps(summaries, indent=2))
+        print(_dump_json(summaries))
     return 0
 
 

@@ -24,6 +24,7 @@ from starnoodle.solvers.astrometry import (
 )
 from starnoodle.solvers.kepler import thiele_innes
 from starnoodle.solvers.radial_velocity import JointOrbitResult
+from starnoodle.sources.verify_catalogs import classify_blend_risk
 
 # Gaia scanning-law precession (63.0 d) harmonics and Earth-orbit aliases.
 STRICT_ALIAS_PERIODS = (31.5, 63.0)
@@ -394,8 +395,16 @@ def check_residual_diagnostics(dt: pd.DataFrame, result: OrbitResult) -> Verific
     coef_orb, _ = linear_fit(mat_orb, w, err, result.jitter)
     z = (w - mat_orb @ coef_orb) / sig
 
-    sw_p = float(shapiro(z).pvalue) if 3 <= len(z) <= 5000 else 1.0
-    kurt = float(kurtosis(z, fisher=True)) if len(z) >= 4 else 0.0
+    if 3 <= len(z) <= 5000 and float(np.std(z)) > 1e-12:
+        raw_sw_p = float(shapiro(z).pvalue)
+        sw_p = raw_sw_p if np.isfinite(raw_sw_p) else 1.0
+    else:
+        sw_p = 1.0
+    if len(z) >= 4 and float(np.std(z)) > 1e-12:
+        raw_kurt = float(kurtosis(z, fisher=True))
+        kurt = raw_kurt if np.isfinite(raw_kurt) else 0.0
+    else:
+        kurt = 0.0
     denom = float(np.sum(z**2))
     dw = float(np.sum(np.diff(z) ** 2) / max(denom, 1e-12)) if len(z) >= 3 else 2.0
     if len(z) >= 3 and np.std(z[:-1]) > 1e-12 and np.std(z[1:]) > 1e-12:
@@ -570,24 +579,6 @@ def check_dark_companion_exclusion(
     )
 
 
-def _classify_neighbor_risk(neighbors: list[dict[str, Any]]) -> str:
-    risk = "NONE"
-    for nb in neighbors:
-        sep = nb.get("sep_arcsec")
-        dg = nb.get("delta_g")
-        if sep is None or not np.isfinite(sep):
-            continue
-        sep_f = float(sep)
-        dg_f = float(dg) if dg is not None and np.isfinite(dg) else 99.0
-        if sep_f < 1.0 or (sep_f < 2.0 and dg_f < 4.0):
-            return "HIGH"
-        if (2.0 <= sep_f < 5.0 and dg_f < 3.0) or (sep_f < 2.0 and dg_f >= 4.0):
-            risk = "MODERATE"
-        elif risk == "NONE":
-            risk = "LOW"
-    return risk
-
-
 def check_neighbor_and_nss(
     neighbor_data: dict[str, Any] | None = None,
     nss_data: dict[str, Any] | None = None,
@@ -602,7 +593,7 @@ def check_neighbor_and_nss(
         nb_detail = "Neighbor cone search not yet cached"
     else:
         neighbors = nb_out.get("neighbors") or []
-        risk = str(nb_out.get("blend_risk") or _classify_neighbor_risk(neighbors)).upper()
+        risk = str(nb_out.get("blend_risk") or classify_blend_risk(neighbors)).upper()
         nb_out["blend_risk"] = risk
         if risk == "UNKNOWN":
             status = "UNAVAILABLE"

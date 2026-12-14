@@ -193,8 +193,16 @@ def tap_query(
     tap_url: str = TAP_URL,
 ) -> pd.DataFrame:
     """Run a synchronous ADQL query against the ESA Gaia TAP service and return a DataFrame."""
-    params = urlencode({"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": adql})
-    req = Request(f"{tap_url}?{params}", headers={"User-Agent": "starnoodle/0.1"})
+    body = urlencode({"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": adql}).encode("utf-8")
+    req = Request(
+        tap_url,
+        data=body,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "starnoodle/0.1",
+        },
+        method="POST",
+    )
     payload = http_fetch(req, timeout=timeout, retries=retries, backoff=backoff, label="Gaia TAP query")
     return parse_tap_csv(payload)
 
@@ -457,31 +465,41 @@ def query_unmodeled_candidates(
         return pd.DataFrame(columns=out_cols)
 
     df = pd.concat(non_empty, ignore_index=True).drop_duplicates(subset=["source_id"])
-    ids_sql = ",".join(str(exact_source_id(sid)) for sid in df["source_id"])
-    nss = query_fn(
-        f"SELECT source_id FROM gaiadr4.nss_two_body_orbit WHERE source_id IN ({ids_sql})",
-        timeout=timeout,
-        retries=retries,
-    )
-    acc = query_fn(
-        f"SELECT source_id FROM gaiadr4.nss_acceleration_astro WHERE source_id IN ({ids_sql})",
-        timeout=timeout,
-        retries=retries,
-    )
-    excluded = set(nss["source_id"].astype(int)) | set(acc["source_id"].astype(int))
-    df = df[~df["source_id"].astype(int).isin(excluded)]
+    all_ids = [exact_source_id(sid) for sid in df["source_id"]]
+    excluded: set[int] = set()
+    for i in range(0, len(all_ids), 200):
+        batch_sql = ",".join(str(sid) for sid in all_ids[i : i + 200])
+        for table_name in (
+            "gaiadr4.nss_two_body_orbit",
+            "gaiadr4.nss_acceleration_astro",
+            "gaiadr4.bh_two_body_orbit",
+        ):
+            hit_df = query_fn(
+                f"SELECT source_id FROM {table_name} WHERE source_id IN ({batch_sql})",
+                timeout=timeout,
+                retries=retries,
+            )
+            if not hit_df.empty and "source_id" in hit_df.columns:
+                excluded.update(exact_source_id(sid) for sid in hit_df["source_id"])
+    df = df[~df["source_id"].map(exact_source_id).isin(excluded)]
     if df.empty:
         return pd.DataFrame(columns=out_cols)
 
     sort_col = sort_by if sort_by in df.columns else "ruwe"
     df = df.sort_values(sort_col, ascending=False, ignore_index=True).head(limit)
 
-    ids_sql = ",".join(str(exact_source_id(sid)) for sid in df["source_id"])
-    ap = query_fn(
-        f"SELECT source_id, mass_flame, mass_gspphot, teff_gspphot FROM gaiadr4.ap_xp WHERE source_id IN ({ids_sql})",
-        timeout=timeout,
-        retries=retries,
-    )
+    top_ids = [exact_source_id(sid) for sid in df["source_id"]]
+    ap_parts: list[pd.DataFrame] = []
+    for i in range(0, len(top_ids), 200):
+        batch_sql = ",".join(str(sid) for sid in top_ids[i : i + 200])
+        part = query_fn(
+            f"SELECT source_id, mass_flame, mass_gspphot, teff_gspphot FROM gaiadr4.ap_xp WHERE source_id IN ({batch_sql})",
+            timeout=timeout,
+            retries=retries,
+        )
+        if not part.empty:
+            ap_parts.append(part)
+    ap = pd.concat(ap_parts, ignore_index=True) if ap_parts else pd.DataFrame()
     if not ap.empty:
         ap = ap.drop_duplicates(subset=["source_id"])
         df = df.merge(ap, on="source_id", how="left")

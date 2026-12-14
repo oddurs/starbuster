@@ -333,39 +333,114 @@ def _sample_marginalized_is(
     base_w = base / sigma[:, None]
     c_w = cos_th / sigma
     s_w = sin_th / sigma
+    g_bb = base_w.T @ base_w
+    rhs_b = base_w.T @ y_w
+    diag_lin = np.arange(n_lin)
 
-    def _eval_marginalized_3d(
-        per_i: float, ecc_i: float, tp_i: float
-    ) -> tuple[float, np.ndarray | None, np.ndarray | None]:
+    def _eval_marginalized_batch(
+        pts: np.ndarray, z_noise: np.ndarray, *, chunk_size: int = 512
+    ) -> tuple[np.ndarray, np.ndarray]:
+        n_pts = len(pts)
+        lp_out = np.full(n_pts, -np.inf, dtype=float)
+        draws_out = np.empty((n_pts, n_lin), dtype=float)
+        for start in range(0, n_pts, chunk_size):
+            end = min(start + chunk_size, n_pts)
+            p_sub = pts[start:end]
+            z_sub = z_noise[start:end]
+            per_sub = p_sub[:, 0]
+            ecc_sub = p_sub[:, 1]
+            tp_sub = p_sub[:, 2]
+            in_supp = (
+                (per_sub > 2.0)
+                & (per_sub < max_period)
+                & (ecc_sub >= 0.0)
+                & (ecc_sub < 0.995)
+                & (tp_sub >= result.t_periastron - 0.5 * per_sub)
+                & (tp_sub < result.t_periastron + 0.5 * per_sub)
+            )
+            if not np.any(in_supp):
+                continue
+            idx_ok = np.flatnonzero(in_supp)
+            per_ok = per_sub[idx_ok]
+            ecc_ok = ecc_sub[idx_ok]
+            tp_ok = tp_sub[idx_ok]
+            z_ok = z_sub[idx_ok]
+            m_cnt = len(idx_ok)
+
+            x_b, y_b = kepler_xy(t_days[None, :], per_ok[:, None], ecc_ok[:, None], tp_ok[:, None])
+            orb = np.stack([x_b * c_w, x_b * s_w, y_b * c_w, y_b * s_w], axis=-1)
+            g_bo = np.matmul(base_w.T, orb)
+            g_oo = np.matmul(orb.swapaxes(-1, -2), orb)
+
+            gram = np.empty((m_cnt, n_lin, n_lin), dtype=float)
+            gram[:, :n_base, :n_base] = g_bb
+            gram[:, :n_base, n_base:] = g_bo
+            gram[:, n_base:, :n_base] = g_bo.swapaxes(-1, -2)
+            gram[:, n_base:, n_base:] = g_oo
+            gram[:, diag_lin, diag_lin] += _COEFFICIENT_PRECISION
+
+            rhs = np.empty((m_cnt, n_lin), dtype=float)
+            rhs[:, :n_base] = rhs_b
+            rhs[:, n_base:] = np.matmul(orb.swapaxes(-1, -2), y_w)
+
+            try:
+                chol_g = np.linalg.cholesky(gram)
+                chol_ok = np.ones(m_cnt, dtype=bool)
+            except np.linalg.LinAlgError:
+                chol_g = np.broadcast_to(np.eye(n_lin), (m_cnt, n_lin, n_lin)).copy()
+                chol_ok = np.zeros(m_cnt, dtype=bool)
+                for j in range(m_cnt):
+                    try:
+                        chol_g[j] = np.linalg.cholesky(gram[j])
+                        chol_ok[j] = True
+                    except np.linalg.LinAlgError:
+                        continue
+
+            u_rhs = np.linalg.solve(chol_g, rhs[..., None])[..., 0]
+            rhs2 = np.stack([u_rhs, z_ok], axis=-1)
+            sol2 = np.linalg.solve(chol_g.swapaxes(-1, -2), rhs2)
+            mu_l = sol2[:, :, 0]
+            eps_draw = sol2[:, :, 1]
+
+            pred = mu_l[:, :n_base] @ base_w.T + np.matmul(orb, mu_l[:, n_base:, None])[..., 0]
+            resid = y_w[None, :] - pred
+            rss = np.sum(resid * resid, axis=-1)
+            penalty = _COEFFICIENT_PRECISION * np.sum(mu_l * mu_l, axis=-1)
+            log_det_g = 2.0 * np.sum(np.log(chol_g[:, diag_lin, diag_lin]), axis=-1)
+            lp_sub = -np.log(per_ok) - 0.5 * (rss + penalty + log_det_g)
+
+            valid_local = idx_ok[chol_ok]
+            lp_out[start + valid_local] = lp_sub[chol_ok]
+            draws_out[start + valid_local] = mu_l[chol_ok] + eps_draw[chol_ok]
+        return lp_out, draws_out
+
+    def _eval_marginalized_3d(per_i: float, ecc_i: float, tp_i: float) -> float:
         prior = _log_orbit_prior(per_i, ecc_i, tp_i, result.t_periastron, max_period)
         if not np.isfinite(prior):
-            return -np.inf, None, None
+            return -np.inf
         x, yk = kepler_xy(t_days, per_i, ecc_i, tp_i)
-        m_w = np.column_stack([base_w, x * c_w, x * s_w, yk * c_w, yk * s_w])
-        gram = m_w.T @ m_w
-        gram[np.arange(n_lin), np.arange(n_lin)] += _COEFFICIENT_PRECISION
+        orb = np.column_stack([x * c_w, x * s_w, yk * c_w, yk * s_w])
+        g_bo = base_w.T @ orb
+        gram = np.empty((n_lin, n_lin), dtype=float)
+        gram[:n_base, :n_base] = g_bb
+        gram[:n_base, n_base:] = g_bo
+        gram[n_base:, :n_base] = g_bo.T
+        gram[n_base:, n_base:] = orb.T @ orb
+        gram[diag_lin, diag_lin] += _COEFFICIENT_PRECISION
         try:
             chol_g = np.linalg.cholesky(gram)
         except np.linalg.LinAlgError:
-            return -np.inf, None, None
-        rhs = m_w.T @ y_w
+            return -np.inf
+        rhs = np.concatenate([rhs_b, orb.T @ y_w])
         mu_l = np.linalg.solve(chol_g.T, np.linalg.solve(chol_g, rhs))
-        resid = y_w - m_w @ mu_l
+        resid = y_w - (base_w @ mu_l[:n_base] + orb @ mu_l[n_base:])
         log_det_g = 2.0 * float(np.sum(np.log(np.diag(chol_g))))
         penalty = _COEFFICIENT_PRECISION * float(mu_l @ mu_l)
-        return prior - 0.5 * (float(resid @ resid) + penalty + log_det_g), mu_l, chol_g
+        return prior - 0.5 * (float(resid @ resid) + penalty + log_det_g)
 
     n_valid = len(props)
-    log_p = np.full(n_valid, -np.inf, dtype=float)
-    lin_draws = np.empty((n_valid, n_lin), dtype=float)
     z_lin = rng.standard_normal((n_valid, n_lin))
-
-    for i in range(n_valid):
-        lp, mu_l, chol_g = _eval_marginalized_3d(float(props[i, 0]), float(props[i, 1]), float(props[i, 2]))
-        if mu_l is None or chol_g is None:
-            continue
-        log_p[i] = lp
-        lin_draws[i] = mu_l + np.linalg.solve(chol_g.T, z_lin[i])
+    log_p, lin_draws = _eval_marginalized_batch(props, z_lin)
 
     ok = np.isfinite(log_p) & (lin_draws[:, 2] > 0.0)
     props = props[ok]
@@ -386,31 +461,27 @@ def _sample_marginalized_is(
         init3 = np.empty((n_walk, 3), dtype=float)
         init3[0] = mu3
         for k in range(1, n_walk):
-            for _ in range(50):
-                cand = mu3 + 0.15 * (chol3 @ rng.standard_normal(3))
-                if supported(cand):
-                    init3[k] = cand
+            placed = False
+            for scale in (0.15, 0.05, 0.01, 1e-3, 1e-4, 1e-5):
+                for _ in range(30):
+                    cand = mu3 + scale * (chol3 @ rng.standard_normal(3))
+                    if supported(cand):
+                        init3[k] = cand
+                        placed = True
+                        break
+                if placed:
                     break
-            else:
+            if not placed:
                 init3[k] = mu3
 
         def _log_prob_3d(theta3: np.ndarray) -> float:
-            lp_val, _, _ = _eval_marginalized_3d(float(theta3[0]), float(theta3[1]), float(theta3[2]))
-            return lp_val
+            return _eval_marginalized_3d(float(theta3[0]), float(theta3[1]), float(theta3[2]))
 
         chain3, chain_ess, chain_accept = _goodman_weare_mcmc(_log_prob_3d, init3, n_steps=1200, burn=200, rng=rng)
         n_m = len(chain3)
         z_m = rng.standard_normal((n_m, n_lin))
-        lin_m = np.empty((n_m, n_lin), dtype=float)
-        keep_m = np.zeros(n_m, dtype=bool)
-        for i in range(n_m):
-            lp_val, mu_l, chol_g = _eval_marginalized_3d(float(chain3[i, 0]), float(chain3[i, 1]), float(chain3[i, 2]))
-            if mu_l is None or chol_g is None or not np.isfinite(lp_val):
-                continue
-            draw_l = mu_l + np.linalg.solve(chol_g.T, z_m[i])
-            if draw_l[2] > 0.0:
-                lin_m[i] = draw_l
-                keep_m[i] = True
+        lp_m, lin_m = _eval_marginalized_batch(chain3, z_m)
+        keep_m = np.isfinite(lp_m) & (lin_m[:, 2] > 0.0)
         if int(np.sum(keep_m)) >= 50:
             props = chain3[keep_m]
             lin_draws = lin_m[keep_m]
@@ -530,19 +601,32 @@ def _sample_joint_mcmc(
         v_mod = radial_velocity_model(t_rv_days, per, ecc, tp, plx, a0, np.degrees(inc_r), np.degrees(wr), gam)
         return np.concatenate([(w - w_mod) / sig_a, (v_obs - v_mod) / sig_v])
 
+    f0_13 = _resid13(p_map)
     jac13 = np.empty((len(w) + len(v_obs), 13), dtype=float)
     for k in range(13):
         step = np.zeros(13, dtype=float)
         h = 1e-6 * max(abs(float(p_map[k])), 1e-3)
-        if k == 1 and p_map[1] + h >= 0.998:
-            h = -h
         step[k] = h
-        jac13[:, k] = (_resid13(p_map + step) - _resid13(p_map - step)) / (2.0 * h)
+        if (k == 1 and p_map[1] - h < 0.0) or (k in (0, 5, 8, 9) and p_map[k] - h <= 0.0):
+            jac13[:, k] = (_resid13(p_map + step) - f0_13) / h
+        elif (k == 1 and p_map[1] + h >= 0.999) or (k == 9 and p_map[9] + h >= np.pi):
+            jac13[:, k] = (f0_13 - _resid13(p_map - step)) / h
+        else:
+            jac13[:, k] = (_resid13(p_map + step) - _resid13(p_map - step)) / (2.0 * h)
     _, sv, vt = np.linalg.svd(jac13, full_matrices=False)
     _require_rank(sv, jac13.shape[1])
     cov13 = (vt.T / sv**2) @ vt
-    cov13 = 0.5 * (cov13 + cov13.T) + np.eye(13) * 1e-14
-    chol13 = np.linalg.cholesky(cov13)
+    base_cov13 = 0.5 * (cov13 + cov13.T)
+    diag_scale13 = np.maximum(np.abs(np.diag(base_cov13)), 1.0)
+    chol13: np.ndarray | None = None
+    for eps in (1e-14, 1e-12, 1e-10, 1e-8, 1e-6, 1e-4):
+        try:
+            chol13 = np.linalg.cholesky(base_cov13 + np.diag(eps * diag_scale13))
+            break
+        except np.linalg.LinAlgError:
+            continue
+    if chol13 is None:
+        raise RuntimeError("joint covariance matrix is not positive definite")
 
     def log_prob(p: np.ndarray) -> float:
         prior = _joint_log_prior(p, p_map, max_period)
@@ -559,12 +643,17 @@ def _sample_joint_mcmc(
         nw += 1
     init_pos = np.empty((nw, 13), dtype=float)
     for i in range(nw):
-        for _ in range(50):
-            cand = p_map + 0.25 * (chol13 @ rng.standard_normal(13))
-            if np.isfinite(log_prob(cand)):
-                init_pos[i] = cand
+        placed = False
+        for scale in (0.25, 0.1, 0.03, 0.01, 1e-3, 1e-4, 1e-5):
+            for _ in range(30):
+                cand = p_map + scale * (chol13 @ rng.standard_normal(13))
+                if np.isfinite(log_prob(cand)):
+                    init_pos[i] = cand
+                    placed = True
+                    break
+            if placed:
                 break
-        else:
+        if not placed:
             init_pos[i] = p_map
 
     flat, ess, acc_rate = _goodman_weare_mcmc(log_prob, init_pos, n_steps=n_steps, burn=burn, rng=rng)

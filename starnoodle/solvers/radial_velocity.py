@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import least_squares
+from scipy.optimize import OptimizeResult, least_squares
 
 from starnoodle.solvers.astrometry import (
     ObservationMask,
@@ -152,7 +152,12 @@ def rv_grid_search(
     for period in periods:
         u = ((t_rv_days[None, :] / period - phases[:, None]) % 1.0) * n_bins
         idx = u.astype(np.intp)
-        frac = (u - idx)[None, :, :]
+        frac_u = u - idx
+        wrap = idx >= n_bins
+        if np.any(wrap):
+            idx = np.where(wrap, 0, idx)
+            frac_u = np.where(wrap, 0.0, frac_u)
+        frac = frac_u[None, :, :]
         c_nu = (cos_tab[:, idx] + frac * (cos_tab[:, idx + 1] - cos_tab[:, idx])).reshape(n_ecc * n_ph, -1)
         s_nu = (sin_tab[:, idx] + frac * (sin_tab[:, idx + 1] - sin_tab[:, idx])).reshape(n_ecc * n_ph, -1)
 
@@ -215,6 +220,10 @@ def fit_rv_orbit(
     t_days = df_rv["t"].values.astype(float) * DAYS_PER_YEAR
     v_obs = df_rv["rv"].values.astype(float)
     v_err = df_rv["rv_err"].values.astype(float)
+    if not (np.isfinite(t_days).all() and np.isfinite(v_obs).all() and np.isfinite(v_err).all()):
+        raise ValueError("df_rv t, rv, and rv_err must be finite")
+    if np.any(v_err <= 0.0):
+        raise ValueError("df_rv rv_err must be positive")
     baseline = float(t_days.max() - t_days.min())
     if baseline <= 0.0:
         raise ValueError("df_rv must span a positive time baseline")
@@ -313,14 +322,18 @@ def fit_rv_orbit(
         v_mod = q[3] + q[4] * (cos_nu * cw - sin_nu * sw + q[1] * cw)
         return (v_obs - v_mod) / sig_final
 
+    f0_rv = _rv_res6(p6)
     jac6 = np.empty((n_rv, 6), dtype=float)
     for k in range(6):
         step = np.zeros(6, dtype=float)
         h = 1e-6 * max(abs(float(p6[k])), 1e-3)
-        if k == 1 and p6[1] + h >= 0.999:
-            h = -h
         step[k] = h
-        jac6[:, k] = (_rv_res6(p6 + step) - _rv_res6(p6 - step)) / (2.0 * h)
+        if (k == 1 and p6[1] - h < 0.0) or (k in (0, 4) and p6[k] - h <= 0.0):
+            jac6[:, k] = (_rv_res6(p6 + step) - f0_rv) / h
+        elif k == 1 and p6[1] + h >= 0.999:
+            jac6[:, k] = (f0_rv - _rv_res6(p6 - step)) / h
+        else:
+            jac6[:, k] = (_rv_res6(p6 + step) - _rv_res6(p6 - step)) / (2.0 * h)
     _, sv, vt = np.linalg.svd(jac6, full_matrices=False)
     _require_rank(sv, 6)
     cov6 = (vt.T / sv**2) @ vt
@@ -423,6 +436,10 @@ def fit_joint_orbit(
     t_rv_days = df_rv["t"].values.astype(float) * DAYS_PER_YEAR
     v_obs = df_rv["rv"].values.astype(float)
     v_err = df_rv["rv_err"].values.astype(float)
+    if not (np.isfinite(t_rv_days).all() and np.isfinite(v_obs).all() and np.isfinite(v_err).all()):
+        raise ValueError("df_rv t, rv, and rv_err must be finite")
+    if np.any(v_err <= 0.0):
+        raise ValueError("df_rv rv_err must be positive")
     n_rv = len(v_obs)
     iv_rv = 1.0 / (v_err**2)
 
@@ -531,12 +548,13 @@ def fit_joint_orbit(
         p_start: np.ndarray,
         j_a0: float,
         j_v0: float,
-    ) -> tuple[np.ndarray, float, float, object]:
+    ) -> tuple[np.ndarray, float, float, OptimizeResult]:
         p_cur = p_start
         j_a, j_v = j_a0, j_v0
         dof_a = max(len(w) - 12, 1)
         dof_v = max(n_rv - 1, 1)
-        sol_cur = None
+        sol_cur: OptimizeResult | None = None
+        converged_jitter = False
         for _ in range(6):
             sig_a = np.hypot(err, j_a)
             sig_v = np.hypot(v_err, j_v)
@@ -558,8 +576,25 @@ def fit_joint_orbit(
             new_j_v = solve_jitter(v_obs - v_mod, v_err, dof_v) if n_rv > 2 else 0.0
             if abs(new_j_a - j_a) < 1e-5 and abs(new_j_v - j_v) < 1e-4:
                 j_a, j_v = new_j_a, new_j_v
+                converged_jitter = True
                 break
             j_a, j_v = new_j_a, new_j_v
+        if not converged_jitter:
+            sig_a = np.hypot(err, j_a)
+            sig_v = np.hypot(v_err, j_v)
+
+            def final_residuals(
+                params: np.ndarray,
+                _sa: np.ndarray = sig_a,
+                _sv: np.ndarray = sig_v,
+            ) -> np.ndarray:
+                w_mod, v_mod = _model_eval(params, base, sin_th, cos_th, t_days)
+                return np.concatenate([(w - w_mod) / _sa, (v_obs - v_mod) / _sv])
+
+            sol_cur = least_squares(final_residuals, p_cur, bounds=(lo, hi), x_scale="jac")
+            if not _converged(sol_cur):
+                raise RuntimeError("joint orbit refit did not converge")
+            p_cur = sol_cur.x
         assert sol_cur is not None
         return p_cur, j_a, j_v, sol_cur
 
@@ -594,20 +629,24 @@ def fit_joint_orbit(
             n_rv = len(v_obs)
             p, jitter, rv_jitter, sol = _refine_joint(p, jitter, 0.0)
 
-    _, sv, vt = np.linalg.svd(sol.jac, full_matrices=False)  # type: ignore[attr-defined]
+    _, sv, vt = np.linalg.svd(sol.jac, full_matrices=False)
     _require_rank(sv, 13)
     cov = (vt.T / sv**2) @ vt
     se = np.sqrt(np.maximum(0.0, np.diag(cov)))
 
     per, ecc, tp, _, _, plx, pma, pmd, a0, inc_r, wr, or_, gam = p
-    fm_best = float(astrometric_mass_function(a0, plx, per))
-    if a0 > 0.0 and plx > 0.0 and per > 0.0:
-        g_fm = np.zeros(13, dtype=float)
-        g_fm[0] = -2.0 * fm_best / per
-        g_fm[5] = -3.0 * fm_best / plx
-        g_fm[8] = 3.0 * fm_best / a0
-        fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+    if a0 >= 0.0 and plx > 0.0 and per > 0.0:
+        fm_best = float(astrometric_mass_function(a0, plx, per))
+        if a0 > 0.0:
+            g_fm = np.zeros(13, dtype=float)
+            g_fm[0] = -2.0 * fm_best / per
+            g_fm[5] = -3.0 * fm_best / plx
+            g_fm[8] = 3.0 * fm_best / a0
+            fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+        else:
+            fm_err = float("nan")
     else:
+        fm_best = float("nan")
         fm_err = float("nan")
 
     n_transits = len(dt)

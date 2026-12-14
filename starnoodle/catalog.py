@@ -296,10 +296,21 @@ def _fill_catalog(
 
 
 def _float_or_none(val: Any) -> float | None:
-    if val is None or pd.isna(val):
+    if val is None or isinstance(val, (bool, np.bool_)):
         return None
-    f = float(val)
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
     return f if np.isfinite(f) else None
+
+
+def _first_float(*vals: Any) -> float | None:
+    for val in vals:
+        parsed = _float_or_none(val)
+        if parsed is not None:
+            return parsed
+    return None
 
 
 def _fit_one_job_unchecked(job: dict[str, Any]) -> dict[str, Any]:
@@ -1231,7 +1242,7 @@ class DiscoveryCatalog:
                     phot_g_mean_mag=_float_or_none(params.get("phot_g_mean_mag")),
                     parallax=_float_or_none(params.get("parallax")),
                     bp_rp=_float_or_none(params.get("bp_rp")),
-                    mass_flame=_float_or_none(params.get("mass_flame") or params.get("m1")),
+                    mass_flame=_first_float(params.get("mass_flame"), params.get("m1")),
                     mass_gspphot=_float_or_none(params.get("mass_gspphot")),
                     mh_gspphot=_float_or_none(params.get("mh_gspphot")),
                     logg_gspphot=_float_or_none(params.get("logg_gspphot")),
@@ -1239,7 +1250,7 @@ class DiscoveryCatalog:
                 m1 = (
                     m1_est
                     if m1_est is not None
-                    else _float_or_none(params.get("m1") or params.get("mass_flame") or params.get("mass_gspphot"))
+                    else _first_float(params.get("m1"), params.get("mass_flame"), params.get("mass_gspphot"))
                 )
                 if m1_est is not None:
                     params = dict(params)
@@ -1438,8 +1449,8 @@ class DiscoveryCatalog:
                     res_obj,
                     ipd_harmonic=_float_or_none(meta.get("ipd_gof_harmonic_amplitude")),
                     rv_confirmed=bool(r.get("rv_confirmed")),
-                    sb1_period=_float_or_none(meta.get("sb1_period") or sb1_meta.get("period")),
-                    m1=_float_or_none(r.get("m1") or meta.get("m1")),
+                    sb1_period=_first_float(meta.get("sb1_period"), sb1_meta.get("period")),
+                    m1=_first_float(r.get("m1"), meta.get("m1")),
                     m2_dyn=_float_or_none(r.get("m2_dyn_msun")),
                     dilution_ratio=_float_or_none(r.get("dilution_ratio")),
                     loto_max_sigma=_float_or_none(r.get("loto_max_sigma")),
@@ -1448,11 +1459,11 @@ class DiscoveryCatalog:
                     neighbor_data=neighbor_map.get(str(sid)),
                     nss_data=nss_map.get(str(sid)),
                     multiwavelength_data=mw_map.get(str(sid)),
-                    bp_rp=_float_or_none(sp.get("bp_rp") or meta.get("bp_rp")),
+                    bp_rp=_first_float(sp.get("bp_rp"), meta.get("bp_rp")),
                     logg=_float_or_none(sp.get("logg_gspphot")),
-                    e_sb1=_float_or_none(meta.get("sb1_eccentricity") or sb1_meta.get("eccentricity")),
-                    phot_g_mean_mag=_float_or_none(sp.get("phot_g_mean_mag") or meta.get("phot_g_mean_mag")),
-                    parallax_gaia=_float_or_none(sp.get("parallax") or meta.get("parallax")),
+                    e_sb1=_first_float(meta.get("sb1_eccentricity"), sb1_meta.get("eccentricity")),
+                    phot_g_mean_mag=_first_float(sp.get("phot_g_mean_mag"), meta.get("phot_g_mean_mag")),
+                    parallax_gaia=_first_float(sp.get("parallax"), meta.get("parallax")),
                     parallax_error_gaia=_float_or_none(sp.get("parallax_error")),
                     ag_gspphot=_float_or_none(sp.get("ag_gspphot")),
                     ebpminrp_gspphot=_float_or_none(sp.get("ebpminrp_gspphot")),
@@ -1584,9 +1595,10 @@ class DiscoveryCatalog:
     def set_custom_name(
         self,
         source_id: int,
-        custom_name: str | None,
+        custom_name: str | None = None,
         *,
         designation: str | None = None,
+        preserve_name: bool = False,
     ) -> dict[str, object]:
         """Set or clear a validated custom name (and optional designation) for a target in SQLite."""
         sid = int(source_id)
@@ -1605,7 +1617,7 @@ class DiscoveryCatalog:
                 raise ValueError(f"{field_name} exceeds {max_len} characters")
             return cleaned
 
-        clean_name = _validate_text(custom_name, max_len=64, field_name="custom_name")
+        clean_name = None if preserve_name else _validate_text(custom_name, max_len=64, field_name="custom_name")
         clean_des = (
             _validate_text(designation, max_len=32, field_name="designation") if designation is not None else None
         )
@@ -1617,7 +1629,13 @@ class DiscoveryCatalog:
             ).fetchone()
             if row is None:
                 raise KeyError(f"Unknown source_id: {sid}")
-            if designation is not None:
+            if preserve_name:
+                if designation is not None:
+                    conn.execute(
+                        "UPDATE targets SET designation = ?, updated_at = ? WHERE source_id = ?",
+                        (clean_des, now, sid),
+                    )
+            elif designation is not None:
                 conn.execute(
                     "UPDATE targets SET custom_name = ?, designation = ?, updated_at = ? WHERE source_id = ?",
                     (clean_name, clean_des, now, sid),
@@ -1982,12 +2000,16 @@ class DiscoveryCatalog:
             }
             out.append(entry)
 
+        def _neg_dbic_sort_key(entry: dict[str, Any]) -> float:
+            val = _float_or_none(entry.get("dbic_vs_jerk"))
+            return -val if val is not None else 1e9
+
         out.sort(
             key=lambda e: (
                 0 if e["passed"] else 1,
                 _TIER_ORDER.get(str(e["tier"]), 9),
                 0 if e["rv_confirmed"] else 1,
-                -float(e.get("dbic_vs_jerk") or -1e9),
+                _neg_dbic_sort_key(e),
             )
         )
         return out

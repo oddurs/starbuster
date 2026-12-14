@@ -114,7 +114,7 @@ def crossmatch_simbad_batch(
     else:
         for item in targets:
             if isinstance(item, (int, np.integer, str)):
-                coords[int(item)] = (None, None)
+                coords[exact_source_id(item)] = (None, None)
             elif isinstance(item, Mapping):
                 sid = exact_source_id(item["source_id"])
                 coords[sid] = _valid_coords(item.get("ra"), item.get("dec"))
@@ -141,29 +141,31 @@ def crossmatch_simbad_batch(
 
     # Source IDs are release-specific. Equal DR2/DR3 numbers do not establish identity.
     sids = list(coords.keys())
-    id_literals = [f"'Gaia DR4 {sid}'" for sid in sids]
-    in_list = ",".join(id_literals)
-    adql_id = (
-        "SELECT i.id AS query_id, b.main_id, b.otype_txt, b.sp_type "
-        "FROM ident i JOIN basic b ON i.oidref = b.oid "
-        f"WHERE i.id IN ({in_list})"
-    )
-    df_id = query_fn(adql_id, timeout=timeout, retries=retries, simbad_url=simbad_url)
-    if not df_id.empty:
-        for row in df_id.to_dict(orient="records"):
-            qid = str(row.get("query_id", "")).strip()
-            parts = qid.split()
-            if len(parts) == 3 and parts[:2] == ["Gaia", "DR4"] and parts[-1].isdigit():
-                sid = int(parts[-1])
-                if sid in result and result[sid]["main_id"] is None:
-                    otype = _clean_str(row.get("otype_txt"))
-                    result[sid] = {
-                        "match_method": "Gaia DR4 identifier",
-                        "main_id": _clean_str(row.get("main_id")),
-                        "otype": otype,
-                        "sp_type": _clean_str(row.get("sp_type")),
-                        "known_binary": _is_simbad_binary(otype),
-                    }
+    for i in range(0, len(sids), 200):
+        batch = sids[i : i + 200]
+        id_literals = [f"'Gaia DR4 {sid}'" for sid in batch]
+        in_list = ",".join(id_literals)
+        adql_id = (
+            "SELECT i.id AS query_id, b.main_id, b.otype_txt, b.sp_type "
+            "FROM ident i JOIN basic b ON i.oidref = b.oid "
+            f"WHERE i.id IN ({in_list})"
+        )
+        df_id = query_fn(adql_id, timeout=timeout, retries=retries, simbad_url=simbad_url)
+        if not df_id.empty:
+            for row in df_id.to_dict(orient="records"):
+                qid = str(row.get("query_id", "")).strip()
+                parts = qid.split()
+                if len(parts) == 3 and parts[:2] == ["Gaia", "DR4"] and parts[-1].isdigit():
+                    sid = int(parts[-1])
+                    if sid in result and result[sid]["main_id"] is None:
+                        otype = _clean_str(row.get("otype_txt"))
+                        result[sid] = {
+                            "match_method": "Gaia DR4 identifier",
+                            "main_id": _clean_str(row.get("main_id")),
+                            "otype": otype,
+                            "sp_type": _clean_str(row.get("sp_type")),
+                            "known_binary": _is_simbad_binary(otype),
+                        }
 
     # Step 2: cone-search fallback for unmatched targets with valid (ra, dec).
     rad_deg = float(radius_arcsec) / 3600.0
@@ -172,17 +174,18 @@ def crossmatch_simbad_batch(
         for sid, (ra, dec) in coords.items()
         if result[sid]["main_id"] is None and ra is not None and dec is not None
     ]
-    if unmatched:
+    for i in range(0, len(unmatched), 200):
+        batch_unmatched = unmatched[i : i + 200]
         clauses = [
             f"1=CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {ra:.7f}, {dec:.7f}, {rad_deg:.7f}))"
-            for _, ra, dec in unmatched
+            for _, ra, dec in batch_unmatched
         ]
         adql_cone = f"SELECT main_id, otype_txt, sp_type, ra, dec FROM basic WHERE {' OR '.join(clauses)}"
         df_cone = query_fn(adql_cone, timeout=timeout, retries=retries, simbad_url=simbad_url)
         if not df_cone.empty:
             cone_ra = pd.to_numeric(df_cone["ra"], errors="coerce").to_numpy(dtype=float)
             cone_dec = pd.to_numeric(df_cone["dec"], errors="coerce").to_numpy(dtype=float)
-            for sid, ra, dec in unmatched:
+            for sid, ra, dec in batch_unmatched:
                 cos_d = np.cos(np.radians(dec))
                 dra = ((cone_ra - ra + 180.0) % 360.0) - 180.0
                 sep_deg = np.hypot(dra * cos_d, cone_dec - dec)

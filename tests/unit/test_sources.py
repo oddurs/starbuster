@@ -235,6 +235,8 @@ class TestSourcesAndGaiaShim(unittest.TestCase):
                 return nss_df.copy()
             if "FROM gaiadr4.nss_acceleration_astro" in adql:
                 return acc_df.copy()
+            if "FROM gaiadr4.bh_two_body_orbit" in adql:
+                return pd.DataFrame(columns=["source_id"])
             if "FROM gaiadr4.ap_xp" in adql:
                 return ap_df.copy()
             raise AssertionError(f"unexpected query: {adql}")

@@ -195,6 +195,8 @@ def summarize(rows: list[Row], plan: Row) -> Row:
 
 
 def run(root: Path, plan: Row, workers: int) -> tuple[list[Row], Row]:
+    if type(workers) is not int or workers < 1:
+        raise ValueError("workers must be a positive integer")
     jobs: list[tuple[str, str, pd.DataFrame, Row, Row]] = []
     real: Row = {}
     for c in plan["cadences"]:
@@ -227,8 +229,11 @@ def run(root: Path, plan: Row, workers: int) -> tuple[list[Row], Row]:
             }
     if not real:
         raise ValueError("development control absent from RV plan")
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        rows = list(pool.map(_trial, jobs))
+    if workers == 1:
+        rows = [_trial(job) for job in jobs]
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            rows = list(pool.map(_trial, jobs))
     return rows, real
 
 

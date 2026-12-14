@@ -168,6 +168,8 @@ def _audit_catalog(records: dict[str, Row], searches: dict[str, Row]) -> None:
     targets = {key: _query_sources(searches[key]) for key in counts}
     for sid, row in records.items():
         for table in _ORBITS | {_CROSS}:
+            if table.startswith("gaiadr3.") and row["dr3_source_id"] is None:
+                continue
             source = row["dr3_source_id"] if table.startswith("gaiadr3.") else sid
             receipts = [k for k, ids in targets.items() if searches[k]["table"] == table and source in ids]
             _require(len(receipts) == 1, "Missing or ambiguous source coverage")
@@ -207,12 +209,21 @@ def _load(path: Path | None, *, curated: bool, now: datetime) -> tuple[dict[str,
     linked: Counter[str] = Counter()
     unique_matches: set[str] = set()
     for sid, row in records.items():
-        older = _id((row["identity"] if curated else row)["dr3_source_id"])
-        if (row["identity"]["status"] if curated else row["identity_status"]) == "UNIQUE_PROBABLE":
+        identity_status = row["identity"]["status"] if curated else row["identity_status"]
+        raw_older = (row["identity"] if curated else row)["dr3_source_id"]
+        if not curated and raw_older is None and identity_status != "UNIQUE_PROBABLE":
+            older: str | None = None
+        else:
+            older = _id(raw_older)
+        if identity_status == "UNIQUE_PROBABLE":
+            assert older is not None
             _require(older not in unique_matches, "Duplicate probable counterpart")
             unique_matches.add(older)
+        allowed_prior = {"KNOWN_ORBIT", "NO_MATCH_IN_SCOPE", "PRIOR_SIGNAL", "PRIOR_OBSERVATION"}
+        if not curated and older is None:
+            allowed_prior.add("UNRESOLVED")
         _require(
-            row["prior_status"] in {"KNOWN_ORBIT", "NO_MATCH_IN_SCOPE", "PRIOR_SIGNAL", "PRIOR_OBSERVATION"},
+            row["prior_status"] in allowed_prior,
             "Invalid prior status",
         )
         orbits = row["prior_orbits"]
@@ -223,7 +234,12 @@ def _load(path: Path | None, *, curated: bool, now: datetime) -> tuple[dict[str,
         for orbit in orbits:
             _validate_orbit(orbit)
             if "source_id" in orbit:
-                expected = older if orbit["table"].startswith("gaiadr3.") else sid
+                if orbit["table"].startswith("gaiadr3."):
+                    _require(older is not None, "DR3 orbit requires a resolved DR3 counterpart")
+                    assert older is not None
+                    expected = older
+                else:
+                    expected = sid
                 _require(_id(orbit["source_id"]) == expected, "Orbit assigned to wrong source")
                 receipt = searches.get(orbit.get("receipt_id"), {})
                 _require(

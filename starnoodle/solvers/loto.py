@@ -135,23 +135,27 @@ def loto_stability(
         sig_v = np.hypot(v_err, result.rv_jitter_kms)
         lo13 = [p_lo, 0.0, -np.inf, -np.inf, -np.inf, 1e-4, -np.inf, -np.inf, 1e-6, 0.0, -np.inf, -np.inf, -np.inf]
         hi13 = [p_hi, 0.99, np.inf, np.inf, np.inf, np.inf, np.inf, np.inf, np.inf, np.pi, np.inf, np.inf, np.inf]
-        p0_13 = np.asarray(
-            [
-                p_ref,
-                float(np.clip(e_ref, 0.0, 0.989)),
-                result.t_periastron,
-                float(coef0[0]),
-                float(coef0[1]),
-                result.parallax,
-                result.pmra,
-                result.pmdec,
-                a0_ref,
-                float(np.radians(result.inclination)),
-                float(np.radians(result.arg_periastron)),
-                float(np.radians(result.pos_ascending_node)),
-                result.gamma_kms,
-            ],
-            dtype=float,
+        p0_13 = np.clip(
+            np.asarray(
+                [
+                    p_ref,
+                    float(np.clip(e_ref, 0.0, 0.989)),
+                    result.t_periastron,
+                    float(coef0[0]),
+                    float(coef0[1]),
+                    result.parallax,
+                    result.pmra,
+                    result.pmdec,
+                    a0_ref,
+                    float(np.radians(result.inclination)),
+                    float(np.radians(result.arg_periastron)),
+                    float(np.radians(result.pos_ascending_node)),
+                    result.gamma_kms,
+                ],
+                dtype=float,
+            ),
+            lo13,
+            hi13,
         )
 
     max_dp_rel = 0.0

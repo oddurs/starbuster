@@ -20,6 +20,7 @@ from starnoodle.solvers.kepler import (
     astrometric_mass_function,
     circ_diff,
     companion_mass,
+    eccentric_anomaly,
     kepler_xy,
     kepler_xy_derivs,
     thiele_innes,
@@ -336,7 +337,12 @@ def grid_search(
     for period in periods:
         u = ((t_days[None, :] / period - phases[:, None]) % 1.0) * n_bins
         idx = u.astype(np.intp)
-        frac = (u - idx)[None, :, :]
+        frac_u = u - idx
+        wrap = idx >= n_bins
+        if np.any(wrap):
+            idx = np.where(wrap, 0, idx)
+            frac_u = np.where(wrap, 0.0, frac_u)
+        frac = frac_u[None, :, :]
         x = x_tab[:, idx] + frac * (x_tab[:, idx + 1] - x_tab[:, idx])
         yk = y_tab[:, idx] + frac * (y_tab[:, idx + 1] - y_tab[:, idx])
         x = x.reshape(n_ecc * n_ph, -1)
@@ -346,10 +352,20 @@ def grid_search(
         qt_a = q_mat.T @ a_mat
         a_t = a_mat.swapaxes(-1, -2)
         ata = a_t @ a_mat - qt_a.swapaxes(-1, -2) @ qt_a
-        ata[:, diag_idx, diag_idx] += 1e-12
+        diag = ata[:, diag_idx, diag_idx]
+        ata[:, diag_idx, diag_idx] = diag + 1e-12 * np.maximum(np.max(diag, axis=-1, keepdims=True), 1.0)
         aty = a_t @ y_perp
-        beta = np.linalg.solve(ata, aty[..., None])[..., 0]
+        try:
+            beta = np.linalg.solve(ata, aty[..., None])[..., 0]
+        except np.linalg.LinAlgError:
+            beta = np.zeros_like(aty)
+            for m_i in range(len(ata)):
+                try:
+                    beta[m_i] = np.linalg.solve(ata[m_i], aty[m_i])
+                except np.linalg.LinAlgError:
+                    beta[m_i], *_ = np.linalg.lstsq(ata[m_i], aty[m_i], rcond=None)
         gain = np.sum(aty * beta, axis=-1)
+        gain = np.where(np.isfinite(gain), gain, -np.inf)
 
         best_idx = int(np.argmax(gain))
         e_i, p_i = divmod(best_idx, n_ph)
@@ -392,26 +408,74 @@ def make_varpro(
         a_mat = np.column_stack([x * c_w, x * s_w, yk * c_w, yk * s_w])
         return a_mat - q_mat @ (q_mat.T @ a_mat)
 
-    def residuals(p: np.ndarray) -> np.ndarray:
-        x, yk = kepler_xy(t_days, float(p[0]), float(p[1]), float(p[2]))
-        a_perp = project(x, yk)
-        u, sv, _ = np.linalg.svd(a_perp, full_matrices=False)
-        keep = sv > 1e-12 * sv[0]
-        u_k = u[:, keep]
-        return y_perp - u_k @ (u_k.T @ y_perp)
+    cache: (
+        tuple[
+            tuple[float, float, float],
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+            np.ndarray,
+        ]
+        | None
+    ) = None
 
-    def jacobian(p: np.ndarray) -> np.ndarray:
-        x, yk, (dx_dp, dy_dp), (dx_de, dy_de), (dx_dt, dy_dt) = kepler_xy_derivs(
-            t_days, float(p[0]), float(p[1]), float(p[2])
-        )
+    def _evaluate(
+        p: np.ndarray,
+    ) -> tuple[
+        tuple[float, float, float],
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+    ]:
+        nonlocal cache
+        key = (float(p[0]), float(p[1]), float(p[2]))
+        if cache is not None and cache[0] == key:
+            return cache
+        p0, p1, p2 = key
+        e_anom = eccentric_anomaly(t_days, p0, p1, p2)
+        sin_e, cos_e = np.sin(e_anom), np.cos(e_anom)
+        x = cos_e - p1
+        yk = np.sqrt(1.0 - p1**2) * sin_e
         a_perp = project(x, yk)
         u, sv, vt = np.linalg.svd(a_perp, full_matrices=False)
+        keep = sv > 1e-12 * sv[0]
+        u_k = u[:, keep]
+        r = y_perp - u_k @ (u_k.T @ y_perp)
+        cache = (key, sin_e, cos_e, x, yk, a_perp, u, sv, vt, r)
+        return cache
+
+    def residuals(p: np.ndarray) -> np.ndarray:
+        return _evaluate(p)[9].copy()
+
+    def jacobian(p: np.ndarray) -> np.ndarray:
+        (p0, p1, p2), sin_e, cos_e, x, _yk, _a_perp, u, sv, vt, r = _evaluate(p)
+        root = np.sqrt(1.0 - p1**2)
+        denom = 1.0 - p1 * cos_e
+        dx_dm = -sin_e / denom
+        dy_dm = (root * cos_e) / denom
+        dm_dp = -2.0 * np.pi * (t_days - p2) / (p0**2)
+        dm_dt = -2.0 * np.pi / p0
+        dx_dp, dy_dp = dx_dm * dm_dp, dy_dm * dm_dp
+        dx_dt, dy_dt = dx_dm * dm_dt, dy_dm * dm_dt
+        dx_de = -(sin_e**2) / denom - 1.0
+        dy_de = (sin_e * x) / (root * denom)
+
         keep = sv > 1e-12 * sv[0]
         u_k = u[:, keep]
         s_inv = np.divide(1.0, sv, out=np.zeros_like(sv), where=keep)
         uty = u.T @ y_perp
         beta = vt.T @ (s_inv * uty)
-        r = y_perp - u_k @ (u_k.T @ y_perp)
 
         jac = np.empty((len(t_days), 3))
         for k, (dx, dy) in enumerate(((dx_dp, dy_dp), (dx_de, dy_de), (dx_dt, dy_dt))):
@@ -662,14 +726,18 @@ def fit_orbit(
     a0_best = float(best[0])
     a0_err = float(c_errs[0])
     plx = float(full[5])
-    fm_best = float(astrometric_mass_function(a0_best, plx, period))
-    if a0_best > 0.0 and plx > 0.0 and period > 0.0:
-        g_fm = np.zeros(12, dtype=float)
-        g_fm[0] = -2.0 * fm_best / period
-        g_fm[5] = -3.0 * fm_best / plx
-        g_fm[8:12] = (3.0 * fm_best / a0_best) * jac_c[0]
-        fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+    if a0_best >= 0.0 and plx > 0.0 and period > 0.0:
+        fm_best = float(astrometric_mass_function(a0_best, plx, period))
+        if a0_best > 0.0:
+            g_fm = np.zeros(12, dtype=float)
+            g_fm[0] = -2.0 * fm_best / period
+            g_fm[5] = -3.0 * fm_best / plx
+            g_fm[8:12] = (3.0 * fm_best / a0_best) * jac_c[0]
+            fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+        else:
+            fm_err = float("nan")
     else:
+        fm_best = float("nan")
         fm_err = float("nan")
 
     resid = w - mat @ coef
@@ -846,14 +914,18 @@ def fit_orbit_with_acceleration(
     a0_best = float(best[0])
     a0_err = float(c_errs[0])
     plx = float(full[5])
-    fm_best = float(astrometric_mass_function(a0_best, plx, period))
-    if a0_best > 0.0 and plx > 0.0 and period > 0.0:
-        g_fm = np.zeros(14, dtype=float)
-        g_fm[0] = -2.0 * fm_best / period
-        g_fm[5] = -3.0 * fm_best / plx
-        g_fm[10:14] = (3.0 * fm_best / a0_best) * jac_c[0]
-        fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+    if a0_best >= 0.0 and plx > 0.0 and period > 0.0:
+        fm_best = float(astrometric_mass_function(a0_best, plx, period))
+        if a0_best > 0.0:
+            g_fm = np.zeros(14, dtype=float)
+            g_fm[0] = -2.0 * fm_best / period
+            g_fm[5] = -3.0 * fm_best / plx
+            g_fm[10:14] = (3.0 * fm_best / a0_best) * jac_c[0]
+            fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+        else:
+            fm_err = float("nan")
     else:
+        fm_best = float("nan")
         fm_err = float("nan")
 
     accel_ra = float(full[8])

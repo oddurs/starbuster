@@ -293,6 +293,7 @@ cmd_check() {
   if [ "$fast" -eq 1 ]; then
     "$task_script" fmt:check
     "$task_script" lint
+    "$task_script" validate:papers
     "$task_script" test:fast "$@"
     "$task_script" build
   else
@@ -443,7 +444,7 @@ Usage: scripts/agent <command> [args...]
 Commands:
   doctor                          Verify git hooks, virtualenv, ruff, gh auth, and worktrees
   start <type>/<slug>             Create an isolated worktree under ../.worktrees/stjarna/<branch>
-  check [--fast]                  Run ./scripts/task check (or fmt:check + lint + test:fast + build)
+  check [--fast]                  Run ./scripts/task check (or fmt:check + lint + validate:papers + test:fast + build)
   commit <subject> [body]         Validate Conventional Commit and commit on a feature branch
   pr [--auto] [--title ...] ...   Push feature branch, open PR, and optionally enable auto-merge
   sync                            Fetch origin and rebase current feature branch onto origin/main

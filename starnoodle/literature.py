@@ -109,7 +109,7 @@ def _fetch(provider: str, url: str, token: str, timeout: float) -> bytes:
         delay = scheduled - now
     if delay > 0:
         time.sleep(delay)
-    return http_fetch(request, timeout=timeout, retries=1, backoff=0, label=provider)
+    return http_fetch(request, timeout=timeout, retries=3, backoff=0.5, label=provider)
 
 
 def _records(provider: str, raw: bytes) -> tuple[int, list[Any]]:
@@ -176,7 +176,12 @@ def _hit(provider: str, item: Any, candidate: Row) -> Row:
         abstract = item.get("abstract") or ""
         if provider == "crossref":
             doi = _text(item["DOI"])
-            year = item["published"]["date-parts"][0][0] if "published" in item else None
+            pub = item.get("published")
+            parts = pub.get("date-parts") if isinstance(pub, dict) else None
+            if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
+                year = parts[0][0]
+            else:
+                year = None
         else:
             bibcode = _text(item["bibcode"])
             if not re.fullmatch(r"[0-9]{4}", str(item["year"])):
@@ -190,7 +195,11 @@ def _hit(provider: str, item: Any, candidate: Row) -> Row:
     if year is not None and (type(year) is not int or not 1000 <= year <= 9999):
         raise ValueError("Invalid year")
     if doi is not None:
-        doi = _text(doi).lower().removeprefix("https://doi.org/")
+        doi = _text(doi).lower()
+        for prefix in ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:"):
+            if doi.startswith(prefix):
+                doi = doi[len(prefix) :].strip()
+                break
         if not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
             raise ValueError("Invalid DOI")
     if arxiv is not None:
