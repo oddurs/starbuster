@@ -19,13 +19,50 @@ import {
   X,
 } from "lucide-react";
 import type { SearchIndexItem, SearchItemGroup } from "@/lib/search-index";
+import { useFocusTrap } from "./useFocusTrap";
 
 export type { SearchIndexItem, SearchItemGroup };
 
 const OPEN_PALETTE_EVENT = "stjarna:open-command-palette";
 
+let cachedSearchItems: SearchIndexItem[] | null = null;
+let searchIndexPromise: Promise<SearchIndexItem[]> | null = null;
+
+export function prefetchSearchIndex(): Promise<SearchIndexItem[]> {
+  if (cachedSearchItems !== null) {
+    return Promise.resolve(cachedSearchItems);
+  }
+  if (searchIndexPromise !== null) {
+    return searchIndexPromise;
+  }
+  searchIndexPromise = fetch("/api/search-index")
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as { items?: SearchIndexItem[] };
+      if (!Array.isArray(data.items)) {
+        throw new Error("Invalid search index response");
+      }
+      cachedSearchItems = data.items;
+      return data.items;
+    })
+    .catch((err) => {
+      searchIndexPromise = null;
+      throw err;
+    });
+  return searchIndexPromise;
+}
+
+function triggerPrefetch(): void {
+  void prefetchSearchIndex().catch(() => {
+    // Retry will surface any persistent error when the palette opens.
+  });
+}
+
 export function openCommandPalette(): void {
   if (typeof window !== "undefined") {
+    triggerPrefetch();
     window.dispatchEvent(new CustomEvent(OPEN_PALETTE_EVENT));
   }
 }
@@ -109,6 +146,8 @@ export function CommandPaletteTrigger({
       <button
         type="button"
         onClick={onClick}
+        onMouseEnter={triggerPrefetch}
+        onFocus={triggerPrefetch}
         aria-label="Open quick navigation (⌘K or /)"
         title="Quick navigation (⌘K or /)"
         className={[
@@ -128,6 +167,8 @@ export function CommandPaletteTrigger({
       <button
         type="button"
         onClick={onClick}
+        onMouseEnter={triggerPrefetch}
+        onFocus={triggerPrefetch}
         aria-label="Quick navigation (⌘K or /)"
         className={[
           "flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
@@ -155,6 +196,8 @@ export function CommandPaletteTrigger({
     <button
       type="button"
       onClick={onClick}
+      onMouseEnter={triggerPrefetch}
+      onFocus={triggerPrefetch}
       aria-label="Quick navigation (⌘K or /)"
       className={[
         "inline-flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]",
@@ -177,13 +220,13 @@ export function CommandPaletteTrigger({
 }
 
 export interface CommandPaletteProps {
-  items: readonly SearchIndexItem[];
+  items?: readonly SearchIndexItem[];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 export function CommandPalette({
-  items,
+  items: providedItems,
   open: controlledOpen,
   onOpenChange,
 }: CommandPaletteProps) {
@@ -205,20 +248,35 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("all");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedItems, setLoadedItems] = useState<SearchIndexItem[]>(
+    () => cachedSearchItems ?? []
+  );
+  const [loadingIndex, setLoadingIndex] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const shouldRestoreFocusRef = useRef<boolean>(true);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Global keyboard triggers (Cmd+K / Ctrl+K / "/" / Escape when open) and custom open event.
+  const hasProvidedItems = Boolean(providedItems && providedItems.length > 0);
+  const items: readonly SearchIndexItem[] = hasProvidedItems
+    ? (providedItems as readonly SearchIndexItem[])
+    : loadedItems;
+
+  useFocusTrap(dialogPanelRef, {
+    active: open,
+    initialFocusRef: inputRef,
+    onEscape: () => setOpen(false),
+    lockScroll: true,
+    restoreFocus: true,
+    shouldRestoreFocusRef,
+  });
+
+  // Global keyboard triggers (Cmd+K / Ctrl+K / "/") and custom open event.
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
-      if (open && event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        return;
-      }
-
       const keyLower = event.key.toLowerCase();
       if ((event.metaKey || event.ctrlKey) && keyLower === "k") {
         event.preventDefault();
@@ -249,38 +307,47 @@ export function CommandPalette({
     };
   }, [open, setOpen]);
 
-  // Lock background page scroll while the modal dialog is open.
+  // Reset search input state when opened.
   useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    if (!open) return;
+    shouldRestoreFocusRef.current = true;
+    setQuery("");
+    setGroupFilter("all");
+    setActiveIndex(0);
   }, [open]);
 
-  // Focus input when opened, restore previous focus when closed.
+  // Lazy-fetch /api/search-index when the palette opens without pre-supplied items.
   useEffect(() => {
-    if (open) {
-      previousFocusRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
-      setQuery("");
-      setGroupFilter("all");
-      setActiveIndex(0);
-      const frame = requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-      return () => cancelAnimationFrame(frame);
-    } else if (previousFocusRef.current) {
-      const target = previousFocusRef.current;
-      previousFocusRef.current = null;
-      if (target.isConnected) {
-        target.focus();
-      }
+    if (!open || hasProvidedItems) return;
+    if (cachedSearchItems !== null) {
+      setLoadedItems(cachedSearchItems);
+      setLoadingIndex(false);
+      setLoadError(null);
+      return;
     }
-  }, [open]);
+
+    let cancelled = false;
+    setLoadingIndex(true);
+    setLoadError(null);
+
+    prefetchSearchIndex()
+      .then((fetched) => {
+        if (cancelled) return;
+        setLoadedItems(fetched);
+        setLoadingIndex(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(
+          err instanceof Error ? err.message : "Could not load search index."
+        );
+        setLoadingIndex(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, hasProvidedItems, retryCount]);
 
   const { matchedByGroup, totalMatches } = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -364,7 +431,7 @@ export function CommandPalette({
 
   const navigateToItem = useCallback(
     (item: SearchIndexItem) => {
-      previousFocusRef.current = null;
+      shouldRestoreFocusRef.current = false;
       setOpen(false);
       router.push(item.href);
     },
@@ -430,7 +497,11 @@ export function CommandPalette({
         className="fixed inset-0 cursor-default bg-[var(--bg-scrim)]"
       />
 
-      <div className="popover-elevation relative z-10 flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      <div
+        ref={dialogPanelRef}
+        tabIndex={-1}
+        className="popover-elevation relative z-10 flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+      >
         {/* Search Input Row */}
         <div className="flex items-center gap-2.5 border-b border-[var(--border-default)] px-3.5 py-2.5">
           <Search
@@ -518,7 +589,33 @@ export function CommandPalette({
           aria-label="Navigation results"
           className="flex-1 overflow-y-auto py-1.5"
         >
-          {visibleSections.length === 0 ? (
+          {loadingIndex && items.length === 0 ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-4 py-10 text-center text-xs text-[var(--ink-muted)]"
+            >
+              Loading quick navigation index...
+            </div>
+          ) : loadError && items.length === 0 ? (
+            <div role="alert" className="px-4 py-10 text-center">
+              <p className="text-sm font-medium text-[var(--ink-primary)]">
+                Quick navigation index unavailable
+              </p>
+              <p className="mt-1 text-xs leading-5 text-[var(--ink-muted)]">
+                Could not load{" "}
+                <code className="font-code">/api/search-index</code> ({loadError}
+                ).
+              </p>
+              <button
+                type="button"
+                onClick={() => setRetryCount((n) => n + 1)}
+                className="mt-3 inline-flex h-8 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+              >
+                Retry
+              </button>
+            </div>
+          ) : visibleSections.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <p className="text-sm font-medium text-[var(--ink-primary)]">
                 No matches for &ldquo;{query.trim()}&rdquo;

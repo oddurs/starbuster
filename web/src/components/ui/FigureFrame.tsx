@@ -38,6 +38,7 @@ export function FigureFrame({
       id={id}
       className={[
         "paper-avoid-break overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)]",
+        id ? "scroll-mt-20" : "",
         className,
       ]
         .filter(Boolean)

@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import type { NavTelemetry } from "./AppShell";
-import { CommandPaletteTrigger } from "./ui/CommandPalette";
+import {
+  CommandPaletteTrigger,
+  prefetchSearchIndex,
+} from "./ui/CommandPalette";
 
 export interface SiteHeaderProps {
   telemetry?: NavTelemetry;
@@ -199,6 +202,12 @@ export function SiteHeader({ telemetry, onOpenSearch }: SiteHeaderProps) {
               <li>
                 <button
                   type="button"
+                  onMouseEnter={() => {
+                    void prefetchSearchIndex().catch(() => {});
+                  }}
+                  onFocus={() => {
+                    void prefetchSearchIndex().catch(() => {});
+                  }}
                   onClick={() => {
                     setMobileOpen(false);
                     onOpenSearch();

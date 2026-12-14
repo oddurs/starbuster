@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownWideNarrow,
@@ -8,6 +8,9 @@ import {
   ArrowUpRight,
   ChevronDown,
   ChevronRight,
+  Columns2,
+  Download,
+  X,
 } from "lucide-react";
 import type { Discovery, DiscoveryTier } from "@/lib/types";
 import {
@@ -21,6 +24,12 @@ import {
   formatSimbadBadge,
 } from "@/lib/format";
 import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  readEnumParam,
+  readStringParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import {
   Badge,
   Button,
@@ -41,6 +50,126 @@ import {
 type TierFilter = "ALL" | DiscoveryTier;
 type VerificationFilter = "ALL" | "PASS" | "WARN" | "FAIL" | "PENDING";
 type SortKey = "default" | "period" | "eccentricity" | "m2" | "dbic_j" | "loto";
+type SortDir = "asc" | "desc";
+
+const MAX_COMPARE_SELECT = 4;
+
+const TIER_VALUES: readonly TierFilter[] = [
+  "ALL",
+  "GOLD",
+  "VERIFIED",
+  "PROVISIONAL",
+];
+const VER_VALUES: readonly VerificationFilter[] = [
+  "ALL",
+  "PASS",
+  "WARN",
+  "FAIL",
+  "PENDING",
+];
+const SORT_VALUES: readonly SortKey[] = [
+  "default",
+  "period",
+  "eccentricity",
+  "m2",
+  "dbic_j",
+  "loto",
+];
+const DIR_VALUES: readonly SortDir[] = ["asc", "desc"];
+
+function csvEscape(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  const str = String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replaceAll('"', '""')}"`;
+  }
+  return str;
+}
+
+function buildFilteredCatalogCsv(rows: readonly Discovery[]): string {
+  const headers = [
+    "designation",
+    "source_id",
+    "simbad_id",
+    "tier",
+    "mode",
+    "niche",
+    "classification",
+    "period_d",
+    "period_err_d",
+    "eccentricity",
+    "eccentricity_err",
+    "semi_major_axis_mas",
+    "semi_major_axis_err_mas",
+    "inclination_deg",
+    "inclination_err_deg",
+    "mass_function_msun",
+    "m1_msun",
+    "m2_msun",
+    "m2_err_msun",
+    "parallax_mas",
+    "rms_mas",
+    "tuwe_single",
+    "tuwe_orbit",
+    "dbic_vs_single",
+    "dbic_vs_accel",
+    "dbic_vs_jerk",
+    "loto_max_sigma",
+    "n_transits",
+    "n_rv",
+    "verification_status",
+    "verification_n_pass",
+    "verification_n_warn",
+    "verification_n_fail",
+    "verification_n_unavailable",
+    "nss_status",
+  ];
+
+  const lines = [headers.join(",")];
+  for (const d of rows) {
+    const ver = d.verification;
+    const nss = formatNssBadge(d);
+    const cells = [
+      d.designation ?? "",
+      d.source_id,
+      d.simbad_id ? d.simbad_id.replace(/\s+/g, " ").trim() : "",
+      d.tier,
+      d.mode,
+      d.niche,
+      d.classification,
+      d.period,
+      d.period_error,
+      d.eccentricity,
+      d.eccentricity_error,
+      d.semi_major_axis,
+      d.semi_major_axis_error,
+      d.inclination,
+      d.inclination_error,
+      d.mass_function,
+      d.m1 ?? "",
+      d.m2 ?? "",
+      d.m2_error ?? "",
+      d.parallax,
+      d.rms_mas,
+      d.tuwe_single,
+      d.tuwe_orbit,
+      d.dbic_vs_single,
+      d.dbic_vs_accel,
+      d.dbic_vs_jerk,
+      d.loto_max_sigma ?? "",
+      d.n_transits,
+      d.n_rv ?? "",
+      ver?.overall_status ?? "PENDING",
+      ver?.n_pass ?? "",
+      ver?.n_warn ?? "",
+      ver?.n_fail ?? "",
+      ver?.n_unavailable ?? "",
+      nss.label,
+    ];
+    lines.push(cells.map(csvEscape).join(","));
+  }
+  return `${lines.join("\r\n")}\r\n`;
+}
 
 const TIER_RANK: Record<DiscoveryTier, number> = {
   GOLD: 0,
@@ -83,9 +212,92 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
   const [verFilter, setVerFilter] = useState<VerificationFilter>("ALL");
   const [query, setQuery] = useState<string>("");
   const [sortKey, setSortKey] = useState<SortKey>("default");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(10);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const hydratedRef = useRef(false);
+
+  const validModes = useMemo(
+    () => ["ALL", ...Array.from(new Set(discoveries.map((d) => d.mode)))],
+    [discoveries]
+  );
+  const validNiches = useMemo(
+    () => ["ALL", ...Array.from(new Set(discoveries.map((d) => d.niche)))],
+    [discoveries]
+  );
+  const validClasses = useMemo(
+    () => [
+      "ALL",
+      ...Array.from(new Set(discoveries.map((d) => d.classification))),
+    ],
+    [discoveries]
+  );
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setTierFilter(readEnumParam(params, "tier", TIER_VALUES, "ALL"));
+      setModeFilter(readEnumParam(params, "mode", validModes, "ALL"));
+      setNicheFilter(readEnumParam(params, "niche", validNiches, "ALL"));
+      setClassFilter(readEnumParam(params, "class", validClasses, "ALL"));
+      setVerFilter(readEnumParam(params, "ver", VER_VALUES, "ALL"));
+      setQuery(readStringParam(params, "q", ""));
+      setSortKey(readEnumParam(params, "sort", SORT_VALUES, "default"));
+      setSortDir(readEnumParam(params, "dir", DIR_VALUES, "desc"));
+    }
+    hydratedRef.current = true;
+  }, [validModes, validNiches, validClasses]);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    syncUrlParams(
+      {
+        tier: tierFilter,
+        mode: modeFilter,
+        niche: nicheFilter,
+        class: classFilter,
+        ver: verFilter,
+        q: query.trim(),
+        sort: sortKey,
+        dir: sortKey === "default" ? "" : sortDir,
+      },
+      {
+        tier: "ALL",
+        mode: "ALL",
+        niche: "ALL",
+        class: "ALL",
+        ver: "ALL",
+        q: "",
+        sort: "default",
+        dir: "desc",
+      }
+    );
+  }, [
+    tierFilter,
+    modeFilter,
+    nicheFilter,
+    classFilter,
+    verFilter,
+    query,
+    sortKey,
+    sortDir,
+  ]);
+
+  const discoveryById = useMemo(
+    () => new Map(discoveries.map((d) => [d.source_id, d])),
+    [discoveries]
+  );
+
+  const toggleCompareCandidate = (sourceId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(sourceId)) {
+        return prev.filter((id) => id !== sourceId);
+      }
+      if (prev.length >= MAX_COMPARE_SELECT) return prev;
+      return [...prev, sourceId];
+    });
+  };
 
   const modeOptions = useMemo<SelectOption[]>(() => {
     const set = new Set<string>();
@@ -249,6 +461,30 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
   const displayed = hasFilters ? filtered : filtered.slice(0, visibleCount);
   const remainingCount = filtered.length - displayed.length;
 
+  const handleExportFilteredCsv = () => {
+    if (filtered.length === 0 || typeof document === "undefined") return;
+    const csv = buildFilteredCatalogCsv(filtered);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = hasFilters
+      ? `stjarna-catalog-filtered-${filtered.length}.csv`
+      : `stjarna-catalog-${filtered.length}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const compareHref = useMemo(() => {
+    const tokens = compareIds.map((id) => {
+      const item = discoveryById.get(id);
+      return item?.designation ?? id;
+    });
+    return `/catalog/compare?ids=${encodeURIComponent(tokens.join(","))}`;
+  }, [compareIds, discoveryById]);
+
   return (
     <section aria-label="Candidate orbits" className="space-y-4">
       <SectionHeader
@@ -331,7 +567,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
           <span className="tnum">
             {filtered.length} of {discoveries.length} candidates
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Select
               size="sm"
               aria-label="Sort candidates"
@@ -359,9 +595,74 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
                 )}
               </Button>
             ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={filtered.length === 0}
+              onClick={handleExportFilteredCsv}
+              className="no-print"
+            >
+              <Download
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+              />
+              <span className="tnum">
+                Export filtered CSV ({filtered.length})
+              </span>
+            </Button>
           </div>
         </div>
       </div>
+
+      {/* Multi-select Comparison Bar */}
+      {compareIds.length > 0 ? (
+        <div
+          role="region"
+          aria-label="Selected candidates for comparison"
+          className="no-print sticky top-14 z-20 flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between lg:top-3"
+        >
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-medium text-[var(--ink-primary)] tnum">
+              Compare ({compareIds.length}/{MAX_COMPARE_SELECT}):
+            </span>
+            {compareIds.map((id) => {
+              const item = discoveryById.get(id);
+              const label = item?.designation ?? id;
+              return (
+                <span
+                  key={id}
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--ink-primary)] tnum"
+                >
+                  <span>{label}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleCompareCandidate(id)}
+                    aria-label={`Remove ${label} from comparison`}
+                    className="inline-flex cursor-pointer items-center justify-center rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  >
+                    <X aria-hidden="true" className="h-3 w-3" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setCompareIds([])}
+            >
+              Clear
+            </Button>
+            <ButtonLink href={compareHref} size="sm" variant="primary">
+              <Columns2 aria-hidden="true" className="h-3.5 w-3.5" />
+              <span className="tnum">
+                Compare selected ({compareIds.length})
+              </span>
+            </ButtonLink>
+          </div>
+        </div>
+      ) : null}
 
       {/* Main Catalog Views */}
       {discoveries.length === 0 ? (
@@ -386,7 +687,8 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
         <>
           {/* Unified Responsive Candidate Table/Cards (single DOM for 390px and 1280px) */}
           <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)]">
-            <div className="hidden items-center gap-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-medium text-[var(--ink-secondary)] md:grid md:grid-cols-[24px_minmax(180px,2.1fr)_minmax(140px,1.5fr)_74px_70px_68px_68px_72px_108px_64px]">
+            <div className="hidden items-center gap-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-medium text-[var(--ink-secondary)] md:grid md:grid-cols-[20px_24px_minmax(170px,2.1fr)_minmax(135px,1.5fr)_72px_66px_66px_66px_70px_104px_60px]">
+              <span className="sr-only">Compare</span>
               <span className="sr-only">Expand</span>
               <span>Candidate</span>
               <span>Mode and class</span>
@@ -409,6 +711,9 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
             >
               {displayed.map((d) => {
                 const isOpen = expandedId === d.source_id;
+                const isSelected = compareIds.includes(d.source_id);
+                const compareLimitReached =
+                  !isSelected && compareIds.length >= MAX_COMPARE_SELECT;
                 const ver = d.verification;
                 const simbad = formatSimbadBadge(d);
                 const nss = formatNssBadge(d);
@@ -416,28 +721,46 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
                   ? ver.n_tested ?? ver.n_pass + ver.n_warn + ver.n_fail
                   : 0;
                 const unavailableCount = ver?.n_unavailable ?? 0;
+                const candidateLabel = d.designation ?? d.source_id;
 
                 return (
                   <li
                     key={d.source_id}
                     className={
-                      isOpen ? "bg-[var(--accent-subtle)]/35" : "bg-[var(--bg-canvas)]"
+                      isOpen
+                        ? "bg-[var(--accent-subtle)]/35"
+                        : isSelected
+                          ? "bg-[var(--accent-subtle)]/20"
+                          : "bg-[var(--bg-canvas)]"
                     }
                   >
-                    <div
-                      onClick={() => setExpandedId(isOpen ? null : d.source_id)}
-                      className="grid cursor-pointer grid-cols-2 items-start gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-[var(--bg-subtle)] md:grid-cols-[24px_minmax(180px,2.1fr)_minmax(140px,1.5fr)_74px_70px_68px_68px_72px_108px_64px] md:items-center md:gap-2 md:py-2.5"
-                    >
-                      {/* Expand toggle */}
-                      <div className="hidden md:flex md:items-center">
+                    <div className="grid grid-cols-2 items-start gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-[var(--bg-subtle)] md:grid-cols-[20px_24px_minmax(170px,2.1fr)_minmax(135px,1.5fr)_72px_66px_66px_66px_70px_104px_60px] md:items-center md:gap-2 md:py-2.5">
+                      {/* Desktop compare checkbox */}
+                      <div className="no-print hidden md:flex md:items-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          disabled={compareLimitReached}
+                          onChange={() => toggleCompareCandidate(d.source_id)}
+                          aria-label={`Select ${candidateLabel} for side-by-side comparison`}
+                          title={
+                            compareLimitReached
+                              ? `Maximum ${MAX_COMPARE_SELECT} candidates selected`
+                              : `Select ${candidateLabel} to compare`
+                          }
+                          className="h-3.5 w-3.5 cursor-pointer rounded border-[var(--border-strong)] accent-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+                      </div>
+
+                      {/* Desktop expand toggle */}
+                      <div className="no-print hidden md:flex md:items-center">
                         <button
                           type="button"
                           aria-expanded={isOpen}
-                          aria-label={`${isOpen ? "Collapse" : "Expand"} orbit preview for ${d.designation ?? d.source_id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setExpandedId(isOpen ? null : d.source_id);
-                          }}
+                          aria-label={`${isOpen ? "Collapse" : "Expand"} orbit preview for ${candidateLabel}`}
+                          onClick={() =>
+                            setExpandedId(isOpen ? null : d.source_id)
+                          }
                           className="inline-flex cursor-pointer items-center justify-center rounded p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                         >
                           {isOpen ? (
@@ -450,24 +773,49 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
 
                       {/* Candidate */}
                       <div className="col-span-2 min-w-0 md:col-span-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          {d.designation ? (
-                            <span className="whitespace-nowrap text-sm font-semibold text-[var(--ink-primary)] md:text-xs">
-                              {d.designation}
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() =>
+                              setExpandedId(isOpen ? null : d.source_id)
+                            }
+                            className="min-w-0 flex-1 cursor-pointer rounded-[var(--radius-sm)] text-left"
+                          >
+                            <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              {d.designation ? (
+                                <span className="whitespace-nowrap text-sm font-semibold text-[var(--ink-primary)] md:text-xs">
+                                  {d.designation}
+                                </span>
+                              ) : null}
+                              <code className="font-code text-[11px] text-[var(--ink-secondary)]">
+                                {d.source_id}
+                              </code>
                             </span>
-                          ) : null}
-                          <code className="font-code text-[11px] text-[var(--ink-secondary)]">
-                            {d.source_id}
-                          </code>
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                          {d.custom_name
-                            ? `${d.custom_name} · `
-                            : d.simbad_id
-                              ? `${d.simbad_id.replace(/\s+/g, " ").trim()} · `
-                              : ""}
-                          {formatTierLabel(d.tier)} ·{" "}
-                          <span>{formatNicheLabel(d.niche)}</span>
+                            <span className="mt-0.5 block text-[11px] text-[var(--ink-muted)]">
+                              {d.custom_name
+                                ? `${d.custom_name} · `
+                                : d.simbad_id
+                                  ? `${d.simbad_id.replace(/\s+/g, " ").trim()} · `
+                                  : ""}
+                              {formatTierLabel(d.tier)} ·{" "}
+                              <span>{formatNicheLabel(d.niche)}</span>
+                            </span>
+                          </button>
+
+                          <label className="no-print inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] md:hidden">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              disabled={compareLimitReached}
+                              onChange={() =>
+                                toggleCompareCandidate(d.source_id)
+                              }
+                              aria-label={`Select ${candidateLabel} for comparison`}
+                              className="h-3.5 w-3.5 cursor-pointer rounded border-[var(--border-strong)] accent-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                            />
+                            <span>Compare</span>
+                          </label>
                         </div>
                       </div>
 
@@ -549,10 +897,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
                       </div>
 
                       {/* Actions */}
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="col-span-2 flex items-center justify-between pt-1 md:col-span-1 md:justify-end md:pt-0"
-                      >
+                      <div className="no-print col-span-2 flex items-center justify-between pt-1 md:col-span-1 md:justify-end md:pt-0">
                         <button
                           type="button"
                           aria-expanded={isOpen}

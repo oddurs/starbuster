@@ -3,9 +3,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Download, ExternalLink, Maximize2, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  Maximize2,
+  X,
+} from "lucide-react";
 import type { CompanionFigure } from "@/lib/companion-papers";
-import { FigureFrame } from "@/components/ui";
+import { FigureFrame, useFocusTrap } from "@/components/ui";
 
 export interface CompanionFigureGalleryProps {
   figures: readonly CompanionFigure[];
@@ -20,46 +27,52 @@ export function CompanionFigureGallery({
   layout = "grid",
   startNumber = 1,
 }: CompanionFigureGalleryProps) {
-  const [activeFigure, setActiveFigure] = useState<CompanionFigure | null>(
-    null
-  );
-  const [activeNumber, setActiveNumber] = useState<number>(startNumber);
-  const returnFocusRef = useRef<HTMLButtonElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogTitleId = useId();
 
-  useEffect(() => {
-    if (!activeFigure) return;
+  const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < figures.length;
+  const activeFigure = isOpen ? figures[activeIndex] : null;
+  const activeNumber = isOpen ? startNumber + activeIndex : startNumber;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
+  useFocusTrap(dialogPanelRef, {
+    active: isOpen,
+    initialFocusRef: closeButtonRef,
+    onEscape: () => setActiveIndex(null),
+    lockScroll: true,
+    restoreFocus: true,
+  });
+
+  useEffect(() => {
+    if (!isOpen || figures.length <= 1) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setActiveFigure(null);
+        setActiveIndex((prev) =>
+          prev === null ? null : (prev - 1 + figures.length) % figures.length
+        );
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setActiveIndex((prev) =>
+          prev === null ? null : (prev + 1) % figures.length
+        );
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-      returnFocusRef.current?.focus();
-    };
-  }, [activeFigure]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, figures.length]);
 
   if (figures.length === 0) return null;
 
-  const openModal = (
-    figure: CompanionFigure,
-    figureNumber: number,
-    trigger: HTMLButtonElement | null
-  ) => {
-    returnFocusRef.current = trigger;
-    setActiveNumber(figureNumber);
-    setActiveFigure(figure);
+  const stepFigure = (delta: -1 | 1) => {
+    setActiveIndex((prev) =>
+      prev === null
+        ? null
+        : (prev + delta + figures.length) % figures.length
+    );
   };
 
   return (
@@ -96,9 +109,9 @@ export function CompanionFigureGallery({
               actions={
                 <button
                   type="button"
-                  onClick={(e) => openModal(fig, figNum, e.currentTarget)}
+                  onClick={() => setActiveIndex(idx)}
                   aria-label={`Inspect Figure ${figNum} (${fig.title}) full screen`}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+                  className="no-print inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
                 >
                   <Maximize2
                     strokeWidth={1.65}
@@ -110,7 +123,7 @@ export function CompanionFigureGallery({
               }
               caption={fig.caption}
               sourceNote={
-                <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1">
+                <span className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {formatLinks.map((fmt) => (
                       <a
@@ -149,7 +162,7 @@ export function CompanionFigureGallery({
             >
               <button
                 type="button"
-                onClick={(e) => openModal(fig, figNum, e.currentTarget)}
+                onClick={() => setActiveIndex(idx)}
                 aria-label={`Enlarge Figure ${figNum}: ${fig.title}`}
                 className="block w-full cursor-zoom-in bg-[var(--bg-canvas)] p-3 text-left sm:p-4"
               >
@@ -166,16 +179,18 @@ export function CompanionFigureGallery({
         })}
       </div>
 
-      {activeFigure && typeof document !== "undefined"
+      {activeFigure && activeIndex !== null && typeof document !== "undefined"
         ? createPortal(
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby={dialogTitleId}
-              onClick={() => setActiveFigure(null)}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-scrim)] p-3 sm:p-6"
+              onClick={() => setActiveIndex(null)}
+              className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-scrim)] p-3 sm:p-6"
             >
               <div
+                ref={dialogPanelRef}
+                tabIndex={-1}
                 onClick={(e) => e.stopPropagation()}
                 className="popover-elevation flex max-h-[94vh] w-full max-w-[1360px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
               >
@@ -197,10 +212,47 @@ export function CompanionFigureGallery({
                       </code>{" "}
                       · {activeFigure.widthInches.toFixed(1)} ×{" "}
                       {activeFigure.heightInches.toFixed(1)} in
+                      {figures.length > 1
+                        ? ` · ${activeIndex + 1} of ${figures.length}`
+                        : ""}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {figures.length > 1 ? (
+                      <div
+                        role="group"
+                        aria-label="Step between figures"
+                        className="inline-flex items-center gap-1"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => stepFigure(-1)}
+                          aria-label="Previous figure (Left arrow)"
+                          title="Previous figure (←)"
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                        >
+                          <ChevronLeft
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stepFigure(1)}
+                          aria-label="Next figure (Right arrow)"
+                          title="Next figure (→)"
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                        >
+                          <ChevronRight
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5"
+                          />
+                        </button>
+                      </div>
+                    ) : null}
                     <a
                       href={activeFigure.formats.svg.inlineHref}
                       target="_blank"
@@ -239,7 +291,7 @@ export function CompanionFigureGallery({
                     <button
                       ref={closeButtonRef}
                       type="button"
-                      onClick={() => setActiveFigure(null)}
+                      onClick={() => setActiveIndex(null)}
                       aria-label="Close figure preview"
                       className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-hover)]"
                     >

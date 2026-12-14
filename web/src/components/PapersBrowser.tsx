@@ -1,12 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type {
   DocumentCategory,
   ResearchDocumentMeta,
 } from "@/lib/documents";
+import {
+  readBoolParam,
+  readEnumParam,
+  readStringParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import {
   Badge,
   Button,
@@ -17,6 +24,13 @@ import {
 } from "@/components/ui";
 
 type CategoryFilter = "all" | DocumentCategory;
+
+const CATEGORY_VALUES: readonly CategoryFilter[] = [
+  "all",
+  "draft",
+  "run",
+  "strategy",
+];
 
 const CATEGORY_SECTIONS: Array<{
   key: DocumentCategory;
@@ -51,6 +65,33 @@ export function PapersBrowser({
   const [filter, setFilter] = useState<CategoryFilter>("all");
   const [query, setQuery] = useState("");
   const [showSubreports, setShowSubreports] = useState(false);
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setFilter(readEnumParam(params, "cat", CATEGORY_VALUES, "all"));
+      setQuery(readStringParam(params, "q", ""));
+      setShowSubreports(readBoolParam(params, "sub", false));
+    }
+    hydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    syncUrlParams(
+      {
+        cat: filter,
+        q: query.trim(),
+        sub: showSubreports ? "1" : "",
+      },
+      {
+        cat: "all",
+        q: "",
+        sub: "",
+      }
+    );
+  }, [filter, query, showSubreports]);
 
   const counts = useMemo(() => {
     const c = { all: documents.length, draft: 0, run: 0, strategy: 0 };

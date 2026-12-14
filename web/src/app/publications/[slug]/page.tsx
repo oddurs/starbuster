@@ -35,7 +35,12 @@ import {
   type PublicationDownloadLink,
 } from "@/components/PublicationCitationBar";
 import { CompanionFigureGallery } from "@/components/CompanionFigureGallery";
+import {
+  LatexRichText,
+  PublicationReferences,
+} from "@/components/LatexRichText";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
+import { canonicalUrl, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +83,106 @@ function looksNumericCell(cell: string): boolean {
   return /^[+\-−]?\d[\d.,eE+\-−±/()\s]*$/.test(cell.trim());
 }
 
+function cleanPublicationTitle(raw: string): string {
+  return raw.replace(/^Unsubmitted research draft\.\s*/i, "").trim();
+}
+
+function formatHighwireDate(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed.replace(/-/g, "/");
+  }
+  return trimmed;
+}
+
+function resolvePublicationPdfUrl(
+  pub: NonNullable<ReturnType<typeof getPublicationBySlug>>
+): string | null {
+  if (pub.track === "companion-report") {
+    return canonicalUrl(pub.companionReport.pdf.inlineHref);
+  }
+  return null;
+}
+
+function buildScholarlyArticleJsonLd(
+  pub: NonNullable<ReturnType<typeof getPublicationBySlug>>
+): Record<string, unknown> {
+  const pageUrl = canonicalUrl(pub.href);
+  const title = cleanPublicationTitle(pub.title);
+  const pdfUrl = resolvePublicationPdfUrl(pub);
+  const authors =
+    pub.authors.length > 0
+      ? pub.authors.map((author) => ({
+          "@type": "Person",
+          name: author.name,
+          ...(author.affiliation
+            ? {
+                affiliation: {
+                  "@type": "Organization",
+                  name: author.affiliation,
+                },
+              }
+            : {}),
+        }))
+      : [
+          {
+            "@type": "Person",
+            name: "Oddur Sigurdsson",
+            affiliation: {
+              "@type": "Organization",
+              name: "Serre AI",
+            },
+          },
+        ];
+
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    headline: title,
+    name: title,
+    description: pub.abstractText,
+    datePublished: pub.date,
+    inLanguage: "en",
+    url: pageUrl,
+    mainEntityOfPage: pageUrl,
+    isAccessibleForFree: true,
+    author: authors,
+    publisher: {
+      "@type": "Organization",
+      name: "Serre AI",
+      url: SITE_URL,
+    },
+  };
+
+  if (pub.track === "companion-report") {
+    jsonLd.numberOfPages = pub.companionReport.pageCount;
+    if (pub.companionReport.references.length > 0) {
+      jsonLd.citation = pub.companionReport.references.map(
+        (ref) => ref.formattedReference
+      );
+    }
+  } else if (pub.track === "catalog-preprint") {
+    if (pub.preprint.keywords.length > 0) {
+      jsonLd.keywords = pub.preprint.keywords.join(", ");
+    }
+    if (pub.preprint.references.length > 0) {
+      jsonLd.citation = pub.preprint.references.map(
+        (ref) => ref.formattedReference
+      );
+    }
+  }
+
+  if (pdfUrl) {
+    jsonLd.encoding = {
+      "@type": "MediaObject",
+      encodingFormat: "application/pdf",
+      contentUrl: pdfUrl,
+    };
+  }
+
+  return jsonLd;
+}
+
 export async function generateMetadata(context: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
@@ -86,9 +191,54 @@ export async function generateMetadata(context: {
   if (!pub) {
     return { title: "Publication not found" };
   }
+
+  const pageUrl = canonicalUrl(pub.href);
+  const cleanTitle = cleanPublicationTitle(pub.title);
+  const authorNames =
+    pub.authors.length > 0
+      ? pub.authors.map((a) => a.name)
+      : ["Oddur Sigurdsson"];
+  const institutions = Array.from(
+    new Set(pub.authors.map((a) => a.affiliation).filter(Boolean))
+  );
+  const primaryInstitution = institutions[0] ?? "Serre AI";
+  const pdfUrl = resolvePublicationPdfUrl(pub);
+
+  const other: Record<string, string | string[]> = {
+    citation_title: cleanTitle,
+    citation_author: authorNames,
+    citation_author_institution:
+      institutions.length > 0 ? institutions : [primaryInstitution],
+    citation_publication_date: formatHighwireDate(pub.date),
+    citation_technical_report_institution: primaryInstitution,
+    citation_abstract_html_url: pageUrl,
+    citation_language: "en",
+  };
+
+  if (pdfUrl) {
+    other.citation_pdf_url = pdfUrl;
+  }
+
   return {
     title: pub.title,
     description: pub.abstractText,
+    alternates: {
+      canonical: pageUrl,
+    },
+    openGraph: {
+      type: "article",
+      title: cleanTitle,
+      description: pub.abstractText,
+      url: pageUrl,
+      publishedTime: pub.date,
+      authors: authorNames,
+    },
+    twitter: {
+      card: "summary",
+      title: cleanTitle,
+      description: pub.abstractText,
+    },
+    other,
   };
 }
 
@@ -147,11 +297,18 @@ function CatalogPreprintReader({
             <h2 className="border-b border-zinc-200 pb-2 text-base font-semibold text-zinc-950">
               {section.heading}
             </h2>
-            {section.paragraphs.map((paragraph, idx) => (
-              <p key={idx} className="text-sm leading-6 text-zinc-700">
-                {paragraph}
-              </p>
-            ))}
+            {section.blocks.length > 0 ? (
+              <LatexRichText
+                blocks={section.blocks}
+                paragraphClassName="text-sm leading-6 text-zinc-700"
+              />
+            ) : (
+              section.paragraphs.map((paragraph, idx) => (
+                <p key={idx} className="text-sm leading-6 text-zinc-700">
+                  {paragraph}
+                </p>
+              ))
+            )}
           </section>
         ))}
 
@@ -258,6 +415,12 @@ function CatalogPreprintReader({
             </DataTable>
           </section>
         ) : null}
+
+        {/* Formatted Bibliography */}
+        <PublicationReferences
+          references={preprint.references}
+          headingId="preprint-references-heading"
+        />
 
         {/* BibTeX Citation & References */}
         <section id="bibtex" className="max-w-3xl space-y-3 scroll-mt-20">
@@ -384,6 +547,16 @@ function CatalogPreprintReader({
                   className="block text-zinc-600 hover:text-blue-700 hover:underline"
                 >
                   Exclusion accounting
+                </a>
+              </li>
+            ) : null}
+            {preprint.references.length > 0 ? (
+              <li>
+                <a
+                  href="#references"
+                  className="block text-zinc-600 hover:text-blue-700 hover:underline tnum"
+                >
+                  References ({preprint.references.length})
                 </a>
               </li>
             ) : null}
@@ -814,7 +987,7 @@ function CandidateDraftReader({
         <MetricStrip items={metrics} layout="inline" bordered="top-bottom" />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+      <div className="no-print flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
         <span className="text-zinc-600">
           Gaia DR4{" "}
           <code className="font-code text-zinc-900">{draft.sourceId}</code>
@@ -866,7 +1039,7 @@ function TechnicalReportReader({
 }) {
   return (
     <div className="space-y-8">
-      <div className="space-y-4">
+      <div className="no-print space-y-4">
         <PublicationCitationBar bibtex={report.bibtexCitation} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
           {report.researchHref ? (
@@ -995,28 +1168,32 @@ function CompanionReportReader({
                 {section.heading}
               </h3>
             )}
-            {section.paragraphs.map((paragraph, idx) => (
-              <p
-                key={idx}
-                className="text-sm leading-6 text-[var(--ink-secondary)]"
-              >
-                {paragraph}
-              </p>
-            ))}
+            {section.blocks.length > 0 ? (
+              <LatexRichText blocks={section.blocks} />
+            ) : (
+              section.paragraphs.map((paragraph, idx) => (
+                <p
+                  key={idx}
+                  className="text-sm leading-6 text-[var(--ink-secondary)]"
+                >
+                  {paragraph}
+                </p>
+              ))
+            )}
           </section>
         ))}
 
         {/* Parsed Tables */}
         {report.tables.length > 0 ? (
           <section id="tables" className="space-y-6 scroll-mt-20">
-            {report.tables.map((table, tIdx) => (
+            {report.tables.map((table) => (
               <div
                 key={table.id}
-                id={`table-${tIdx + 1}`}
+                id={table.domId}
                 className="space-y-3 scroll-mt-20"
               >
                 <h2 className="text-base font-semibold text-[var(--ink-primary)] tnum">
-                  Table {tIdx + 1}. {table.caption}
+                  Table {table.number}. {table.caption}
                 </h2>
                 <DataTable
                   caption={table.caption}
@@ -1127,6 +1304,7 @@ function CompanionReportReader({
               download={`${report.id}-claims.json`}
               variant="secondary"
               size="sm"
+              className="no-print"
             >
               <Download
                 strokeWidth={1.6}
@@ -1240,6 +1418,12 @@ function CompanionReportReader({
           ) : null}
         </section>
 
+        {/* Formatted Bibliography */}
+        <PublicationReferences
+          references={report.references}
+          headingId="companion-references-heading"
+        />
+
         {/* BibTeX Citation & References */}
         <section
           id="bibtex"
@@ -1255,6 +1439,7 @@ function CompanionReportReader({
               copiedLabel="Copied BibTeX"
               size="sm"
               variant="secondary"
+              className="no-print"
             />
           </div>
           <pre className="font-code overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs leading-5 text-[var(--ink-primary)]">
@@ -1410,6 +1595,16 @@ function CompanionReportReader({
                 Claim ledger ({report.claimLedgerSummary.claimCount})
               </a>
             </li>
+            {report.references.length > 0 ? (
+              <li>
+                <a
+                  href="#references"
+                  className="block text-[var(--ink-secondary)] hover:text-[var(--accent)] hover:underline tnum"
+                >
+                  References ({report.references.length})
+                </a>
+              </li>
+            ) : null}
             <li>
               <a
                 href="#bibtex"
@@ -1527,7 +1722,7 @@ function CompanionReportReader({
       />
 
       {/* Primary Download & Citation Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="no-print flex flex-wrap items-center gap-2">
         <ButtonLink
           href={report.pdf.inlineHref}
           target="_blank"
@@ -1634,8 +1829,15 @@ export default async function PublicationDetailPage(context: {
         )
       : [];
 
+  const jsonLd = buildScholarlyArticleJsonLd(pub);
+  const safeJsonLd = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+
   return (
     <div className="space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd }}
+      />
       {/* Breadcrumb */}
       <Breadcrumbs
         items={[

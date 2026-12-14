@@ -112,7 +112,7 @@ export function ExportBar({
   return (
     <section
       aria-label="Catalog exports and citations"
-      className="flex flex-col gap-3 border-y border-[var(--border-default)] py-4 lg:flex-row lg:items-center lg:justify-between"
+      className="no-print flex flex-col gap-3 border-y border-[var(--border-default)] py-4 lg:flex-row lg:items-center lg:justify-between"
     >
       <div className="min-w-0">
         <h2 className="text-sm font-semibold text-[var(--ink-primary)]">

@@ -106,8 +106,11 @@ export {
   CommandPalette,
   CommandPaletteTrigger,
   openCommandPalette,
+  prefetchSearchIndex,
   type CommandPaletteProps,
   type CommandPaletteTriggerProps,
   type SearchIndexItem,
   type SearchItemGroup,
 } from "./CommandPalette";
+
+export { useFocusTrap, type UseFocusTrapOptions } from "./useFocusTrap";

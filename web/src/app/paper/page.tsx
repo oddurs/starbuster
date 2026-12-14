@@ -149,7 +149,7 @@ export default function PaperPreviewPage() {
           <SectionHeader
             as="h2"
             title="AASTeX source preview"
-            description="Raw LaTeX source with single/two-column print preview and checksum-verified bundle exports."
+            description="Raw LaTeX source with wrapped or wide-code layout toggle, print preview, and checksum-verified bundle exports."
           />
           <PaperLayoutShell>
             <div className="mb-4 border-b border-zinc-200 pb-3 text-xs text-zinc-500">
@@ -157,7 +157,7 @@ export default function PaperPreviewPage() {
                 results/submission/manuscript_rnaas.tex
               </code>
             </div>
-            <pre className="font-code whitespace-pre-wrap text-xs leading-5 text-zinc-800">
+            <pre className="font-code text-xs leading-5 text-zinc-800">
               {rnaas.content}
             </pre>
           </PaperLayoutShell>

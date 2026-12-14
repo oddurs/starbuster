@@ -248,7 +248,14 @@ body {
     display: none !important;
   }
 
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   figure,
+  tr,
   .paper-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -256,6 +263,21 @@ body {
 
   thead {
     display: table-header-group;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  pre {
+    white-space: pre-wrap !important;
+    overflow: visible !important;
+    max-height: none !important;
   }
 
   .paper-sheet {

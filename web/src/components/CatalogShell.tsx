@@ -1,9 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import type { CatalogPayload } from "@/lib/types";
 import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  readEnumParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import {
   Button,
   ButtonLink,
@@ -14,17 +20,53 @@ import {
   type MetricStripItem,
   type TabItem,
 } from "@/components/ui";
-import {
-  MassPeriodDiagram,
-  PeriodEccentricityPlot,
-  SkyMapPlot,
-} from "@/components/charts";
+import { PeriodEccentricityPlot } from "@/components/charts/PeriodEccentricityPlot";
 import { ExportBar } from "./ExportBar";
 import { DiscoveryExplorer } from "./DiscoveryExplorer";
 import { NichePipelineSection } from "./NicheBreakdown";
 import { MetricGlossary } from "./MetricGlossary";
 
+function PopulationChartPlaceholder({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[320px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-8 text-xs text-[var(--ink-muted)]"
+    >
+      {label}
+    </div>
+  );
+}
+
+const MassPeriodDiagram = dynamic(
+  () =>
+    import("@/components/charts/MassPeriodDiagram").then(
+      (mod) => mod.MassPeriodDiagram
+    ),
+  {
+    loading: () => (
+      <PopulationChartPlaceholder label="Loading companion mass vs period diagram..." />
+    ),
+  }
+);
+
+const SkyMapPlot = dynamic(
+  () =>
+    import("@/components/charts/SkyMapPlot").then((mod) => mod.SkyMapPlot),
+  {
+    loading: () => (
+      <PopulationChartPlaceholder label="Loading all-sky distribution plot..." />
+    ),
+  }
+);
+
 type PopulationFigureKey = "period-ecc" | "mass-period" | "sky-map";
+
+const POPULATION_FIGURE_KEYS: readonly PopulationFigureKey[] = [
+  "period-ecc",
+  "mass-period",
+  "sky-map",
+];
 
 const POPULATION_TABS: TabItem<PopulationFigureKey>[] = [
   {
@@ -64,6 +106,22 @@ export function CatalogShell({
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [activeFigure, setActiveFigure] =
     useState<PopulationFigureKey>("period-ecc");
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setActiveFigure(
+        readEnumParam(params, "fig", POPULATION_FIGURE_KEYS, "period-ecc")
+      );
+    }
+    hydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    syncUrlParams({ fig: activeFigure }, { fig: "period-ecc" });
+  }, [activeFigure]);
 
   const handleRefresh = async () => {
     setRefreshing(true);

@@ -72,7 +72,7 @@ export function SectionHeader({
           ) : null}
         </div>
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="no-print flex shrink-0 flex-wrap items-center gap-2">
             {actions}
           </div>
         ) : null}

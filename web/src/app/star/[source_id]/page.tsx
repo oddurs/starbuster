@@ -6,6 +6,7 @@ import { getLiveDiscoveryById, loadLiveCatalog } from "@/lib/results";
 import { findDraftForSourceId } from "@/lib/documents";
 import { getPublicationBySlug } from "@/lib/publications";
 import { readPaperArtifact } from "@/lib/paper";
+import { canonicalUrl } from "@/lib/seo";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import type { Discovery, DiscoveryTier, PosteriorInterval } from "@/lib/types";
 import {
@@ -37,7 +38,8 @@ import {
   verificationTone,
   type MetricStripItem,
 } from "@/components/ui";
-import { CorrelationHeatmap, OrbitFigureFrame } from "@/components/charts";
+import { OrbitFigureFrame } from "@/components/charts/OrbitFigureFrame";
+import { CorrelationHeatmap } from "@/components/CorrelationHeatmap";
 import { StarCitationTools } from "@/components/StarCitationTools";
 import { VerificationScorecard } from "@/components/VerificationScorecard";
 import { EclipseMotionComparison } from "@/components/EclipseMotionComparison";
@@ -99,9 +101,25 @@ export async function generateMetadata(context: {
   const label = d.designation
     ? `${d.designation} (Gaia DR4 ${d.source_id})`
     : `Gaia DR4 ${d.source_id}`;
+  const description = buildStarOrientation(d);
+  const pageUrl = canonicalUrl(`/star/${d.source_id}`);
   return {
     title: label,
-    description: buildStarOrientation(d),
+    description,
+    alternates: {
+      canonical: pageUrl,
+    },
+    openGraph: {
+      type: "article",
+      title: label,
+      description,
+      url: pageUrl,
+    },
+    twitter: {
+      card: "summary",
+      title: label,
+      description,
+    },
   };
 }
 
@@ -424,7 +442,7 @@ export default async function StarDetailPage(context: {
           ]}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
           {pubDraft ? (
             <ButtonLink
               href={`/publications/draft-${d.source_id}`}
@@ -445,6 +463,13 @@ export default async function StarDetailPage(context: {
               <span>Raw dossier</span>
             </ButtonLink>
           ) : null}
+          <ButtonLink
+            href={`/catalog/compare?ids=${encodeURIComponent(d.designation ?? d.source_id)}`}
+            variant="secondary"
+            size="sm"
+          >
+            Compare
+          </ButtonLink>
           <ButtonLink
             href={`/verification#${d.source_id}`}
             variant="secondary"
@@ -677,6 +702,7 @@ export default async function StarDetailPage(context: {
           tuweSingle={d.tuwe_single}
           tuweOrbit={d.tuwe_orbit}
           figureNumber={1}
+          headingLevel="h2"
         />
       </section>
 

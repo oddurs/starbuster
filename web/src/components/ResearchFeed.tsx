@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
 import type {
@@ -9,6 +9,12 @@ import type {
 } from "@/lib/research";
 import { RESEARCH_BLOG_COPY } from "@/lib/copy";
 import { fmtNum } from "@/lib/format";
+import {
+  readEnumParam,
+  readStringParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import {
   Badge,
   Button,
@@ -66,6 +72,35 @@ export interface ResearchFeedProps {
 export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
   const [category, setCategory] = useState<CategoryFilter>("All");
   const [query, setQuery] = useState("");
+  const hydratedRef = useRef(false);
+
+  const validCategories = useMemo<readonly CategoryFilter[]>(
+    () => ["All", ...kinds],
+    [kinds]
+  );
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setCategory(readEnumParam(params, "kind", validCategories, "All"));
+      setQuery(readStringParam(params, "q", ""));
+    }
+    hydratedRef.current = true;
+  }, [validCategories]);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    syncUrlParams(
+      {
+        kind: category,
+        q: query.trim(),
+      },
+      {
+        kind: "All",
+        q: "",
+      }
+    );
+  }, [category, query]);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -295,7 +330,12 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
 
           {/* Chronological editorial list */}
           {listPosts.length > 0 ? (
-            <section aria-label="All research releases">
+            <section aria-labelledby="research-list-heading">
+              <h2 id="research-list-heading" className="sr-only">
+                {leadPost
+                  ? "Earlier research releases"
+                  : "Matching research releases"}
+              </h2>
               <ol className="divide-y divide-zinc-200 border-y border-zinc-200">
                 {listPosts.map((post) => {
                   const previewSubReports = post.subReports.slice(0, 4);

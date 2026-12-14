@@ -10,6 +10,8 @@ import {
 import { loadLiveCatalog, trimCatalogForClient } from "@/lib/results";
 import { loadCalibrationJson } from "@/lib/paper";
 import { buildArchitectureSnapshot } from "@/lib/architecture";
+import { loadCompanionPaperBundle } from "@/lib/companion-papers";
+import { canonicalUrl } from "@/lib/seo";
 import { fmtNum, formatMode } from "@/lib/format";
 import {
   Badge,
@@ -26,17 +28,22 @@ import {
   verificationTone,
   type BadgeTone,
 } from "@/components/ui";
+import type { BenchmarkPullEntry } from "@/components/charts/BenchmarkPullChart";
+import type {
+  CompletenessCell,
+  CompletenessData,
+} from "@/components/charts/CompletenessMatrixPlot";
 import {
-  BenchmarkPullChart,
-  CompletenessMatrixPlot,
-  PeriodEccentricityPlot,
-  PillarAuditChart,
-  SkyMapPlot,
-  type BenchmarkPullEntry,
-  type CompletenessCell,
-  type CompletenessData,
-} from "@/components/charts";
+  ResearchContextualFigure,
+  type ResearchContextualFigureSpec,
+} from "@/components/ResearchContextualFigure";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
+
+const FLAGSHIP_COMPANION_FIGURE_IDS = [
+  "screening",
+  "checks",
+  "prior-overlap",
+] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -136,25 +143,45 @@ function parseCompleteness(
   };
 }
 
-function renderContextualFigure(slug: string) {
+function buildContextualFigureSpec(
+  slug: string
+): ResearchContextualFigureSpec | null {
+  if (slug === "academic-scholarly-papers-2026-12-13") {
+    try {
+      const bundle = loadCompanionPaperBundle();
+      if (!bundle) return null;
+      const figureById = new Map(bundle.figures.map((fig) => [fig.id, fig]));
+      const selectedFigures = FLAGSHIP_COMPANION_FIGURE_IDS.map((id) =>
+        figureById.get(id)
+      ).filter((fig): fig is NonNullable<typeof fig> => Boolean(fig));
+      if (selectedFigures.length === 0) return null;
+
+      const reportTitlesBySlug: Record<string, string> = {};
+      for (const rep of bundle.reports) {
+        reportTitlesBySlug[rep.slug] = rep.shortTitle;
+      }
+
+      return {
+        kind: "companion-figures",
+        figures: selectedFigures,
+        reportTitlesBySlug,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   if (slug === "broadening-2026-12-12") {
     try {
       const catalog = trimCatalogForClient(loadLiveCatalog());
-      return (
-        <section aria-label="Contextual catalog figure" className="space-y-2">
-          <PeriodEccentricityPlot
-            discoveries={catalog.discoveries}
-            rejected={catalog.rejected}
-            figureNumber={1}
-            title="Live Gaia DR4 period–eccentricity catalog including broadened niche passes"
-          />
-          <p className="text-xs leading-5 text-[var(--ink-muted)]">
-            Live catalog state showing all {catalog.discoveries.length} passed
-            candidates (including BH-039 through BH-050 added in this run)
-            against Gaia scanning-law reference periods.
-          </p>
-        </section>
-      );
+      return {
+        kind: "period-ecc",
+        discoveries: catalog.discoveries,
+        rejected: catalog.rejected,
+        title:
+          "Live Gaia DR4 period–eccentricity catalog including broadened niche passes",
+        note: `Live catalog state showing all ${catalog.discoveries.length} passed candidates (including BH-039 through BH-050 added in this run) against Gaia scanning-law reference periods.`,
+      };
     } catch {
       return null;
     }
@@ -164,19 +191,12 @@ function renderContextualFigure(slug: string) {
     try {
       const benchmarks = parseBenchmarks(loadCalibrationJson());
       if (benchmarks.length === 0) return null;
-      return (
-        <section aria-label="Contextual benchmark figure" className="space-y-2">
-          <BenchmarkPullChart
-            benchmarks={benchmarks}
-            figureNumber={1}
-            title="Gaia DR4 NSS reference benchmark pulls"
-          />
-          <p className="text-xs leading-5 text-[var(--ink-muted)]">
-            Parameter pulls loaded from the live calibration benchmark snapshot
-            across {benchmarks.length} published Gaia DR4 NSS reference orbits.
-          </p>
-        </section>
-      );
+      return {
+        kind: "benchmark-pulls",
+        benchmarks,
+        title: "Gaia DR4 NSS reference benchmark pulls",
+        note: `Parameter pulls loaded from the live calibration benchmark snapshot across ${benchmarks.length} published Gaia DR4 NSS reference orbits.`,
+      };
     } catch {
       return null;
     }
@@ -186,22 +206,12 @@ function renderContextualFigure(slug: string) {
     try {
       const completeness = parseCompleteness(loadCalibrationJson());
       if (!completeness) return null;
-      return (
-        <section
-          aria-label="Contextual completeness figure"
-          className="space-y-2"
-        >
-          <CompletenessMatrixPlot
-            completeness={completeness}
-            figureNumber={1}
-            title="Primary astrometric injection-recovery completeness"
-          />
-          <p className="text-xs leading-5 text-[var(--ink-muted)]">
-            Injection-recovery grid from the live calibration suite; recovery
-            drops to 0% at 3,200 d beyond the 5.5 yr Gaia DR4 baseline.
-          </p>
-        </section>
-      );
+      return {
+        kind: "completeness",
+        completeness,
+        title: "Primary astrometric injection-recovery completeness",
+        note: "Injection-recovery grid from the live calibration suite; recovery drops to 0% at 3,200 d beyond the 5.5 yr Gaia DR4 baseline.",
+      };
     } catch {
       return null;
     }
@@ -211,24 +221,13 @@ function renderContextualFigure(slug: string) {
     try {
       const snapshot = buildArchitectureSnapshot();
       if (snapshot.pillars.length === 0) return null;
-      return (
-        <section
-          aria-label="Contextual verification matrix figure"
-          className="space-y-2"
-        >
-          <PillarAuditChart
-            pillars={snapshot.pillars}
-            totalAudited={snapshot.nVettedWithVerification}
-            figureNumber={1}
-            title="Live ten-pillar verification audit across vetted candidates"
-          />
-          <p className="text-xs leading-5 text-[var(--ink-muted)]">
-            Aggregated directly from the{" "}
-            {snapshot.nVettedWithVerification} vetted discoveries with
-            verification records in the live catalog.
-          </p>
-        </section>
-      );
+      return {
+        kind: "pillar-audit",
+        pillars: snapshot.pillars,
+        totalAudited: snapshot.nVettedWithVerification,
+        title: "Live ten-pillar verification audit across vetted candidates",
+        note: `Aggregated directly from the ${snapshot.nVettedWithVerification} vetted discoveries with verification records in the live catalog.`,
+      };
     } catch {
       return null;
     }
@@ -237,16 +236,12 @@ function renderContextualFigure(slug: string) {
   if (slug === "search-2026-12-11") {
     try {
       const catalog = trimCatalogForClient(loadLiveCatalog());
-      return (
-        <section aria-label="Contextual sky map figure" className="space-y-2">
-          <SkyMapPlot
-            discoveries={catalog.discoveries}
-            rejected={catalog.rejected}
-            figureNumber={1}
-            title="Equatorial sky distribution of screened Gaia DR4 targets"
-          />
-        </section>
-      );
+      return {
+        kind: "sky-map",
+        discoveries: catalog.discoveries,
+        rejected: catalog.rejected,
+        title: "Equatorial sky distribution of screened Gaia DR4 targets",
+      };
     } catch {
       return null;
     }
@@ -263,9 +258,26 @@ export async function generateMetadata(context: {
   if (!post) {
     return { title: "Research release not found" };
   }
+  const pageUrl = canonicalUrl(post.href);
   return {
     title: post.title,
     description: post.summary,
+    alternates: {
+      canonical: pageUrl,
+    },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.summary,
+      url: pageUrl,
+      publishedTime: post.date,
+      tags: post.tags,
+    },
+    twitter: {
+      card: "summary",
+      title: post.title,
+      description: post.summary,
+    },
   };
 }
 
@@ -286,7 +298,7 @@ export default async function ResearchPostPage(context: {
       ? allPosts[currentIdx + 1]
       : null;
 
-  const contextualFigure = renderContextualFigure(post.slug);
+  const contextualFigureSpec = buildContextualFigureSpec(post.slug);
 
   return (
     <div className="space-y-8">
@@ -466,7 +478,9 @@ export default async function ResearchPostPage(context: {
       ) : null}
 
       {/* Contextual Academic Figure */}
-      {contextualFigure}
+      {contextualFigureSpec ? (
+        <ResearchContextualFigure spec={contextualFigureSpec} />
+      ) : null}
 
       {/* Full 68ch Reading Column + Sticky Right Outline Rail */}
       <div className="grid grid-cols-1 gap-10 border-t border-zinc-200 pt-8 xl:grid-cols-[minmax(0,1fr)_240px]">

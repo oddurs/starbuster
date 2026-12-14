@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
   BookOpen,
+  Columns2,
   Cpu,
   FileArchive,
   FileText,
@@ -27,6 +28,7 @@ import {
   CommandPaletteTrigger,
   type SearchIndexItem,
 } from "./ui/CommandPalette";
+import { useFocusTrap } from "./ui/useFocusTrap";
 
 export interface NavTelemetry {
   passed: number | null;
@@ -203,7 +205,7 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
 
 export function AppShell({
   telemetry,
-  searchIndex = [],
+  searchIndex,
   children,
 }: {
   telemetry: NavTelemetry;
@@ -213,29 +215,42 @@ export function AppShell({
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  const closeDrawerButtonRef = useRef<HTMLButtonElement | null>(null);
   const surface = resolveSurface(pathname);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMobileOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mobileOpen]);
+  useFocusTrap(mobileDrawerRef, {
+    active: surface === "workbench" && mobileOpen,
+    initialFocusRef: closeDrawerButtonRef,
+    onEscape: () => setMobileOpen(false),
+    lockScroll: true,
+    restoreFocus: true,
+  });
 
   const openSearch = () => {
     setMobileOpen(false);
     setPaletteOpen(true);
   };
 
+  const skipToMainLink = (
+    <a
+      href="#main-content"
+      className="no-print popover-elevation sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-[var(--radius-md)] focus:border focus:border-[var(--accent)] focus:bg-[var(--bg-canvas)] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-[var(--ink-primary)]"
+    >
+      Skip to main content
+    </a>
+  );
+
   if (surface === "public") {
     return (
       <div className="surface-editorial flex min-h-screen flex-col">
+        {skipToMainLink}
         <SiteHeader telemetry={telemetry} onOpenSearch={openSearch} />
-        <main className="mx-auto w-full max-w-[var(--measure-wide)] flex-1 px-4 py-10 sm:px-8 sm:py-14 print:max-w-none print:px-0 print:py-0">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[var(--measure-wide)] flex-1 px-4 py-10 sm:px-8 sm:py-14 print:max-w-none print:px-0 print:py-0"
+        >
           {children}
         </main>
         <PublicFooter telemetry={telemetry} />
@@ -259,6 +274,11 @@ export function AppShell({
           matchExact: ["/catalog", "/workbench"],
           matchPrefix: "/star",
           count: telemetry.passed ?? undefined,
+        },
+        {
+          href: "/catalog/compare",
+          label: "Compare",
+          icon: Columns2,
         },
         {
           href: "/velocities",
@@ -349,7 +369,7 @@ export function AppShell({
     return pathname === item.href;
   };
 
-  const navContent = (
+  const renderNavContent = (isMobileDrawer: boolean) => (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center justify-between border-b border-[var(--border-default)] px-4">
         <Link
@@ -360,14 +380,17 @@ export function AppShell({
           <span className="text-[15px] font-semibold">Stjarna</span>
           <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
         </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          aria-label="Close navigation"
-          className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] lg:hidden"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {isMobileDrawer ? (
+          <button
+            ref={closeDrawerButtonRef}
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation"
+            className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] lg:hidden"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
 
       <div className="border-b border-[var(--border-default)] px-3 py-2.5">
@@ -482,6 +505,7 @@ export function AppShell({
 
   return (
     <div className="surface-workbench min-h-screen">
+      {skipToMainLink}
       {/* Mobile Header */}
       <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-canvas)] px-4 lg:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -520,24 +544,33 @@ export function AppShell({
         >
           <button
             type="button"
+            tabIndex={-1}
             aria-label="Close navigation backdrop"
             onClick={() => setMobileOpen(false)}
             className="fixed inset-0 bg-[var(--bg-scrim)]"
           />
-          <aside className="relative z-10 w-64 max-w-[82vw] border-r border-[var(--border-default)] bg-[var(--bg-sidebar)]">
-            {navContent}
+          <aside
+            ref={mobileDrawerRef}
+            tabIndex={-1}
+            className="relative z-10 w-64 max-w-[82vw] border-r border-[var(--border-default)] bg-[var(--bg-sidebar)]"
+          >
+            {renderNavContent(true)}
           </aside>
         </div>
       ) : null}
 
       {/* Desktop Fixed Sidebar */}
       <aside className="no-print fixed inset-y-0 left-0 z-20 hidden w-[var(--shell-sidebar-w)] border-r border-[var(--border-default)] bg-[var(--bg-sidebar)] lg:block">
-        {navContent}
+        {renderNavContent(false)}
       </aside>
 
       {/* Main Content Workspace */}
       <div className="min-h-screen lg:pl-[var(--shell-sidebar-w)] print:pl-0">
-        <main className="mx-auto max-w-[var(--measure-wide)] px-4 py-7 sm:px-8 lg:py-9 print:max-w-none print:px-0 print:py-0">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto max-w-[var(--measure-wide)] px-4 py-7 sm:px-8 lg:py-9 print:max-w-none print:px-0 print:py-0"
+        >
           {children}
         </main>
       </div>
