@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from validate_papers import PAPERS, validate
 
@@ -33,7 +34,13 @@ def run(args, cwd, log):
 def build(output):
     validate()
     output.mkdir(parents=True, exist_ok=True)
-    manifest = {"author": "Oddur Sigurdsson", "affiliation": "Serre AI", "status": "unsubmitted", "papers": {}}
+    papers: dict[str, dict[str, Any]] = {}
+    manifest: dict[str, Any] = {
+        "author": "Oddur Sigurdsson",
+        "affiliation": "Serre AI",
+        "status": "unsubmitted",
+        "papers": papers,
+    }
     for slug, figures in FIGURES.items():
         target = output / slug
         if target.exists():
@@ -93,7 +100,7 @@ def build(output):
         for folder in (target / "tex", target / "arxiv"):
             shutil.copy2(compiled / "main.bbl", folder / "main.bbl")
         shutil.make_archive(str(target / f"stjarna-{slug}-source"), "zip", target / "tex")
-        manifest["papers"][slug] = {
+        papers[slug] = {
             "pdf_sha256": hashlib.sha256(final.read_bytes()).hexdigest(),
             "completed_with": "OpenTeX export, BibTeX, two explicit pdflatex passes",
             "unresolved_citations_or_references": 0,

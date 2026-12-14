@@ -13,7 +13,7 @@ from typing import Any
 from starnoodle.catalog import DiscoveryCatalog, _public_catalog_value, _utc_now
 from starnoodle.evidence import assess_provenance, check_file_identity, digest
 from starnoodle.gaia import load_epoch_astrometry
-from starnoodle.integrity import software_manifest
+from starnoodle.integrity import atomic_write, software_manifest
 from starnoodle.qualification import POLICY_SHA256, POLICY_VERSION, qualify_candidate
 from starnoodle.solvers.validation import validate_orbit_prediction, validate_prediction_config
 from starnoodle.writer import DEFAULT_AFFILIATION, DEFAULT_AUTHOR, dossier_sha256, render_dossier
@@ -210,9 +210,10 @@ def evaluate_candidates(catalog: DiscoveryCatalog, *, workers: int = 4) -> Row:
     return {"evaluated": len(rows), "validation_computed": len(jobs), "validation_cached": cached, **counts}
 
 
-def _job_current(catalog: DiscoveryCatalog, job: Row) -> bool:
-    rows = catalog.query_results()
-    row = next((r for r in rows if str(r["source_id"]) == str(job["source_id"])), None)
+def _job_current(catalog: DiscoveryCatalog, job: Row, *, row: Row | None = None) -> bool:
+    if row is None:
+        rows = catalog.query_results(source_id=int(job["source_id"]))
+        row = next((r for r in rows if str(r["source_id"]) == str(job["source_id"])), None)
     if row is None or not row["passed"]:
         return False
     with catalog._connect() as conn:
@@ -234,13 +235,14 @@ def _job_current(catalog: DiscoveryCatalog, job: Row) -> bool:
     if dossier["qualification"]["policy_sha256"] != POLICY_SHA256:
         return False
     try:
-        if _validation_signature(row) != job["validation_signature"]:
+        sig = _validation_signature(row)
+        if sig != job["validation_signature"]:
             return False
         dossier.update(
             candidate=_public_catalog_value(row),
             provenance=assess_provenance(row),
             producer=_producer(),
-            validation_signature=_validation_signature(row),
+            validation_signature=sig,
         )
         return dossier_sha256(dossier) == job["dossier_sha256"]
     except (OSError, ValueError, TypeError, KeyError):
@@ -262,6 +264,7 @@ def dispatch_writer(
                 "SELECT dossier_sha256 FROM writer_jobs WHERE status!='superseded' ORDER BY source_id"
             )
         ]
+    rows_by_sid = {str(r["source_id"]): r for r in catalog.query_results()} if keys else {}
     for key in keys:
         token = uuid.uuid4().hex
         with catalog._connect() as conn:
@@ -287,7 +290,7 @@ def dispatch_writer(
             )
         state, output, error = "superseded", None, None
         try:
-            if _job_current(catalog, job):
+            if _job_current(catalog, job, row=rows_by_sid.get(str(job["source_id"]))):
                 dossier = json.loads(job["dossier_json"])
                 output = render_dossier(
                     dossier,
@@ -344,11 +347,7 @@ def pipeline_report(catalog: DiscoveryCatalog) -> Row:
 
 
 def write_pipeline_report(catalog: DiscoveryCatalog, path: str | Path) -> None:
-    dest = Path(path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    temporary = dest.with_name(f".{dest.name}-{uuid.uuid4().hex}")
-    temporary.write_text(json.dumps(pipeline_report(catalog), indent=2, allow_nan=False) + "\n")
-    temporary.replace(dest)
+    atomic_write(path, json.dumps(pipeline_report(catalog), indent=2, allow_nan=False) + "\n")
 
 
 def run_verification_pipeline(
@@ -426,7 +425,7 @@ def current_draft_dossier(catalog: DiscoveryCatalog, row: Row) -> Row | None:
             or dossier_sha256(dossier) != key
             or any(digest(review[k]) != digest(dossier[k]) for k in ("qualification", "provenance", "validation"))
             or digest(dossier["candidate"]) != digest(_public_catalog_value(row))
-            or not _job_current(catalog, job)
+            or not _job_current(catalog, job, row=row)
         ):
             return None
         verify_written_dossier(dossier, output, expected_source_id=sid, expected_policy=POLICY_SHA256)

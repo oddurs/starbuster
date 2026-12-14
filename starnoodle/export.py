@@ -1,8 +1,9 @@
-"""Academic publication export bundle: AASTeX6.31, BibTeX, Astropy ECSV, IVOA VOTable 1.4, and provenance."""
+"""Academic publication export bundle: AASTeX 7.0.2, BibTeX, Astropy ECSV, IVOA VOTable 1.4, and provenance."""
 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from astropy.table import Column, Table
 
 from starnoodle.benchmark import SYSTEMATICS_SUMMARY
 from starnoodle.catalog import DiscoveryCatalog
+from starnoodle.integrity import atomic_write, atomic_write_bytes, sanitize_json
 from starnoodle.pipeline import current_draft_dossier
 from starnoodle.sources.provenance import build_provenance_record, format_bibtex, utc_now_iso
 from starnoodle.writer import DEFAULT_AFFILIATION, DEFAULT_AUTHOR, dossier_sha256, tex_text
@@ -22,11 +24,8 @@ SIGMA_PLX_SYS_MAS = float(SYSTEMATICS_SUMMARY["parallax_sys_sigma_mas"])
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
-    """Write text atomically via a sibling temp file and os.replace."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    tmp.replace(path)
+    """Write text atomically via starnoodle.integrity.atomic_write."""
+    atomic_write(path, text)
 
 
 def _fmt_asym_tex(
@@ -59,9 +58,9 @@ def _fmt_asym_tex(
 
 
 def render_aastex_table(discoveries: list[dict[str, Any]]) -> str:
-    """Render an AASTeX 6.31 deluxetable* of screened Gaia DR4 orbit candidates."""
+    """Render an AASTeX 7.0.2 deluxetable* of screened Gaia DR4 orbit candidates."""
     lines = [
-        "% AASTeX 6.31 table of screened Gaia DR4 orbit candidates",
+        "% AASTeX 7.0.2 table of screened Gaia DR4 orbit candidates",
         "\\begin{deluxetable*}{lllrrrrrrrrll}",
         "\\tabletypesize{\\scriptsize}",
         "\\tablecaption{Screened Gaia DR4 Orbit Candidates\\label{tab:discoveries}}",
@@ -167,6 +166,14 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
                 if val is not None and np.isfinite(float(val)):
                     return float(val)
         return np.nan
+
+    def _dark_sigma(row: dict[str, Any], key: str) -> float:
+        de = (row.get("verification") or {}).get("dark_exclusion") or {}
+        val = de.get(key) if isinstance(de, dict) else None
+        if val is None or isinstance(val, bool):
+            return np.nan
+        f = float(val)
+        return f if np.isfinite(f) else np.nan
 
     def _flag(key: str, name: str) -> Column:
         values = []
@@ -284,28 +291,12 @@ def build_astropy_table(discoveries: list[dict[str, Any]]) -> Table:
                 ucd="meta.code.qual",
             ),
             Column(
-                np.array(
-                    [
-                        float(
-                            ((r.get("verification") or {}).get("dark_exclusion") or {}).get("dark_sigma_single", np.nan)
-                        )
-                        for r in discoveries
-                    ],
-                    dtype=float,
-                ),
+                np.array([_dark_sigma(r, "dark_sigma_single") for r in discoveries], dtype=float),
                 name="dark_sigma_single",
                 meta={"ucd": "stat.snr"},
             ),
             Column(
-                np.array(
-                    [
-                        float(
-                            ((r.get("verification") or {}).get("dark_exclusion") or {}).get("dark_sigma_binary", np.nan)
-                        )
-                        for r in discoveries
-                    ],
-                    dtype=float,
-                ),
+                np.array([_dark_sigma(r, "dark_sigma_binary") for r in discoveries], dtype=float),
                 name="dark_sigma_binary",
                 meta={"ucd": "stat.snr"},
             ),
@@ -456,16 +447,20 @@ def export_paper_bundle(
     prov_path = dest / "provenance.json"
     methods_path = dest / "methods_summary.md"
 
-    tex_path.write_text(render_aastex_table(discoveries), encoding="utf-8")
-    bib_path.write_text(format_bibtex(), encoding="utf-8")
+    atomic_write(tex_path, render_aastex_table(discoveries))
+    atomic_write(bib_path, format_bibtex())
 
     table = build_astropy_table(discoveries)
-    table.write(ecsv_path, format="ascii.ecsv", overwrite=True)
+    ecsv_buf = io.StringIO()
+    table.write(ecsv_buf, format="ascii.ecsv")
+    atomic_write(ecsv_path, ecsv_buf.getvalue())
 
     vot = from_table(table)
-    writeto(vot, str(vot_path))
+    vot_buf = io.BytesIO()
+    writeto(vot, vot_buf)
+    atomic_write_bytes(vot_path, vot_buf.getvalue())
 
-    methods_path.write_text(render_methods_summary(discoveries, calibration=calibration), encoding="utf-8")
+    atomic_write(methods_path, render_methods_summary(discoveries, calibration=calibration))
 
     v_counts = {"PASS": 0, "WARN": 0, "FAIL": 0, "ERROR": 0, "UNKNOWN": 0}
     for r in discoveries:
@@ -506,7 +501,7 @@ def export_paper_bundle(
             },
         }
     )
-    _atomic_write_text(prov_path, json.dumps(prov, indent=2))
+    atomic_write(prov_path, json.dumps(sanitize_json(prov), indent=2, allow_nan=False))
 
     return {
         "latex": str(tex_path),
@@ -765,7 +760,8 @@ def export_submission_bundle(
     zenodo_path = dest / ".zenodo.json"
     checksums_path = dest / "SHA256SUMS.txt"
 
-    manuscript_path.write_text(
+    atomic_write(
+        manuscript_path,
         render_rnaas_manuscript(
             publishable,
             excluded,
@@ -774,16 +770,19 @@ def export_submission_bundle(
             calibration=calibration,
             followup=followup,
         ),
-        encoding="utf-8",
     )
-    bib_path.write_text(format_bibtex(), encoding="utf-8")
+    atomic_write(bib_path, format_bibtex())
 
     table = build_astropy_table(publishable)
     table.meta["description"] = "Unsubmitted candidate research draft. Dossier hashes identify the reviewed evidence."
-    table.write(ecsv_path, format="ascii.ecsv", overwrite=True)
+    ecsv_buf = io.StringIO()
+    table.write(ecsv_buf, format="ascii.ecsv")
+    atomic_write(ecsv_path, ecsv_buf.getvalue())
 
     vot = from_table(table)
-    writeto(vot, str(vot_path))
+    vot_buf = io.BytesIO()
+    writeto(vot, vot_buf)
+    atomic_write_bytes(vot_path, vot_buf.getvalue())
 
     excluded_payload = {
         "status": "DRAFT_UNSUBMITTED",
@@ -803,10 +802,10 @@ def export_submission_bundle(
         "n_excluded": len(excluded),
         "excluded": excluded,
     }
-    _atomic_write_text(excluded_path, json.dumps(excluded_payload, indent=2, allow_nan=False))
+    atomic_write(excluded_path, json.dumps(sanitize_json(excluded_payload), indent=2, allow_nan=False))
 
     zenodo_payload = build_zenodo_metadata(publishable, excluded, author_name=author_name, affiliation=affiliation)
-    _atomic_write_text(zenodo_path, json.dumps(zenodo_payload, indent=2))
+    atomic_write(zenodo_path, json.dumps(sanitize_json(zenodo_payload), indent=2, allow_nan=False))
 
     # Compute SHA-256 checksums for every artifact in the submission bundle.
     artifact_files = sorted(
@@ -817,7 +816,7 @@ def export_submission_bundle(
     for af in artifact_files:
         digest = hashlib.sha256(af.read_bytes()).hexdigest()
         sum_lines.append(f"{digest}  {af.name}")
-    _atomic_write_text(checksums_path, "\n".join(sum_lines) + "\n")
+    atomic_write(checksums_path, "\n".join(sum_lines) + "\n")
 
     return {
         "out_dir": str(dest),

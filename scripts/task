@@ -19,20 +19,27 @@ shift || true
 case "$cmd" in
   fmt)
     require_tool "$RUFF"
-    "$RUFF" check --select I --fix "$ROOT/starnoodle" "$ROOT/tests"
-    "$RUFF" format "$ROOT/starnoodle" "$ROOT/tests"
+    "$RUFF" check --select I --fix "$ROOT/starnoodle" "$ROOT/tests" "$ROOT"/scripts/*.py
+    "$RUFF" format "$ROOT/starnoodle" "$ROOT/tests" "$ROOT"/scripts/*.py
     ;;
   fmt:check)
     require_tool "$RUFF"
-    "$RUFF" format --check "$ROOT/starnoodle" "$ROOT/tests"
+    "$RUFF" format --check "$ROOT/starnoodle" "$ROOT/tests" "$ROOT"/scripts/*.py
     ;;
   lint)
     require_tool "$PY"
     require_tool "$RUFF"
     require_tool "$MYPY"
-    "$PY" -m compileall -q "$ROOT/starnoodle" "$ROOT/tests"
-    "$RUFF" check "$ROOT/starnoodle" "$ROOT/tests"
-    "$MYPY" "$ROOT/starnoodle"
+    "$PY" -m compileall -q "$ROOT/starnoodle" "$ROOT/tests" "$ROOT"/scripts/*.py
+    "$RUFF" check "$ROOT/starnoodle" "$ROOT/tests" "$ROOT"/scripts/*.py
+    "$MYPY" "$ROOT/starnoodle" "$ROOT"/scripts/*.py
+    ;;
+  validate:papers)
+    if [ -x "$PY" ]; then
+      "$PY" "$ROOT/scripts/validate_papers.py"
+    else
+      python3 "$ROOT/scripts/validate_papers.py"
+    fi
     ;;
   test:fast|test)
     require_tool "$PY"
@@ -51,6 +58,7 @@ case "$cmd" in
   check)
     "$0" fmt:check
     "$0" lint
+    "$0" validate:papers
     "$0" test "$@"
     "$0" build
     ;;
@@ -59,7 +67,7 @@ case "$cmd" in
     "$PY" -m starnoodle.cli --db "$ROOT/data/discoveries.db" --status "$@"
     ;;
   *)
-    echo "Usage: $0 {fmt|fmt:check|lint|test:fast|test:ci|test:release|test|build|web:build|check|status} [args...]" >&2
+    echo "Usage: $0 {fmt|fmt:check|lint|validate:papers|test:fast|test:ci|test:release|test|build|web:build|check|status} [args...]" >&2
     exit 2
     ;;
 esac

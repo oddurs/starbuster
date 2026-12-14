@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from starnoodle.integrity import atomic_write, atomic_write_bytes
 from starnoodle.solvers import rv_modes
 from starnoodle.solvers.kepler import AU_PER_DAY_TO_KM_S, DAYS_PER_YEAR
 from starnoodle.solvers.radial_velocity import radial_velocity_model
@@ -247,11 +248,10 @@ def main() -> None:
         "solver_sha256": solver_sha256,
         "by_case": summarize(rows, plan),
     }
-    args.out_dir.mkdir(parents=True, exist_ok=True)
     for file, data in (("tyc3143.json", real), ("calibration-summary.json", summary)):
-        (args.out_dir / file).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        atomic_write(args.out_dir / file, json.dumps(data, indent=2, allow_nan=False) + "\n")
     archive = json.dumps({"summary": summary, "trials": rows}, allow_nan=False).encode()
-    (args.out_dir / "calibration.json.gz").write_bytes(gzip.compress(archive, mtime=0))
+    atomic_write_bytes(args.out_dir / "calibration.json.gz", gzip.compress(archive, mtime=0))
 
 
 if __name__ == "__main__":

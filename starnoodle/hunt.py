@@ -411,14 +411,26 @@ def hunt_directory(
 
         rv_confirmed = isinstance(res, JointOrbitResult) and res.rv_dbic_vs_const >= crit.rv_confirm_dbic
         m1_val = meta.get("m1")
-        m1 = float(m1_val) if isinstance(m1_val, (int, float)) else m1_default
+        m1 = (
+            float(m1_val)
+            if isinstance(m1_val, (int, float, np.number))
+            and not isinstance(m1_val, (bool, np.bool_))
+            and np.isfinite(m1_val)
+            else m1_default
+        )
         m2 = None
         m2_err = None
         if m1 is not None and np.isfinite(res.mass_function) and res.mass_function >= 0.0:
             m2, m2_err = res.companion_mass(m1)
 
         ipd_val = meta.get("ipd_gof_harmonic_amplitude")
-        ipd_harmonic = float(ipd_val) if isinstance(ipd_val, (int, float)) else None
+        ipd_harmonic = (
+            float(ipd_val)
+            if isinstance(ipd_val, (int, float, np.number))
+            and not isinstance(ipd_val, (bool, np.bool_))
+            and np.isfinite(ipd_val)
+            else None
+        )
         if passed:
             if isinstance(res, OrbitWithAccelResult):
                 classification = "hierarchical_triple"

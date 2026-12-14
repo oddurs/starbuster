@@ -120,21 +120,37 @@ def check_scan_law_alias(
     warn_dists = {p: abs(period - p) / p for p in WARN_ALIAS_PERIODS}
     nearest_p, min_frac = min(warn_dists.items(), key=lambda kv: kv[1])
     min_strict_p, min_strict_frac = min(strict_dists.items(), key=lambda kv: kv[1])
-    gap = float(phase_gap) if phase_gap is not None and np.isfinite(phase_gap) else 0.0
+    gap = (
+        float(phase_gap)
+        if phase_gap is not None and not isinstance(phase_gap, bool) and np.isfinite(phase_gap)
+        else None
+    )
 
     sb1_match = sb1_period is not None and sb1_period > 0 and abs(period - sb1_period) / sb1_period < 0.02
     externally_confirmed = bool(rv_confirmed or sb1_match)
 
-    if (min_strict_frac < 0.01 and not externally_confirmed) or gap > 0.65:
+    if (min_strict_frac < 0.01 and not externally_confirmed) or (gap is not None and gap > 0.65):
         status = "FAIL"
-    elif min_frac < 0.03 or gap > 0.50:
+    elif gap is None or min_frac < 0.03 or gap > 0.50:
         status = "WARN"
     else:
         status = "PASS"
 
-    detail = f"Nearest alias {nearest_p:g} d ({100.0 * min_frac:.1f}% away); max phase gap {gap:.2f}" + (
+    gap_detail = f"max phase gap {gap:.2f}" if gap is not None else "max phase gap unavailable"
+    detail = f"Nearest alias {nearest_p:g} d ({100.0 * min_frac:.1f}% away); {gap_detail}" + (
         " [Gaia RV/SB1 support]" if externally_confirmed else ""
     )
+    metrics: dict[str, Any] = {
+        "min_alias_frac": round(min_frac, 5),
+        "nearest_alias_d": float(nearest_p),
+        "min_strict_alias_frac": round(min_strict_frac, 5),
+        "nearest_strict_alias_d": float(min_strict_p),
+        "max_phase_gap": round(gap, 4) if gap is not None else None,
+        "gaia_rv_support": externally_confirmed,
+        "independent_confirmation": False,
+    }
+    if gap is None:
+        metrics["coverage_status"] = "INCOMPLETE"
     return VerificationCheck(
         name="scan_law_alias",
         label="Scan-Law Alias & Phase Coverage",
@@ -142,15 +158,7 @@ def check_scan_law_alias(
         value=round(min_frac, 4),
         threshold=">=1% from 31.5/63d, gap <=0.65",
         detail=detail,
-        metrics={
-            "min_alias_frac": round(min_frac, 5),
-            "nearest_alias_d": float(nearest_p),
-            "min_strict_alias_frac": round(min_strict_frac, 5),
-            "nearest_strict_alias_d": float(min_strict_p),
-            "max_phase_gap": round(gap, 4),
-            "gaia_rv_support": externally_confirmed,
-            "independent_confirmation": False,
-        },
+        metrics=metrics,
     )
 
 
@@ -328,7 +336,7 @@ def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
             value=None,
             threshold="oos_dchi2 >= 20, rms_ratio <= 0.85",
             detail=f"Only {len(dt_sorted)} transits; odd/even CV under-sampled",
-            metrics={"n_transits": len(dt_sorted)},
+            metrics={"n_transits": len(dt_sorted), "coverage_status": "INCOMPLETE"},
         )
 
     even = dt_sorted.iloc[0::2].reset_index(drop=True)
