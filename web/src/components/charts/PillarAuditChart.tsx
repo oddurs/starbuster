@@ -222,65 +222,72 @@ export function PillarAuditChart({
       {/* Fixed-layout Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
+        className="flex min-h-[44px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:h-[44px] sm:overflow-hidden sm:px-5 sm:py-0"
       >
         {activePillar ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)] sm:flex-nowrap sm:overflow-hidden">
               {isPinnedActive ? (
-                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                <span className="inline-flex h-5 shrink-0 items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 text-[11px] font-medium leading-none text-[var(--accent,#1d4ed8)]">
                   Pinned
                 </span>
               ) : null}
-              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
+              <span className="min-w-0 truncate font-semibold text-[var(--ink-primary,#18181b)]">
                 {activePillar.label}
               </span>
-              <span>
+              <span className="shrink-0">
                 Pass{" "}
                 <strong className="font-medium text-[var(--ink-primary,#18181b)]">
                   {activePillar.pass}
                 </strong>
               </span>
-              <span>
+              <span className="shrink-0">
                 Warn{" "}
                 <strong className="font-medium text-[var(--ink-primary,#18181b)]">
                   {activePillar.warn}
                 </strong>
               </span>
-              <span>
+              <span className="shrink-0">
                 Fail{" "}
                 <strong className="font-medium text-[var(--ink-primary,#18181b)]">
                   {activePillar.fail}
                 </strong>
               </span>
               {activePillar.unavailable > 0 ? (
-                <span>Unavailable {activePillar.unavailable}</span>
+                <span className="shrink-0">Unavailable {activePillar.unavailable}</span>
               ) : null}
               {activePillar.notApplicable > 0 ? (
-                <span>N/A {activePillar.notApplicable}</span>
+                <span className="shrink-0">N/A {activePillar.notApplicable}</span>
               ) : null}
-              {activePillar.error > 0 ? <span>Error {activePillar.error}</span> : null}
+              {activePillar.error > 0 ? (
+                <span className="shrink-0">Error {activePillar.error}</span>
+              ) : null}
               {activeTested > 0 ? (
-                <span className="text-[var(--ink-muted,#71717a)]">
+                <span className="shrink-0 text-[var(--ink-muted,#71717a)]">
                   ({((activePillar.pass / activeTested) * 100).toFixed(1)}% of {activeTested}{" "}
                   tested)
                 </span>
               ) : null}
             </div>
-            {isPinnedActive ? (
-              <button
-                type="button"
-                onClick={() => setPinnedPillar(null)}
-                aria-label="Unpin selected verification pillar"
-                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-                <span>Unpin</span>
-              </button>
-            ) : null}
+            <div className="flex h-6 shrink-0 items-center gap-2 whitespace-nowrap">
+              {isPinnedActive ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinnedPillar(null);
+                    setHoveredPillar(null);
+                  }}
+                  aria-label="Unpin selected verification pillar"
+                  className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 text-[11px] font-medium leading-none text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Unpin</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
-          <span className="text-[var(--ink-muted,#71717a)]">
+          <span className="text-[var(--ink-muted,#71717a)] sm:truncate">
             Hover or tap any verification pillar bar for exact pass, warn, fail, and coverage
             counts.
           </span>
@@ -295,7 +302,7 @@ export function PillarAuditChart({
           role="img"
           aria-label={`${title}. Horizontal stacked proportions across ${pillars.length} verification pillars for ${inferredTotal} audited orbits.`}
           onMouseLeave={() => setHoveredPillar(null)}
-          className="block h-auto w-full min-w-[560px] tnum"
+          className="block h-auto w-full min-w-[560px] select-none tnum"
         >
           {/* Column headers */}
           <text
@@ -405,8 +412,8 @@ export function PillarAuditChart({
                   y={centerY + 4}
                   textAnchor="end"
                   fontSize="11.5"
-                  fontWeight={isActive ? "600" : "400"}
-                  fill={isActive ? DV_COLORS.inkPrimary : DV_COLORS.inkSecondary}
+                  fontWeight="500"
+                  fill={isActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
                 >
                   {pillar.label}
                 </text>

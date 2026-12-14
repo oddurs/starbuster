@@ -7,14 +7,43 @@ import type { Discovery, RejectedCandidate } from "@/lib/types";
 import type { BenchmarkPullEntry } from "@/components/charts/BenchmarkPullChart";
 import type { CompletenessData } from "@/components/charts/CompletenessMatrixPlot";
 
-function ChartLoadingPlaceholder({ label }: { label: string }) {
+function ChartLoadingPlaceholder({
+  label,
+  aspectClass,
+  minHeightClass = "min-h-[540px]",
+  readoutHeightClass = "min-h-[44px] sm:h-[44px]",
+}: {
+  label: string;
+  aspectClass?: string;
+  minHeightClass?: string;
+  readoutHeightClass?: string;
+}) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[260px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-8 text-xs text-[var(--ink-muted)]"
+      className={`overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] ${aspectClass ? "" : minHeightClass}`}
     >
-      {label}
+      <div className="min-h-[68px] px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="text-xs font-medium text-[var(--ink-muted)]">
+          Preparing figure
+        </div>
+      </div>
+      <div
+        className={`flex items-center border-y border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-2 text-xs leading-5 text-[var(--ink-muted)] sm:px-5 sm:py-0 ${readoutHeightClass}`}
+      >
+        {label}
+      </div>
+      <div className="px-2 pt-3 pb-2 sm:px-4">
+        <div
+          className={
+            aspectClass
+              ? `w-full bg-[var(--bg-canvas)] ${aspectClass}`
+              : "min-h-[360px] w-full bg-[var(--bg-canvas)]"
+          }
+        />
+      </div>
+      <div className="min-h-[56px] border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/60 px-4 py-3 sm:px-5" />
     </div>
   );
 }
@@ -26,7 +55,11 @@ const PeriodEccentricityPlot = dynamic(
     ),
   {
     loading: () => (
-      <ChartLoadingPlaceholder label="Loading period–eccentricity diagram..." />
+      <ChartLoadingPlaceholder
+        label="Loading period–eccentricity diagram..."
+        aspectClass="aspect-[620/382]"
+        readoutHeightClass="min-h-[60px] sm:h-[60px]"
+      />
     ),
   }
 );
@@ -38,7 +71,11 @@ const BenchmarkPullChart = dynamic(
     ),
   {
     loading: () => (
-      <ChartLoadingPlaceholder label="Loading benchmark pull diagram..." />
+      <ChartLoadingPlaceholder
+        label="Loading benchmark pull diagram..."
+        minHeightClass="min-h-[480px]"
+        readoutHeightClass="min-h-[58px] sm:h-[58px]"
+      />
     ),
   }
 );
@@ -50,7 +87,10 @@ const CompletenessMatrixPlot = dynamic(
     ),
   {
     loading: () => (
-      <ChartLoadingPlaceholder label="Loading completeness matrix..." />
+      <ChartLoadingPlaceholder
+        label="Loading completeness matrix..."
+        minHeightClass="min-h-[540px]"
+      />
     ),
   }
 );
@@ -62,7 +102,10 @@ const PillarAuditChart = dynamic(
     ),
   {
     loading: () => (
-      <ChartLoadingPlaceholder label="Loading verification audit chart..." />
+      <ChartLoadingPlaceholder
+        label="Loading verification audit chart..."
+        minHeightClass="min-h-[540px]"
+      />
     ),
   }
 );
@@ -72,7 +115,11 @@ const SkyMapPlot = dynamic(
     import("@/components/charts/SkyMapPlot").then((mod) => mod.SkyMapPlot),
   {
     loading: () => (
-      <ChartLoadingPlaceholder label="Loading sky distribution map..." />
+      <ChartLoadingPlaceholder
+        label="Loading sky distribution map..."
+        aspectClass="aspect-[640/362]"
+        readoutHeightClass="min-h-[60px] sm:h-[60px]"
+      />
     ),
   }
 );
@@ -84,7 +131,10 @@ const CompanionFigureGallery = dynamic(
     ),
   {
     loading: () => (
-      <ChartLoadingPlaceholder label="Loading companion vector figures..." />
+      <ChartLoadingPlaceholder
+        label="Loading companion vector figures..."
+        minHeightClass="min-h-[540px]"
+      />
     ),
   }
 );

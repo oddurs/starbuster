@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownWideNarrow,
@@ -25,10 +25,13 @@ import {
 } from "@/lib/format";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import {
-  readEnumParam,
-  readStringParam,
-  readUrlParams,
+  DEFAULT_DISCOVERY_FILTERS,
   syncUrlParams,
+  type DiscoveryExplorerFilters,
+  type DiscoverySortKey,
+  type SortDir,
+  type TierFilter,
+  type VerificationFilter,
 } from "@/lib/url-state";
 import {
   Badge,
@@ -47,35 +50,9 @@ import {
   type TabItem,
 } from "@/components/ui";
 
-type TierFilter = "ALL" | DiscoveryTier;
-type VerificationFilter = "ALL" | "PASS" | "WARN" | "FAIL" | "PENDING";
-type SortKey = "default" | "period" | "eccentricity" | "m2" | "dbic_j" | "loto";
-type SortDir = "asc" | "desc";
+type SortKey = DiscoverySortKey;
 
 const MAX_COMPARE_SELECT = 4;
-
-const TIER_VALUES: readonly TierFilter[] = [
-  "ALL",
-  "GOLD",
-  "VERIFIED",
-  "PROVISIONAL",
-];
-const VER_VALUES: readonly VerificationFilter[] = [
-  "ALL",
-  "PASS",
-  "WARN",
-  "FAIL",
-  "PENDING",
-];
-const SORT_VALUES: readonly SortKey[] = [
-  "default",
-  "period",
-  "eccentricity",
-  "m2",
-  "dbic_j",
-  "loto",
-];
-const DIR_VALUES: readonly SortDir[] = ["asc", "desc"];
 
 function csvEscape(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return "";
@@ -202,55 +179,85 @@ const SORT_OPTIONS: readonly SelectOption[] = [
 
 interface DiscoveryExplorerProps {
   discoveries: Discovery[];
+  initialFilters?: DiscoveryExplorerFilters;
 }
 
-export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
-  const [tierFilter, setTierFilter] = useState<TierFilter>("ALL");
-  const [modeFilter, setModeFilter] = useState<string>("ALL");
-  const [nicheFilter, setNicheFilter] = useState<string>("ALL");
-  const [classFilter, setClassFilter] = useState<string>("ALL");
-  const [verFilter, setVerFilter] = useState<VerificationFilter>("ALL");
-  const [query, setQuery] = useState<string>("");
-  const [sortKey, setSortKey] = useState<SortKey>("default");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+function serializeDiscoverySyncState(filters: {
+  tier: TierFilter;
+  mode: string;
+  niche: string;
+  classification: string;
+  ver: VerificationFilter;
+  q: string;
+  sort: SortKey;
+  dir: SortDir;
+}): string {
+  return JSON.stringify({
+    tier: filters.tier,
+    mode: filters.mode,
+    niche: filters.niche,
+    class: filters.classification,
+    ver: filters.ver,
+    q: filters.q.trim(),
+    sort: filters.sort,
+    dir: filters.sort === "default" ? "" : filters.dir,
+  });
+}
+
+export function DiscoveryExplorer({
+  discoveries,
+  initialFilters = DEFAULT_DISCOVERY_FILTERS,
+}: DiscoveryExplorerProps) {
+  const [tierFilter, setTierFilter] = useState<TierFilter>(initialFilters.tier);
+  const [modeFilter, setModeFilter] = useState<string>(initialFilters.mode);
+  const [nicheFilter, setNicheFilter] = useState<string>(initialFilters.niche);
+  const [classFilter, setClassFilter] = useState<string>(
+    initialFilters.classification
+  );
+  const [verFilter, setVerFilter] = useState<VerificationFilter>(
+    initialFilters.ver
+  );
+  const [query, setQuery] = useState<string>(initialFilters.q);
+  const deferredQuery = useDeferredValue(query);
+  const [sortKey, setSortKey] = useState<SortKey>(initialFilters.sort);
+  const [sortDir, setSortDir] = useState<SortDir>(initialFilters.dir);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(10);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [urlHydrated, setUrlHydrated] = useState(false);
 
-  const validModes = useMemo(
-    () => ["ALL", ...Array.from(new Set(discoveries.map((d) => d.mode)))],
-    [discoveries]
-  );
-  const validNiches = useMemo(
-    () => ["ALL", ...Array.from(new Set(discoveries.map((d) => d.niche)))],
-    [discoveries]
-  );
-  const validClasses = useMemo(
-    () => [
-      "ALL",
-      ...Array.from(new Set(discoveries.map((d) => d.classification))),
-    ],
-    [discoveries]
-  );
+  const incomingInitialKey = serializeDiscoverySyncState(initialFilters);
+  const prevInitialKeyRef = useRef<string>(incomingInitialKey);
+  const lastSyncedKeyRef = useRef<string>(incomingInitialKey);
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setTierFilter(readEnumParam(params, "tier", TIER_VALUES, "ALL"));
-      setModeFilter(readEnumParam(params, "mode", validModes, "ALL"));
-      setNicheFilter(readEnumParam(params, "niche", validNiches, "ALL"));
-      setClassFilter(readEnumParam(params, "class", validClasses, "ALL"));
-      setVerFilter(readEnumParam(params, "ver", VER_VALUES, "ALL"));
-      setQuery(readStringParam(params, "q", ""));
-      setSortKey(readEnumParam(params, "sort", SORT_VALUES, "default"));
-      setSortDir(readEnumParam(params, "dir", DIR_VALUES, "desc"));
+    if (prevInitialKeyRef.current !== incomingInitialKey) {
+      prevInitialKeyRef.current = incomingInitialKey;
+      lastSyncedKeyRef.current = incomingInitialKey;
+      setTierFilter(initialFilters.tier);
+      setModeFilter(initialFilters.mode);
+      setNicheFilter(initialFilters.niche);
+      setClassFilter(initialFilters.classification);
+      setVerFilter(initialFilters.ver);
+      setQuery(initialFilters.q);
+      setSortKey(initialFilters.sort);
+      setSortDir(initialFilters.dir);
     }
-    setUrlHydrated(true);
-  }, [validModes, validNiches, validClasses]);
+  }, [incomingInitialKey, initialFilters]);
+
+  const currentSyncKey = serializeDiscoverySyncState({
+    tier: tierFilter,
+    mode: modeFilter,
+    niche: nicheFilter,
+    classification: classFilter,
+    ver: verFilter,
+    q: deferredQuery,
+    sort: sortKey,
+    dir: sortDir,
+  });
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (currentSyncKey === lastSyncedKeyRef.current) return;
+    lastSyncedKeyRef.current = currentSyncKey;
     syncUrlParams(
       {
         tier: tierFilter,
@@ -258,7 +265,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
         niche: nicheFilter,
         class: classFilter,
         ver: verFilter,
-        q: query.trim(),
+        q: deferredQuery.trim(),
         sort: sortKey,
         dir: sortKey === "default" ? "" : sortDir,
       },
@@ -274,13 +281,13 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
       }
     );
   }, [
-    urlHydrated,
+    currentSyncKey,
     tierFilter,
     modeFilter,
     nicheFilter,
     classFilter,
     verFilter,
-    query,
+    deferredQuery,
     sortKey,
     sortDir,
   ]);
@@ -365,7 +372,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const list = discoveries.filter((d) => {
       if (tierFilter !== "ALL" && d.tier !== tierFilter) return false;
       if (modeFilter !== "ALL" && d.mode !== modeFilter) return false;
@@ -436,18 +443,20 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
     nicheFilter,
     classFilter,
     verFilter,
-    query,
+    deferredQuery,
     sortKey,
     sortDir,
   ]);
 
-  const hasFilters =
+  const hasDeferredFilters =
     tierFilter !== "ALL" ||
     modeFilter !== "ALL" ||
     nicheFilter !== "ALL" ||
     classFilter !== "ALL" ||
     verFilter !== "ALL" ||
-    query.trim().length > 0;
+    deferredQuery.trim().length > 0;
+
+  const hasFilters = hasDeferredFilters || query.trim().length > 0;
 
   const resetFilters = () => {
     setTierFilter("ALL");
@@ -459,7 +468,9 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
     setVisibleCount(10);
   };
 
-  const displayed = hasFilters ? filtered : filtered.slice(0, visibleCount);
+  const displayed = hasDeferredFilters
+    ? filtered
+    : filtered.slice(0, visibleCount);
   const remainingCount = filtered.length - displayed.length;
 
   const handleExportFilteredCsv = () => {
@@ -937,7 +948,11 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
                       </div>
                     </div>
 
-                    {isOpen ? (
+                    {isOpen ? (() => {
+                      const hasRv =
+                        d.mode === "joint" ||
+                        (typeof d.n_rv === "number" && d.n_rv > 0);
+                      return (
                       <div className="border-t border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-4 sm:px-6">
                         <div className="space-y-4">
                           <div className="overflow-x-auto border-y border-[var(--border-default)] bg-[var(--bg-canvas)] py-2">
@@ -945,7 +960,14 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
                             <img
                               src={`/api/plots/${d.source_id}`}
                               alt={`Diagnostic orbit plot for ${d.designation ?? d.source_id}`}
-                              className="h-auto w-full min-w-[560px]"
+                              width={hasRv ? 1150 : 772}
+                              height={382}
+                              style={{
+                                aspectRatio: hasRv
+                                  ? "1150 / 382"
+                                  : "772 / 382",
+                              }}
+                              className="block h-auto w-full min-w-[560px]"
                             />
                           </div>
 
@@ -1017,7 +1039,8 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
                           </div>
                         </div>
                       </div>
-                    ) : null}
+                      );
+                    })() : null}
                   </li>
                 );
               })}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <style>
+    .ring { stroke: #18181b; }
+    .dot { fill: #1d4ed8; }
+    @media (prefers-color-scheme: dark) {
+      .ring { stroke: #f4f4f5; }
+      .dot { fill: #60a5fa; }
+    }
+  </style>
+  <ellipse
+    class="ring"
+    cx="16"
+    cy="16"
+    rx="11.5"
+    ry="7"
+    transform="rotate(-30 16 16)"
+    stroke-width="2.25"
+  />
+  <circle class="dot" cx="25.96" cy="10.25" r="3.25" />
+</svg>

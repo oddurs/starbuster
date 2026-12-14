@@ -2,11 +2,13 @@
 
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -246,6 +248,7 @@ export function CommandPalette({
   );
 
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("all");
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadedItems, setLoadedItems] = useState<SearchIndexItem[]>(
@@ -259,11 +262,19 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const shouldRestoreFocusRef = useRef<boolean>(true);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
+  const ignoreHoverRef = useRef(false);
+  const navSourceRef = useRef<"keyboard" | "pointer">("keyboard");
 
   const hasProvidedItems = Boolean(providedItems && providedItems.length > 0);
   const items: readonly SearchIndexItem[] = hasProvidedItems
     ? (providedItems as readonly SearchIndexItem[])
-    : loadedItems;
+    : loadedItems.length > 0
+      ? loadedItems
+      : (cachedSearchItems ?? []);
+  const isIndexLoading =
+    loadingIndex ||
+    (!hasProvidedItems && cachedSearchItems === null && !loadError);
 
   useFocusTrap(dialogPanelRef, {
     active: open,
@@ -307,10 +318,47 @@ export function CommandPalette({
     };
   }, [open, setOpen]);
 
+  // Warm /api/search-index during idle time so Cmd+K opens instantaneously.
+  useEffect(() => {
+    if (hasProvidedItems || cachedSearchItems !== null) return;
+    let cancelled = false;
+    const runPrefetch = () => {
+      void prefetchSearchIndex()
+        .then((fetched) => {
+          if (!cancelled) {
+            setLoadedItems(fetched);
+          }
+        })
+        .catch(() => {
+          // Retry will surface any persistent error when the palette opens.
+        });
+    };
+
+    if (
+      typeof window !== "undefined" &&
+      typeof window.requestIdleCallback === "function"
+    ) {
+      const idleId = window.requestIdleCallback(runPrefetch, { timeout: 1500 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback?.(idleId);
+      };
+    }
+
+    const timerId = window.setTimeout(runPrefetch, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+    };
+  }, [hasProvidedItems]);
+
   // Reset search input state when opened.
   useEffect(() => {
     if (!open) return;
     shouldRestoreFocusRef.current = true;
+    ignoreHoverRef.current = false;
+    lastPointerPosRef.current = null;
+    navSourceRef.current = "keyboard";
     setQuery("");
     setGroupFilter("all");
     setActiveIndex(0);
@@ -350,7 +398,7 @@ export function CommandPalette({
   }, [open, hasProvidedItems, retryCount]);
 
   const { matchedByGroup, totalMatches } = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
+    const trimmed = deferredQuery.trim().toLowerCase();
     const tokens = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
 
     const buckets: Record<SearchItemGroup, SearchIndexItem[]> = {
@@ -381,10 +429,10 @@ export function CommandPalette({
     }
 
     return { matchedByGroup: buckets, totalMatches: scored.length };
-  }, [items, query]);
+  }, [items, deferredQuery]);
 
   const { visibleSections, flatVisible } = useMemo(() => {
-    const hasQuery = query.trim().length > 0;
+    const hasQuery = deferredQuery.trim().length > 0;
     const sections: Array<{ group: SearchItemGroup; items: SearchIndexItem[] }> =
       [];
     const flat: SearchIndexItem[] = [];
@@ -415,19 +463,29 @@ export function CommandPalette({
     }
 
     return { visibleSections: sections, flatVisible: flat };
-  }, [matchedByGroup, groupFilter, query]);
+  }, [matchedByGroup, groupFilter, deferredQuery]);
+
+  const safeActiveIndex =
+    flatVisible.length > 0
+      ? Math.min(activeIndex, flatVisible.length - 1)
+      : 0;
 
   useEffect(() => {
+    navSourceRef.current = "keyboard";
     setActiveIndex(0);
-  }, [query, groupFilter]);
+  }, [deferredQuery, groupFilter]);
 
   useEffect(() => {
-    if (!open) return;
-    const node = optionRefs.current[activeIndex];
+    optionRefs.current.length = flatVisible.length;
+  }, [flatVisible.length]);
+
+  useEffect(() => {
+    if (!open || navSourceRef.current !== "keyboard") return;
+    const node = optionRefs.current[safeActiveIndex];
     if (node) {
       node.scrollIntoView({ block: "nearest" });
     }
-  }, [activeIndex, open]);
+  }, [safeActiveIndex, open]);
 
   const navigateToItem = useCallback(
     (item: SearchIndexItem) => {
@@ -437,6 +495,32 @@ export function CommandPalette({
     },
     [router, setOpen]
   );
+
+  const handleOptionMouseMove = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    const x = event.clientX;
+    const y = event.clientY;
+    const prev = lastPointerPosRef.current;
+
+    if (ignoreHoverRef.current) {
+      if (!prev) {
+        lastPointerPosRef.current = { x, y };
+        return;
+      }
+      if (prev.x === x && prev.y === y) {
+        return;
+      }
+      ignoreHoverRef.current = false;
+    }
+
+    lastPointerPosRef.current = { x, y };
+    if (safeActiveIndex !== idx) {
+      navSourceRef.current = "pointer";
+      setActiveIndex(idx);
+    }
+  };
 
   const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -449,15 +533,23 @@ export function CommandPalette({
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((prev) => (prev + 1) % flatVisible.length);
+      ignoreHoverRef.current = true;
+      navSourceRef.current = "keyboard";
+      setActiveIndex((prev) => {
+        const base = Math.min(prev, flatVisible.length - 1);
+        return (base + 1) % flatVisible.length;
+      });
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex(
-        (prev) => (prev - 1 + flatVisible.length) % flatVisible.length
-      );
+      ignoreHoverRef.current = true;
+      navSourceRef.current = "keyboard";
+      setActiveIndex((prev) => {
+        const base = Math.min(prev, flatVisible.length - 1);
+        return (base - 1 + flatVisible.length) % flatVisible.length;
+      });
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const target = flatVisible[activeIndex];
+      const target = flatVisible[safeActiveIndex];
       if (target) {
         navigateToItem(target);
       }
@@ -466,7 +558,7 @@ export function CommandPalette({
 
   if (!open) return null;
 
-  const activeItem = flatVisible[activeIndex];
+  const activeItem = flatVisible[safeActiveIndex];
   const filterTabs: Array<{ key: GroupFilter; label: string; count: number }> = [
     { key: "all", label: "All", count: totalMatches },
     { key: "routes", label: "Pages", count: matchedByGroup.routes.length },
@@ -587,18 +679,21 @@ export function CommandPalette({
           id="command-palette-listbox"
           role="listbox"
           aria-label="Navigation results"
-          className="flex-1 overflow-y-auto py-1.5"
+          className="h-[min(26rem,56vh)] shrink overflow-y-auto overscroll-contain py-1.5"
         >
-          {loadingIndex && items.length === 0 ? (
+          {isIndexLoading && items.length === 0 ? (
             <div
               role="status"
               aria-live="polite"
-              className="px-4 py-10 text-center text-xs text-[var(--ink-muted)]"
+              className="flex h-full items-center justify-center px-4 text-center text-xs text-[var(--ink-muted)]"
             >
               Loading quick navigation index...
             </div>
           ) : loadError && items.length === 0 ? (
-            <div role="alert" className="px-4 py-10 text-center">
+            <div
+              role="alert"
+              className="flex h-full flex-col items-center justify-center px-4 text-center"
+            >
               <p className="text-sm font-medium text-[var(--ink-primary)]">
                 Quick navigation index unavailable
               </p>
@@ -609,16 +704,20 @@ export function CommandPalette({
               </p>
               <button
                 type="button"
-                onClick={() => setRetryCount((n) => n + 1)}
+                onClick={() => {
+                  setLoadError(null);
+                  setLoadingIndex(true);
+                  setRetryCount((n) => n + 1);
+                }}
                 className="mt-3 inline-flex h-8 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
               >
                 Retry
               </button>
             </div>
           ) : visibleSections.length === 0 ? (
-            <div className="px-4 py-10 text-center">
+            <div className="flex h-full flex-col items-center justify-center px-4 text-center">
               <p className="text-sm font-medium text-[var(--ink-primary)]">
-                No matches for &ldquo;{query.trim()}&rdquo;
+                No matches for &ldquo;{deferredQuery.trim()}&rdquo;
               </p>
               <p className="mt-1 text-xs leading-5 text-[var(--ink-muted)]">
                 Try a designation such as BH-018, a Gaia DR4 source ID, a
@@ -644,7 +743,7 @@ export function CommandPalette({
                     {section.items.map((item) => {
                       const idx = runningIdx;
                       runningIdx += 1;
-                      const isActive = idx === activeIndex;
+                      const isActive = idx === safeActiveIndex;
 
                       return (
                         <button
@@ -657,13 +756,15 @@ export function CommandPalette({
                           role="option"
                           tabIndex={-1}
                           aria-selected={isActive}
-                          onMouseEnter={() => setActiveIndex(idx)}
+                          onMouseMove={(event) =>
+                            handleOptionMouseMove(event, idx)
+                          }
                           onClick={() => navigateToItem(item)}
                           className={[
-                            "flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors",
+                            "flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-left",
                             isActive
                               ? "bg-[var(--accent-subtle)] text-[var(--ink-primary)]"
-                              : "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]",
+                              : "text-[var(--ink-primary)]",
                           ].join(" ")}
                         >
                           <div className="flex min-w-0 items-start gap-2.5">
@@ -700,13 +801,14 @@ export function CommandPalette({
                                 {item.meta}
                               </span>
                             ) : null}
-                            {isActive ? (
-                              <CornerDownLeft
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                                className="h-3.5 w-3.5 text-[var(--accent)]"
-                              />
-                            ) : null}
+                            <CornerDownLeft
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className={[
+                                "h-3.5 w-3.5 shrink-0 text-[var(--accent)]",
+                                isActive ? "opacity-100" : "opacity-0",
+                              ].join(" ")}
+                            />
                           </div>
                         </button>
                       );

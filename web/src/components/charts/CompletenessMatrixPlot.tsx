@@ -319,20 +319,20 @@ export function CompletenessMatrixPlot({
       {/* Fixed-layout Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
+        className="flex min-h-[44px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:h-[44px] sm:overflow-hidden sm:px-5 sm:py-0"
       >
         {activeCell ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)] sm:flex-nowrap sm:overflow-hidden">
               {isPinnedActive ? (
-                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                <span className="inline-flex h-5 shrink-0 items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 text-[11px] font-medium leading-none text-[var(--accent,#1d4ed8)]">
                   Pinned
                 </span>
               ) : null}
-              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
+              <span className="shrink-0 font-semibold text-[var(--ink-primary,#18181b)]">
                 P = {activeCell.period} d · SNR = {activeCell.snr}
               </span>
-              <span>
+              <span className="shrink-0">
                 Recovered{" "}
                 <strong className="font-medium text-[var(--ink-primary,#18181b)]">
                   {activeCell.nRecovered}/{activeCell.nTrials} (
@@ -340,7 +340,7 @@ export function CompletenessMatrixPlot({
                 </strong>
               </span>
               {selectedEcc === "all" && activeCell.slices.length > 1 ? (
-                <span className="text-[var(--ink-muted,#71717a)]">
+                <span className="min-w-0 truncate text-[var(--ink-muted,#71717a)]">
                   By e:{" "}
                   {activeCell.slices
                     .map((s) => `${s.ecc}: ${s.nRecovered}/${s.nTrials}`)
@@ -348,20 +348,25 @@ export function CompletenessMatrixPlot({
                 </span>
               ) : null}
             </div>
-            {isPinnedActive ? (
-              <button
-                type="button"
-                onClick={() => setPinnedCell(null)}
-                aria-label="Unpin selected completeness cell"
-                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-                <span>Unpin</span>
-              </button>
-            ) : null}
+            <div className="flex h-6 shrink-0 items-center gap-2 whitespace-nowrap">
+              {isPinnedActive ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinnedCell(null);
+                    setHoveredCell(null);
+                  }}
+                  aria-label="Unpin selected completeness cell"
+                  className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 text-[11px] font-medium leading-none text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Unpin</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
-          <span className="text-[var(--ink-muted,#71717a)]">
+          <span className="text-[var(--ink-muted,#71717a)] sm:truncate">
             Hover or tap any grid cell to inspect recovery fraction and per-eccentricity breakdown.
           </span>
         )}
@@ -375,7 +380,7 @@ export function CompletenessMatrixPlot({
           role="img"
           aria-label={`${title}. Two-dimensional period by SNR recovery heatmap showing ${totals.nRecovered} of ${totals.nTrials} synthetic injections recovered.`}
           onMouseLeave={() => setHoveredCell(null)}
-          className="block h-auto w-full min-w-[540px] tnum"
+          className="block h-auto w-full min-w-[540px] select-none tnum"
         >
           {/* Period column headers */}
           {periods.map((p, colIdx) => {
@@ -387,7 +392,7 @@ export function CompletenessMatrixPlot({
                 y={GRID_Y - 12}
                 textAnchor="middle"
                 fontSize="12"
-                fontWeight={isColActive ? "700" : "500"}
+                fontWeight="500"
                 fill={isColActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
               >
                 {p} d
@@ -431,7 +436,7 @@ export function CompletenessMatrixPlot({
                   y={y + CELL_H / 2 + 4}
                   textAnchor="end"
                   fontSize="12"
-                  fontWeight={isRowActive ? "700" : "500"}
+                  fontWeight="500"
                   fill={isRowActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
                 >
                   SNR {snr}

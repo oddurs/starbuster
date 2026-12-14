@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import {
   buildVelocityExplorerData,
   loadComparisonCandidates,
@@ -976,5 +977,164 @@ test("loadComparisonCandidates resolves source_id and BH designations, deduplica
   assert.deepEqual(
     capped.candidates.map((c) => c.source_id),
     fiveIds.slice(0, 4)
+  );
+});
+
+test("SSR url-state parsers validate searchParams cleanly without client directive", () => {
+  const urlStatePath = path.join(process.cwd(), "src", "lib", "url-state.ts");
+  const source = fs.readFileSync(urlStatePath, "utf8");
+  assert.doesNotMatch(
+    source,
+    /^\s*["']use client["']/,
+    "src/lib/url-state.ts must not contain a 'use client' directive"
+  );
+
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      strict: true,
+    },
+  });
+  const mod = { exports: {} };
+  const loader = new Function("module", "exports", transpiled.outputText);
+  loader(mod, mod.exports);
+  const urlState = mod.exports;
+
+  // SSR-safe guards when window is undefined
+  assert.equal(urlState.readUrlParams(), null);
+  assert.doesNotThrow(() => urlState.syncUrlParams({ tier: "GOLD" }));
+
+  // Record conversion (strings, arrays, undefined)
+  const converted = urlState.searchParamsRecordToUrlParams({
+    tier: "gold",
+    fig: ["mass-period", "sky-map"],
+    ignored: undefined,
+  });
+  assert.equal(converted.get("tier"), "gold");
+  assert.equal(converted.get("fig"), "mass-period");
+  assert.equal(converted.get("ignored"), null);
+  assert.equal(urlState.searchParamsRecordToUrlParams(undefined).toString(), "");
+
+  // Catalog figure + discovery explorer filters
+  assert.equal(
+    urlState.parseCatalogFigureParam(
+      urlState.searchParamsRecordToUrlParams({ fig: "mass-period" })
+    ),
+    "mass-period"
+  );
+  assert.equal(
+    urlState.parseCatalogFigureParam(
+      urlState.searchParamsRecordToUrlParams({ fig: "invalid" })
+    ),
+    "period-ecc"
+  );
+  assert.deepEqual(
+    urlState.parseDiscoveryFilters(
+      urlState.searchParamsRecordToUrlParams({
+        tier: "gold",
+        mode: "joint",
+        niche: "hunt_dark",
+        class: "BH_CANDIDATE",
+        ver: "pass",
+        q: "BH-039",
+        sort: "m2",
+        dir: "asc",
+      }),
+      {
+        validModes: ["ALL", "joint", "astrometric"],
+        validNiches: ["ALL", "hunt_dark"],
+        validClasses: ["ALL", "BH_CANDIDATE"],
+      }
+    ),
+    {
+      tier: "GOLD",
+      mode: "joint",
+      niche: "hunt_dark",
+      classification: "BH_CANDIDATE",
+      ver: "PASS",
+      q: "BH-039",
+      sort: "m2",
+      dir: "asc",
+    }
+  );
+
+  // Verification, velocity, and scholarly filters
+  assert.deepEqual(
+    urlState.parseVerificationFilters(
+      urlState.searchParamsRecordToUrlParams({
+        q: "25724",
+        verdict: "fail",
+        qual: "blocked",
+      })
+    ),
+    { q: "25724", verdict: "FAIL", qual: "BLOCKED" }
+  );
+  assert.deepEqual(
+    urlState.parseVelocityFilters(
+      urlState.searchParamsRecordToUrlParams({
+        q: "BH",
+        ambiguity: "ambiguous",
+        modes: "multi",
+      })
+    ),
+    { q: "BH", ambiguity: "AMBIGUOUS", modes: "MULTI" }
+  );
+  assert.deepEqual(
+    urlState.parseScholarlyFilters(
+      urlState.searchParamsRecordToUrlParams({
+        q: "BH-039",
+        prior: "KNOWN_ORBIT",
+        novelty: "INVALID",
+        claim: "recovery",
+      }),
+      {
+        validPriors: ["ALL", "KNOWN_ORBIT", "NO_MATCH_IN_SCOPE"],
+        validNovelties: ["ALL", "PRIOR_ORBIT_FOUND", "UNRESOLVED"],
+        validClaims: ["ALL", "recovery", "new_orbit"],
+      }
+    ),
+    {
+      q: "BH-039",
+      prior: "KNOWN_ORBIT",
+      novelty: "ALL",
+      claim: "recovery",
+    }
+  );
+
+  // Research feed (canonical + short alias) and papers browser (canonical + alias + bool)
+  const kinds = [
+    "Discovery release",
+    "Methods & validation",
+    "Negative result & audit",
+    "Research strategy",
+  ];
+  assert.deepEqual(
+    urlState.parseResearchFilters(
+      urlState.searchParamsRecordToUrlParams({ kind: "release", q: "dr4" }),
+      kinds
+    ),
+    { kind: "Discovery release", q: "dr4" }
+  );
+  assert.deepEqual(
+    urlState.parseResearchFilters(
+      urlState.searchParamsRecordToUrlParams({ kind: "Methods & validation" }),
+      kinds
+    ),
+    { kind: "Methods & validation", q: "" }
+  );
+  assert.deepEqual(
+    urlState.parsePapersFilters(
+      urlState.searchParamsRecordToUrlParams({ cat: "reports", q: "audit", sub: "1" })
+    ),
+    { cat: "run", q: "audit", sub: true }
+  );
+  assert.deepEqual(
+    urlState.parsePapersFilters(
+      urlState.searchParamsRecordToUrlParams({ cat: "draft", sub: "0" })
+    ),
+    { cat: "draft", q: "", sub: false }
   );
 });

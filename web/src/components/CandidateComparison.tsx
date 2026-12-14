@@ -521,18 +521,31 @@ export function CandidateComparison({
                     </div>
 
                     <div className="space-y-2.5">
-                      <Link
-                        href={c.star_href}
-                        className="block overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-white p-1.5 transition-colors hover:border-[var(--accent-border)]"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={c.plot_url}
-                          alt={`Diagnostic orbit plot for ${c.designation ?? c.source_id}`}
-                          loading="lazy"
-                          className="block h-auto w-full"
-                        />
-                      </Link>
+                      {(() => {
+                        const hasRv =
+                          c.mode === "joint" ||
+                          (typeof c.n_rv === "number" && c.n_rv > 0);
+                        return (
+                          <Link
+                            href={c.star_href}
+                            className="block overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-white p-1.5 transition-colors hover:border-[var(--accent-border)]"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={c.plot_url}
+                              alt={`Diagnostic orbit plot for ${c.designation ?? c.source_id}`}
+                              width={hasRv ? 1150 : 772}
+                              height={382}
+                              style={{
+                                aspectRatio: hasRv
+                                  ? "1150 / 382"
+                                  : "772 / 382",
+                              }}
+                              className="block h-auto w-full"
+                            />
+                          </Link>
+                        );
+                      })()}
 
                       <div className="no-print">
                         <Select

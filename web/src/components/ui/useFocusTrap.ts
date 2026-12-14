@@ -14,12 +14,33 @@ const FOCUSABLE_SELECTOR = [
 
 let activeScrollLocks = 0;
 let savedBodyOverflow: string | null = null;
+let savedBodyPaddingRight: string | null = null;
 
 function acquireBodyScrollLock(): void {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined" || typeof window === "undefined") return;
   if (activeScrollLocks === 0) {
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+    const bodyWidthBefore = document.body.getBoundingClientRect().width;
     savedBodyOverflow = document.body.style.overflow;
+    savedBodyPaddingRight = document.body.style.paddingRight;
     document.body.style.overflow = "hidden";
+    // Measure actual body layout expansion rather than documentElement.clientWidth,
+    // because Chromium preserves the scrollbar-gutter: stable track on body even
+    // while reporting viewport clientWidth without the scrollbar.
+    const bodyWidthDelta = Math.round(
+      document.body.getBoundingClientRect().width - bodyWidthBefore
+    );
+    const compensation =
+      scrollbarWidth > 0 && bodyWidthDelta > 0
+        ? Math.min(scrollbarWidth, bodyWidthDelta)
+        : 0;
+    if (compensation > 0) {
+      const computedPaddingRight =
+        Number.parseFloat(window.getComputedStyle(document.body).paddingRight) ||
+        0;
+      document.body.style.paddingRight = `${computedPaddingRight + compensation}px`;
+    }
   }
   activeScrollLocks += 1;
 }
@@ -29,7 +50,9 @@ function releaseBodyScrollLock(): void {
   activeScrollLocks = Math.max(0, activeScrollLocks - 1);
   if (activeScrollLocks === 0) {
     document.body.style.overflow = savedBodyOverflow ?? "";
+    document.body.style.paddingRight = savedBodyPaddingRight ?? "";
     savedBodyOverflow = null;
+    savedBodyPaddingRight = null;
   }
 }
 
@@ -89,14 +112,14 @@ export function useFocusTrap(
       if (!container) return;
       const explicit = initialFocusRef?.current;
       if (explicit && explicit.isConnected && container.contains(explicit)) {
-        explicit.focus();
+        explicit.focus({ preventScroll: true });
         return;
       }
       const focusables = getFocusableElements(container);
       if (focusables.length > 0) {
-        focusables[0].focus();
+        focusables[0].focus({ preventScroll: true });
       } else {
-        container.focus();
+        container.focus({ preventScroll: true });
       }
     });
 
@@ -159,7 +182,7 @@ export function useFocusTrap(
       const allowRestore =
         restoreFocus && (shouldRestoreFocusRef?.current ?? true);
       if (allowRestore && target && target.isConnected) {
-        target.focus();
+        target.focus({ preventScroll: true });
       }
     };
   }, [

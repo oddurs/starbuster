@@ -72,9 +72,9 @@ export function SiteHeader({ telemetry, onOpenSearch }: SiteHeaderProps) {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={[
-                    "-mb-px inline-flex h-14 items-center border-b-2 text-sm transition-colors",
+                    "-mb-px inline-flex h-14 items-center border-b-2 text-sm font-medium transition-colors",
                     active
-                      ? "border-[var(--accent)] font-medium text-[var(--ink-primary)]"
+                      ? "border-[var(--accent)] text-[var(--ink-primary)]"
                       : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
                   ].join(" ")}
                 >
@@ -169,9 +169,9 @@ export function SiteHeader({ telemetry, onOpenSearch }: SiteHeaderProps) {
                 onClick={() => setMobileOpen(false)}
                 aria-current={pathname === "/" ? "page" : undefined}
                 className={[
-                  "block rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors",
+                  "block rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium transition-colors",
                   pathname === "/"
-                    ? "bg-[var(--accent-subtle)] font-medium text-[var(--ink-primary)]"
+                    ? "bg-[var(--accent-subtle)] text-[var(--ink-primary)]"
                     : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]",
                 ].join(" ")}
               >
@@ -187,9 +187,9 @@ export function SiteHeader({ telemetry, onOpenSearch }: SiteHeaderProps) {
                     onClick={() => setMobileOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={[
-                      "block rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors",
+                      "block rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium transition-colors",
                       active
-                        ? "bg-[var(--accent-subtle)] font-medium text-[var(--ink-primary)]"
+                        ? "bg-[var(--accent-subtle)] text-[var(--ink-primary)]"
                         : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]",
                     ].join(" ")}
                   >

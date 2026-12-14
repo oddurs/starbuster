@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum, formatScientificReason } from "@/lib/format";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import {
-  readEnumParam,
-  readStringParam,
-  readUrlParams,
+  DEFAULT_VERIFICATION_FILTERS,
   syncUrlParams,
+  type QualificationFilter,
+  type VerdictFilter,
+  type VerificationExplorerFilters,
 } from "@/lib/url-state";
 import type {
   VerificationExplorerCheck,
@@ -39,19 +40,6 @@ import {
   type MetricStripItem,
   type SelectOption,
 } from "@/components/ui";
-
-type VerdictFilter = "ALL" | "PASS" | "WARN" | "FAIL" | "ERROR" | "UNAVAILABLE";
-type QualificationFilter = "ALL" | "READY" | "BLOCKED";
-
-const VERDICT_VALUES: readonly VerdictFilter[] = [
-  "ALL",
-  "PASS",
-  "WARN",
-  "FAIL",
-  "ERROR",
-  "UNAVAILABLE",
-];
-const QUAL_VALUES: readonly QualificationFilter[] = ["ALL", "READY", "BLOCKED"];
 
 function resolveCheckDetail(
   data: VerificationExplorerData,
@@ -382,38 +370,64 @@ function ExpandableDecisionRow({
   );
 }
 
+function serializeVerificationSyncState(
+  filters: VerificationExplorerFilters
+): string {
+  return JSON.stringify({
+    q: filters.q.trim(),
+    verdict: filters.verdict,
+    qual: filters.qual,
+  });
+}
+
 export function VerificationExplorer({
   data,
+  initialFilters = DEFAULT_VERIFICATION_FILTERS,
 }: {
   data: VerificationExplorerData;
+  initialFilters?: VerificationExplorerFilters;
 }) {
-  const [query, setQuery] = useState("");
-  const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>("ALL");
-  const [qualFilter, setQualFilter] = useState<QualificationFilter>("ALL");
+  const [query, setQuery] = useState(initialFilters.q);
+  const deferredQuery = useDeferredValue(query);
+  const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>(
+    initialFilters.verdict
+  );
+  const [qualFilter, setQualFilter] = useState<QualificationFilter>(
+    initialFilters.qual
+  );
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [showStale, setShowStale] = useState(false);
   const [showHistoryJobs, setShowHistoryJobs] = useState(false);
   const [showRejected, setShowRejected] = useState(false);
   const [rejectedQuery, setRejectedQuery] = useState("");
-  const [urlHydrated, setUrlHydrated] = useState(false);
+  const deferredRejectedQuery = useDeferredValue(rejectedQuery);
+
+  const incomingInitialKey = serializeVerificationSyncState(initialFilters);
+  const prevInitialKeyRef = useRef<string>(incomingInitialKey);
+  const lastSyncedKeyRef = useRef<string>(incomingInitialKey);
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setQuery(readStringParam(params, "q", ""));
-      setVerdictFilter(
-        readEnumParam(params, "verdict", VERDICT_VALUES, "ALL")
-      );
-      setQualFilter(readEnumParam(params, "qual", QUAL_VALUES, "ALL"));
+    if (prevInitialKeyRef.current !== incomingInitialKey) {
+      prevInitialKeyRef.current = incomingInitialKey;
+      lastSyncedKeyRef.current = incomingInitialKey;
+      setQuery(initialFilters.q);
+      setVerdictFilter(initialFilters.verdict);
+      setQualFilter(initialFilters.qual);
     }
-    setUrlHydrated(true);
-  }, []);
+  }, [incomingInitialKey, initialFilters]);
+
+  const currentSyncKey = serializeVerificationSyncState({
+    q: deferredQuery,
+    verdict: verdictFilter,
+    qual: qualFilter,
+  });
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (currentSyncKey === lastSyncedKeyRef.current) return;
+    lastSyncedKeyRef.current = currentSyncKey;
     syncUrlParams(
       {
-        q: query.trim(),
+        q: deferredQuery.trim(),
         verdict: verdictFilter,
         qual: qualFilter,
       },
@@ -423,7 +437,7 @@ export function VerificationExplorer({
         qual: "ALL",
       }
     );
-  }, [urlHydrated, query, verdictFilter, qualFilter]);
+  }, [currentSyncKey, deferredQuery, verdictFilter, qualFilter]);
 
   const { draftHrefByHash, pubHrefByHash } = useMemo(() => {
     const draftMap = new Map<string, string>();
@@ -473,7 +487,7 @@ export function VerificationExplorer({
   );
 
   const filteredPassed = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return data.passedRows.filter((row) => {
       if (verdictFilter !== "ALL" && row.validationStatus !== verdictFilter) {
         return false;
@@ -487,16 +501,16 @@ export function VerificationExplorer({
       }
       return true;
     });
-  }, [data.passedRows, query, verdictFilter, qualFilter]);
+  }, [data.passedRows, deferredQuery, verdictFilter, qualFilter]);
 
   const filteredRejected = useMemo(() => {
     if (!showRejected) return [];
-    const q = rejectedQuery.trim().toLowerCase();
+    const q = deferredRejectedQuery.trim().toLowerCase();
     if (!q) return data.rejectedRows;
     return data.rejectedRows.filter((row) =>
       `${row.sourceId} ${row.designation ?? ""}`.toLowerCase().includes(q)
     );
-  }, [data.rejectedRows, showRejected, rejectedQuery]);
+  }, [data.rejectedRows, showRejected, deferredRejectedQuery]);
 
   const toggleRow = (sourceId: string) => {
     setExpandedIds((prev) => {
@@ -545,7 +559,13 @@ export function VerificationExplorer({
 
       window.requestAnimationFrame(() => {
         const el = document.getElementById(hash);
-        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const prefersReducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        el?.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
       });
     };
 

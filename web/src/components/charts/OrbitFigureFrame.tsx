@@ -59,6 +59,9 @@ export function OrbitFigureFrame({
   const [zoom, setZoom] = useState<ZoomLevel>(100);
 
   const hasRvPanel = mode === "joint" || (typeof nRv === "number" && nRv > 0);
+  const plotIntrinsicWidth = hasRvPanel ? 1150 : 772;
+  const plotIntrinsicHeight = 382;
+  const plotAspectRatio = hasRvPanel ? "1150 / 382" : "772 / 382";
   const isTriple = mode === "triple";
   const HeadingTag = headingLevel;
 
@@ -204,6 +207,9 @@ export function OrbitFigureFrame({
                   <img
                     src={resolvedUrl}
                     alt={`Multi-panel diagnostic orbit plot for ${designation ? `${designation}, ` : ""}Gaia DR4 ${sourceId}`}
+                    width={plotIntrinsicWidth}
+                    height={plotIntrinsicHeight}
+                    style={{ aspectRatio: plotAspectRatio }}
                     onError={() => setLoadError(true)}
                     className="block h-auto w-full min-w-[640px]"
                   />
@@ -321,15 +327,21 @@ export function OrbitFigureFrame({
             ) : null}
 
             {/* White Paper Mat */}
-            <div className="flex-1 overflow-auto bg-white p-4 sm:p-8">
+            <div className="flex-1 overflow-auto overscroll-contain bg-white p-4 sm:p-8">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={resolvedUrl}
                 alt={`Full-screen diagnostic orbit plot for ${designation ? `${designation}, ` : ""}Gaia DR4 ${sourceId}`}
+                width={plotIntrinsicWidth}
+                height={plotIntrinsicHeight}
                 style={
                   zoom === 100
-                    ? undefined
-                    : { width: `${zoom}%`, minWidth: `${Math.round(9.6 * zoom)}px` }
+                    ? { aspectRatio: plotAspectRatio }
+                    : {
+                        aspectRatio: plotAspectRatio,
+                        width: `${zoom}%`,
+                        minWidth: `${Math.round(9.6 * zoom)}px`,
+                      }
                 }
                 className={
                   zoom === 100

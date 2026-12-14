@@ -7,6 +7,11 @@ import {
   buildVerificationExplorerData,
   readVerification,
 } from "@/lib/verification";
+import {
+  parseVerificationFilters,
+  searchParamsRecordToUrlParams,
+  type SearchParamsRecord,
+} from "@/lib/url-state";
 import { EmptyState, SectionHeader } from "@/components/ui";
 import { VerificationExplorer } from "@/components/VerificationExplorer";
 
@@ -17,7 +22,12 @@ export const metadata: Metadata = {
   description: WORKBENCH_COPY.verification.lead,
 };
 
-export default function VerificationPage() {
+export default async function VerificationPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamsRecord>;
+}) {
+  const urlParams = searchParamsRecordToUrlParams(await searchParams);
   const report = readVerification();
 
   if (report === "missing" || report === "invalid") {
@@ -81,6 +91,8 @@ export default function VerificationPage() {
     designationBySourceId,
   });
 
+  const initialFilters = parseVerificationFilters(urlParams);
+
   return (
     <div className="space-y-8">
       <SectionHeader
@@ -89,7 +101,10 @@ export default function VerificationPage() {
         description={WORKBENCH_COPY.verification.lead}
       />
 
-      <VerificationExplorer data={explorerData} />
+      <VerificationExplorer
+        data={explorerData}
+        initialFilters={initialFilters}
+      />
     </div>
   );
 }

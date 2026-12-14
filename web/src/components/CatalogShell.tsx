@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import type { CatalogPayload } from "@/lib/types";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import {
-  readEnumParam,
-  readUrlParams,
   syncUrlParams,
+  type DiscoveryExplorerFilters,
+  type PopulationFigureKey,
 } from "@/lib/url-state";
 import {
   Button,
@@ -26,14 +26,38 @@ import { DiscoveryExplorer } from "./DiscoveryExplorer";
 import { NichePipelineSection } from "./NicheBreakdown";
 import { MetricGlossary } from "./MetricGlossary";
 
-function PopulationChartPlaceholder({ label }: { label: string }) {
+function PopulationChartPlaceholder({
+  title,
+  label,
+  aspectClass,
+}: {
+  title: string;
+  label: string;
+  aspectClass: string;
+}) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[320px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-8 text-xs text-[var(--ink-muted)]"
+      className="overflow-hidden rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)]"
     >
-      {label}
+      <div className="min-h-[76px] px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="text-sm font-semibold leading-5 text-[var(--ink-secondary,#52525b)]">
+          {title}
+        </div>
+        <div className="mt-1.5 text-xs text-[var(--ink-muted,#71717a)]">
+          Preparing interactive figure
+        </div>
+      </div>
+      <div className="flex min-h-[60px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 text-[var(--ink-muted,#71717a)] sm:h-[60px] sm:px-5 sm:py-0">
+        {label}
+      </div>
+      <div className="px-2 pt-3 pb-2 sm:px-4">
+        <div
+          className={`w-full bg-[var(--bg-canvas,#ffffff)] ${aspectClass}`}
+        />
+      </div>
+      <div className="min-h-[64px] border-t border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)]/60 px-4 py-3 sm:px-5" />
     </div>
   );
 }
@@ -45,7 +69,11 @@ const MassPeriodDiagram = dynamic(
     ),
   {
     loading: () => (
-      <PopulationChartPlaceholder label="Loading companion mass vs period diagram..." />
+      <PopulationChartPlaceholder
+        title="Figure 2. Companion mass vs orbital period"
+        label="Loading companion mass vs period diagram..."
+        aspectClass="aspect-[620/398]"
+      />
     ),
   }
 );
@@ -55,18 +83,14 @@ const SkyMapPlot = dynamic(
     import("@/components/charts/SkyMapPlot").then((mod) => mod.SkyMapPlot),
   {
     loading: () => (
-      <PopulationChartPlaceholder label="Loading all-sky distribution plot..." />
+      <PopulationChartPlaceholder
+        title="Figure 3. All-sky distribution (ICRS J2000)"
+        label="Loading all-sky distribution plot..."
+        aspectClass="aspect-[640/362]"
+      />
     ),
   }
 );
-
-type PopulationFigureKey = "period-ecc" | "mass-period" | "sky-map";
-
-const POPULATION_FIGURE_KEYS: readonly PopulationFigureKey[] = [
-  "period-ecc",
-  "mass-period",
-  "sky-map",
-];
 
 const POPULATION_TABS: TabItem<PopulationFigureKey>[] = [
   {
@@ -88,6 +112,8 @@ const POPULATION_TABS: TabItem<PopulationFigureKey>[] = [
 
 interface CatalogShellProps {
   initialCatalog: CatalogPayload;
+  initialFigure?: PopulationFigureKey;
+  initialFilters?: DiscoveryExplorerFilters;
   bibtexText?: string | null;
   latexText?: string | null;
   hasBibtex?: boolean;
@@ -96,6 +122,8 @@ interface CatalogShellProps {
 
 export function CatalogShell({
   initialCatalog,
+  initialFigure = "period-ecc",
+  initialFilters,
   bibtexText = null,
   latexText = null,
   hasBibtex = false,
@@ -105,23 +133,31 @@ export function CatalogShell({
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [activeFigure, setActiveFigure] =
-    useState<PopulationFigureKey>("period-ecc");
-  const [urlHydrated, setUrlHydrated] = useState(false);
+    useState<PopulationFigureKey>(initialFigure);
+  const prevInitialFigureRef = useRef<PopulationFigureKey>(initialFigure);
+  const lastSyncedFigureRef = useRef<PopulationFigureKey>(initialFigure);
+  const prefetchedChartsRef = useRef(false);
+
+  const warmChartChunks = () => {
+    if (prefetchedChartsRef.current) return;
+    prefetchedChartsRef.current = true;
+    void import("@/components/charts/MassPeriodDiagram");
+    void import("@/components/charts/SkyMapPlot");
+  };
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setActiveFigure(
-        readEnumParam(params, "fig", POPULATION_FIGURE_KEYS, "period-ecc")
-      );
+    if (prevInitialFigureRef.current !== initialFigure) {
+      prevInitialFigureRef.current = initialFigure;
+      lastSyncedFigureRef.current = initialFigure;
+      setActiveFigure(initialFigure);
     }
-    setUrlHydrated(true);
-  }, []);
+  }, [initialFigure]);
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (activeFigure === lastSyncedFigureRef.current) return;
+    lastSyncedFigureRef.current = activeFigure;
     syncUrlParams({ fig: activeFigure }, { fig: "period-ecc" });
-  }, [urlHydrated, activeFigure]);
+  }, [activeFigure]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -202,9 +238,22 @@ export function CatalogShell({
             >
               <RefreshCw
                 aria-hidden="true"
-                className={`h-3.5 w-3.5 text-zinc-500 ${refreshing ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 text-zinc-500 ${refreshing ? "motion-safe:animate-spin" : ""}`}
               />
-              <span>{refreshing ? "Refreshing" : "Refresh catalog"}</span>
+              <span className="inline-grid text-left">
+                <span
+                  aria-hidden={refreshing}
+                  className={`col-start-1 row-start-1 ${refreshing ? "invisible" : ""}`}
+                >
+                  Refresh catalog
+                </span>
+                <span
+                  aria-hidden={!refreshing}
+                  className={`col-start-1 row-start-1 ${refreshing ? "" : "invisible"}`}
+                >
+                  Refreshing
+                </span>
+              </span>
             </Button>
             <ButtonLink href="/submission" size="sm" variant="secondary">
               Submission bundle
@@ -235,13 +284,18 @@ export function CatalogShell({
           title="Population figures"
           description="Live Gaia DR4 orbit population plotted from the current catalog. Select any candidate marker to inspect coordinates or open its dossier."
           actions={
-            <Tabs
-              items={POPULATION_TABS}
-              value={activeFigure}
-              onChange={setActiveFigure}
-              variant="segmented"
-              ariaLabel="Population figure selector"
-            />
+            <div
+              onPointerEnter={warmChartChunks}
+              onFocusCapture={warmChartChunks}
+            >
+              <Tabs
+                items={POPULATION_TABS}
+                value={activeFigure}
+                onChange={setActiveFigure}
+                variant="segmented"
+                ariaLabel="Population figure selector"
+              />
+            </div>
           }
         />
 
@@ -275,7 +329,10 @@ export function CatalogShell({
         ) : null}
       </section>
 
-      <DiscoveryExplorer discoveries={catalog.discoveries} />
+      <DiscoveryExplorer
+        discoveries={catalog.discoveries}
+        initialFilters={initialFilters}
+      />
 
       <ExportBar
         bibtexText={bibtexText}

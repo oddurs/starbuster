@@ -128,6 +128,7 @@ html {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans-stack);
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -230,6 +231,21 @@ body {
 .paper-avoid-break {
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {
