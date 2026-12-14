@@ -75,7 +75,11 @@ function renderInline(
             {label}
           </a>
         );
-      } else if (currentRelPath && pathToHref && rawUrl.endsWith(".md")) {
+      } else if (
+        currentRelPath &&
+        pathToHref &&
+        rawUrl.split("#")[0].endsWith(".md")
+      ) {
         const cleanTarget = rawUrl.split("#")[0];
         const hash = rawUrl.includes("#") ? `#${rawUrl.split("#")[1]}` : "";
         const resolved = resolveRelativeRepoPath(currentRelPath, cleanTarget);

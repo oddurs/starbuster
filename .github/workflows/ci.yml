@@ -53,6 +53,9 @@ jobs:
       - name: Run Python lint
         run: ./scripts/task lint
 
+      - name: Validate research papers
+        run: ./scripts/task validate:papers
+
       - name: Run unit and synthetic science checks
         run: ./scripts/task test:ci
 

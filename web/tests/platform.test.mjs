@@ -6,11 +6,25 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import {
   buildVelocityExplorerData,
+  loadComparisonCandidates,
   loadLiveCatalog,
+  MAX_COMPARISON_CANDIDATES,
   parsePythonJson,
   readLivePlotSvg,
   trimCatalogForClient,
 } from "../out/checks/lib/results.js";
+import {
+  buildBibtexIndex,
+  cleanBibtexLatex,
+  parseBibtex,
+  resolveCitation,
+} from "../out/checks/lib/bibtex.js";
+import {
+  buildResearchFeedXml,
+  buildSitemapEntries,
+  escapeXml,
+  SITE_URL,
+} from "../out/checks/lib/seo.js";
 import {
   buildVerificationExplorerData,
   readVerification,
@@ -20,6 +34,9 @@ import { readScholarly } from "../out/checks/lib/scholarly.js";
 import {
   COMPANION_REPORT_SLUGS,
   loadCompanionPaperBundle,
+  parseBooktabsTables,
+  parseLatexBlocks,
+  parseLatexMath,
   resolvePaperBundleAsset,
 } from "../out/checks/lib/companion-papers.js";
 import {
@@ -535,4 +552,429 @@ test("format helpers, curated research posts, technical reports, and search inde
     assert.ok(item, `Missing search index entry for figure ${figId}`);
     assert.ok(item.href.startsWith("/publications/"));
   }
+  assert.ok(
+    index.some((entry) => entry.href === "/catalog/compare"),
+    "Expected /catalog/compare route in global search index"
+  );
+});
+
+test("bibtex parser decodes accents, nested braces, corporate authors, URLs, and natbib citations", () => {
+  // Verify accent decoding (both braced and unbraced forms) and dashes.
+  assert.equal(
+    cleanBibtexLatex("Soci\\'et\\'e Royale de Li\\`ege, Lalo{\\\"e}, Hern{\\'a}ndez, {\\~n}, {\\c{c}}, {\\\"o}, {\\\"u}, 413--432 --- note"),
+    "Société Royale de Liège, Laloë, Hernández, ñ, ç, ö, ü, 413–432 — note"
+  );
+
+  // Verify synthetic multi-author, nested brace, unsafe URL, and pre/post citation handling.
+  const synthetic = `
+    @article{alpha2024,
+      author = {Mu{\\~n}oz, C. and Garc{\\'i}a, L. and others},
+      title = {{Nested {Gaia DR4} Study} on {\\c{C}}epheids},
+      journal = {Astronomy \\& Astrophysics},
+      year = {2024},
+      volume = {680},
+      pages = {10--25},
+      doi = {10.1051/0004-6361/202400001}
+    }
+    @misc{unsafe2025,
+      author = {{Test Group}},
+      title = {Unsafe link check},
+      year = {2025},
+      url = {javascript:alert(1)}
+    }
+  `;
+  const parsed = parseBibtex(synthetic);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].shortAuthor, "Muñoz et al.");
+  assert.match(parsed[0].authors, /et al\./);
+  assert.equal(parsed[0].title, "Nested Gaia DR4 Study on Çepheids");
+  assert.equal(parsed[0].journal, "Astronomy & Astrophysics");
+  assert.equal(parsed[0].pages, "10–25");
+  assert.equal(
+    parsed[0].resolvedUrl,
+    "https://doi.org/10.1051/0004-6361/202400001"
+  );
+  assert.equal(parsed[1].shortAuthor, "Test Group");
+  assert.equal(parsed[1].resolvedUrl, null);
+
+  const idx = buildBibtexIndex(parsed);
+  const prePost = resolveCitation("citep", "alpha2024,unsafe2025", idx, "e.g.", "p. 12");
+  assert.equal(prePost.plainText, "(e.g. Muñoz et al. 2024; Test Group 2025, p. 12)");
+  assert.deepEqual(
+    prePost.items.map((item) => item.href),
+    ["#ref-alpha2024", "#ref-unsafe2025"]
+  );
+  const postOnly = resolveCitation("citep", "alpha2024", idx, "section 3");
+  assert.equal(postOnly.plainText, "(Muñoz et al. 2024, section 3)");
+  const narrative = resolveCitation("citet", "alpha2024", idx);
+  assert.equal(narrative.plainText, "Muñoz et al. (2024)");
+  const plainCite = resolveCitation("cite", "alpha2024", idx);
+  assert.equal(plainCite.plainText, "(Muñoz et al. 2024)");
+});
+
+test("all 4 LaTeX publications parse cleanly with zero leaked TeX, BibTeX keys, table specs, or dangling refs", () => {
+  const pubCatalog = loadPublicationsCatalog();
+  const bundle = pubCatalog.companionBundle;
+  const preprint = pubCatalog.catalogPreprint;
+  assert.ok(bundle);
+  assert.ok(preprint);
+
+  const byId = Object.fromEntries(bundle.reports.map((r) => [r.id, r]));
+
+  // All 4 LaTeX publications expose non-empty parsed references with exact entry counts.
+  assert.equal(byId.catalog.references.length, 4);
+  assert.equal(byId.validation.references.length, 5);
+  assert.equal(byId["prior-work"].references.length, 15);
+  assert.equal(preprint.references.length, 8);
+  assert.equal(preprint.referenceCount, 8);
+
+  // Spot-check key parsed reference metadata across all 4 bibliographies.
+  const catRefs = Object.fromEntries(byId.catalog.references.map((r) => [r.key, r]));
+  assert.equal(catRefs.gaia_dr4.shortAuthor, "Gaia Collaboration");
+  assert.equal(catRefs.gaia_dr4.year, "2026");
+  assert.equal(catRefs.gaia_dr4.resolvedUrl, "https://arxiv.org/abs/2612.06191");
+  assert.equal(catRefs.golub_pereyra1973.shortAuthor, "Golub & Pereyra");
+  assert.equal(catRefs.golub_pereyra1973.resolvedUrl, "https://doi.org/10.1137/0710036");
+
+  const pwRefs = Object.fromEntries(byId["prior-work"].references.map((r) => [r.key, r]));
+  assert.equal(pwRefs.halbwachs.shortAuthor, "Halbwachs et al.");
+  assert.equal(pwRefs.desidera.shortAuthor, "Desidera et al.");
+  assert.equal(pwRefs.richichi.shortAuthor, "Richichi et al.");
+  assert.equal(
+    pwRefs.maceroni.journal,
+    "Bulletin de la Société Royale des Sciences de Liège"
+  );
+
+  const preRefs = Object.fromEntries(preprint.references.map((r) => [r.key, r]));
+  assert.ok(preRefs.simbad_wenger2000.authorList.includes("Laloë, S."));
+  assert.ok(preRefs.lindegren2021.authorList.includes("Hernández, J."));
+  assert.ok(preRefs.lindegren2021.authorList.includes("Steidelmüller, H."));
+
+  // Forbidden leaked raw BibTeX key strings across all 4 publications.
+  const leakedKeyPatterns = [
+    /\(gaia_dr4\b/,
+    /\bhalbwachs\./,
+    /\bdesidera\s/,
+    /\brichichi\./,
+    /\(elbadry\)/,
+    /\(orbitize\)/,
+    /\(joker\)/,
+    /\(baluev\)/,
+    /\(cope\)/,
+    /\(rnaas\b/,
+    /\(gaia\)/,
+    /\(gaia3\b/,
+    /\(stjarna\)/,
+    /\(golub_pereyra1973\)/,
+    /\(prismas\)/,
+    /\(griffin\b/,
+    /\(maceroni\)/,
+    /\(aasrefs\)/,
+    /\(neighbourhood\)/,
+    /\(dr4main\b/,
+    /\(dr4supp\b/,
+  ];
+
+  // Forbidden dangling numberless figure/table cross-ref strings.
+  const danglingRefPatterns = [
+    /\(Figure\)/,
+    /\bFigure records\b/,
+    /\bFigure displays\b/,
+    /\bFigure gives\b/,
+    /\bin Table without\b/,
+    /\bTable counts\b/,
+    /\bTable supplies\b/,
+  ];
+
+  // Forbidden raw TeX / tabular leaks.
+  const leakedTexPatterns = [
+    /lrrrrr/,
+    /@\{\}\}/,
+    /\\pi\b/,
+    /\\\{/,
+    /\\\}/,
+    /\\href\b/,
+    /\\citep\b/,
+    /\\citet\b/,
+    /\\ref\b/,
+    /\\multicolumn\b/,
+  ];
+
+  for (const report of bundle.reports) {
+    // No embedded newlines in abstractText (used in <meta name="description">).
+    assert.equal(
+      report.abstractText.includes("\n"),
+      false,
+      `Found newline in abstractText for ${report.id}`
+    );
+    assert.equal(
+      report.abstractText.includes("\r"),
+      false,
+      `Found CR in abstractText for ${report.id}`
+    );
+
+    const allTableStrings = report.tables.flatMap((t) => [
+      t.caption,
+      ...t.columns,
+      ...t.rows.flat(),
+    ]);
+    for (const cell of allTableStrings) {
+      assert.doesNotMatch(cell, /lrrrrr/, `Tabular column spec leaked in ${report.id}: ${cell}`);
+      assert.doesNotMatch(cell, /@\{\}\}/, `Tabular brace leaked in ${report.id}: ${cell}`);
+    }
+
+    const allParsedStrings = [
+      report.title,
+      report.subtitle ?? "",
+      report.abstractText,
+      ...report.sections.flatMap((s) => [s.heading, ...s.paragraphs]),
+      ...allTableStrings,
+    ];
+
+    for (const text of allParsedStrings) {
+      for (const re of leakedKeyPatterns) {
+        assert.doesNotMatch(text, re, `Leaked BibTeX key in ${report.id}: ${text}`);
+      }
+      for (const re of danglingRefPatterns) {
+        assert.doesNotMatch(text, re, `Dangling cross-ref in ${report.id}: ${text}`);
+      }
+      for (const re of leakedTexPatterns) {
+        assert.doesNotMatch(text, re, `Leaked TeX token in ${report.id}: ${text}`);
+      }
+      assert.equal(
+        text.includes("\\"),
+        false,
+        `Unexpected raw backslash in ${report.id}: ${text}`
+      );
+    }
+  }
+
+  // Verify validation Table 1 column 0 is clean "Selection" (regression for {@{}lrrrrr@{}}).
+  assert.deepEqual(byId.validation.tables[0].columns, [
+    "Selection",
+    "Visits",
+    "First",
+    "Second",
+    "Gap",
+    "Failed",
+  ]);
+
+  // Verify ALL 10 expected Figure/Table cross-references resolve into clickable anchor links.
+  const collectCrossRefs = (report) =>
+    report.sections.flatMap((s) =>
+      s.blocks.flatMap((blk) =>
+        blk.type === "paragraph"
+          ? blk.nodes
+              .filter((n) => n.type === "crossref")
+              .map((n) => `${n.text}->${n.href}`)
+          : []
+      )
+    );
+  assert.deepEqual(collectCrossRefs(byId.catalog), [
+    "Figure 1->#figure-screening",
+    "Figure 2->#figure-checks",
+  ]);
+  assert.deepEqual(collectCrossRefs(byId.validation), [
+    "Figure 1->#figure-residuals",
+    "Table 1->#table-1",
+    "Figure 2->#figure-rv-modes",
+    "Figure 3->#figure-eclipse",
+    "Figure 4->#figure-calibration",
+  ]);
+  assert.deepEqual(collectCrossRefs(byId["prior-work"]), [
+    "Figure 1->#figure-prior-overlap",
+    "Table 1->#table-1",
+    "Table 2->#table-2",
+  ]);
+
+  // Verify display equations are preserved as structured equation blocks (not paragraph nodes).
+  const valEqs = byId.validation.sections.flatMap((s) =>
+    s.blocks.filter((b) => b.type === "equation")
+  );
+  assert.equal(valEqs.length, 4);
+  assert.deepEqual(
+    valEqs.map((e) => e.number),
+    [1, 2, null, 3]
+  );
+  assert.ok(valEqs[1].text.includes("π"), "Expected \\pi converted to π in validation Eq 2");
+  assert.ok(
+    valEqs[1].nodes.some((n) => n.type === "frac"),
+    "Expected structured fraction node in validation Eq 2"
+  );
+
+  const pwEqs = byId["prior-work"].sections.flatMap((s) =>
+    s.blocks.filter((b) => b.type === "equation")
+  );
+  assert.equal(pwEqs.length, 2);
+  assert.ok(pwEqs[0].text.includes("{s ∈ A ∪ B ∪ C}"));
+
+  // Verify \href produces structured external link node in validation report.
+  const valLinks = byId.validation.sections.flatMap((s) =>
+    s.blocks.flatMap((blk) =>
+      blk.type === "paragraph" ? blk.nodes.filter((n) => n.type === "link") : []
+    )
+  );
+  assert.ok(
+    valLinks.some(
+      (lnk) =>
+        lnk.text === "Stjarna results archive" &&
+        lnk.href.startsWith("https://github.com/oddurs/stjarna/")
+    )
+  );
+
+  // Verify align*, \\[\d+pt] spacing, and \multicolumn edge cases.
+  const synthTables = parseBooktabsTables(`
+    \\begin{table}[htbp]
+    \\caption{Synthetic table}
+    \\label{tab:synth}
+    \\begin{tabular}{@{}lrr@{}}
+    \\toprule
+    Item & \\multicolumn{2}{c}{Metrics} \\\\[4pt]
+    \\midrule
+    Alpha & 1.2 & 3.4 \\\\[2.5pt]
+    Beta & \\multicolumn{2}{c}{---} \\\\
+    \\bottomrule
+    \\end{tabular}
+    \\end{table}
+  `);
+  assert.equal(synthTables.tables.length, 1);
+  assert.deepEqual(synthTables.tables[0].columns, ["Item", "Metrics", ""]);
+  assert.deepEqual(synthTables.tables[0].rows, [
+    ["Alpha", "1.2", "3.4"],
+    ["Beta", "—", ""],
+  ]);
+
+  const alignBlocks = parseLatexBlocks(
+    "Intro paragraph.\n\n\\begin{align*} a &\\approx b \\neq c \\\\ x &\\le y \\ge z \\end{align*}\n\nFollow-up."
+  );
+  assert.equal(alignBlocks.length, 3);
+  assert.equal(alignBlocks[1].type, "equation");
+  assert.equal(alignBlocks[1].number, null);
+  assert.match(alignBlocks[1].text, /≈/);
+  assert.match(alignBlocks[1].text, /≠/);
+  assert.match(alignBlocks[1].text, /≤/);
+  assert.match(alignBlocks[1].text, /≥/);
+
+  const symCheck = parseLatexMath(
+    "\\alpha + \\beta + \\Delta + \\Sigma + \\sigma + \\mu + \\delta + \\chi + \\infty + \\odot + \\sim + \\cap + \\cdot"
+  );
+  for (const glyph of ["α", "β", "Δ", "Σ", "σ", "μ", "δ", "χ", "∞", "☉", "∼", "∩", "·"]) {
+    assert.ok(symCheck.text.includes(glyph), `Missing math glyph ${glyph} in ${symCheck.text}`);
+  }
+
+  // Verify RNAAS preprint has no newlines in abstractText and resolves (gaia_dr4) cleanly.
+  assert.equal(preprint.abstractText.includes("\n"), false);
+  const preText = preprint.latexPreview.sections.flatMap((s) => s.paragraphs).join("\n");
+  assert.doesNotMatch(preText, /\(gaia_dr4\)/);
+  assert.match(preText, /\(Gaia Collaboration 2026\)/);
+  const preCitations = preprint.latexPreview.sections.flatMap((s) =>
+    s.blocks.flatMap((blk) =>
+      blk.type === "paragraph"
+        ? blk.nodes.filter((n) => n.type === "citation")
+        : []
+    )
+  );
+  assert.ok(
+    preCitations.some((c) => c.items.some((i) => i.href === "#ref-gaia_dr4")),
+    "Expected clickable #ref-gaia_dr4 citation node in RNAAS preprint"
+  );
+});
+
+test("Open Science sitemap, RSS 2.0 feed, and XML escaping enforce canonical URLs and strict validity", () => {
+  assert.equal(
+    escapeXml('A & B <tag attr="1"> \'ok\'\u0000\u0007'),
+    "A &amp; B &lt;tag attr=&quot;1&quot;&gt; &apos;ok&apos;"
+  );
+
+  const entries = buildSitemapEntries();
+  const urls = entries.map((e) => e.url);
+  assert.equal(new Set(urls).size, urls.length, "Expected deduplicated sitemap URLs");
+  for (const url of urls) {
+    assert.ok(url.startsWith(`${SITE_URL}/`), `Expected canonical URL, got ${url}`);
+  }
+  assert.ok(urls.includes(`${SITE_URL}/`));
+  assert.ok(urls.includes(`${SITE_URL}/publications/companion-catalog-audit`));
+  assert.ok(urls.includes(`${SITE_URL}/publications/companion-validation-report`));
+  assert.ok(urls.includes(`${SITE_URL}/publications/companion-prior-work-audit`));
+  assert.ok(urls.includes(`${SITE_URL}/publications/gaia-dr4-orbit-candidates-rnaas`));
+  assert.ok(urls.includes(`${SITE_URL}/research/academic-scholarly-papers-2026-12-13`));
+  assert.ok(urls.includes(`${SITE_URL}/catalog/compare`));
+
+  const starUrls = urls.filter((u) => u.startsWith(`${SITE_URL}/star/`));
+  assert.equal(starUrls.length, 48, "Expected all 48 /star/[source_id] dossiers in sitemap");
+  const paperUrls = urls.filter((u) => u.startsWith(`${SITE_URL}/papers/`));
+  assert.ok(paperUrls.length > 0, "Expected /papers/[...slug] documents in sitemap");
+
+  const rss = buildResearchFeedXml();
+  assert.ok(rss.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert.ok(rss.includes('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'));
+  assert.ok(
+    rss.includes(
+      `<atom:link href="${SITE_URL}/research/feed.xml" rel="self" type="application/rss+xml" />`
+    )
+  );
+  assert.ok(rss.includes(`${SITE_URL}/research/academic-scholarly-papers-2026-12-13`));
+  for (const slug of COMPANION_REPORT_SLUGS) {
+    assert.ok(
+      rss.includes(`${SITE_URL}/publications/${slug}`),
+      `Expected companion report ${slug} in RSS feed`
+    );
+  }
+  // Confirm zero unescaped bare ampersands in XML.
+  assert.doesNotMatch(
+    rss,
+    /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/,
+    "Found unescaped ampersand in RSS XML"
+  );
+  assert.ok(rss.trimEnd().endsWith("</rss>"));
+});
+
+test("loadComparisonCandidates resolves source_id and BH designations, deduplicates, and caps at 4", () => {
+  assert.equal(MAX_COMPARISON_CANDIDATES, 4);
+
+  // Mix designation, lowercase designation, source_id, duplicate, and unknown token.
+  const mixed = loadComparisonCandidates([
+    "BH-039",
+    "2019208922116329856", // duplicate of BH-039
+    "bh-048",
+    "1864682733293254016", // BH-023
+    "NONEXISTENT-999",
+  ]);
+  assert.equal(mixed.selectable.length, 48);
+  assert.equal(mixed.candidates.length, 3);
+  assert.equal(mixed.truncated, false);
+  assert.deepEqual(mixed.unmatchedIds, ["NONEXISTENT-999"]);
+  assert.deepEqual(
+    mixed.candidates.map((c) => c.source_id),
+    ["2019208922116329856", "2572477297664367360", "1864682733293254016"]
+  );
+
+  // Verify joined live catalog + verification + RV modes + scholarly review data.
+  const bh039 = mixed.candidates[0];
+  assert.equal(bh039.designation, "BH-039");
+  assert.equal(bh039.star_href, "/star/2019208922116329856");
+  assert.equal(bh039.qualification.status, "BLOCKED");
+  assert.equal(bh039.qualification.validation_status, "PASS");
+  assert.equal(bh039.rv_modes.status, "scored");
+  assert.ok(bh039.rv_modes.n_modes > 0);
+  assert.equal(bh039.verification.checks.length, 10);
+  assert.equal(bh039.scholarly.available, true);
+  assert.equal(bh039.scholarly.prior_status, "KNOWN_ORBIT");
+  assert.equal(bh039.scholarly.ready_for_author_review, false);
+
+  const bh048 = mixed.candidates[1];
+  assert.equal(bh048.designation, "BH-048");
+  assert.equal(bh048.scholarly.available, true);
+  assert.equal(bh048.scholarly.prior_status, "PRIOR_OBSERVATION");
+  assert.equal(bh048.scholarly.novelty_status, "UNRESOLVED");
+
+  // Cap at 4 when 5 distinct candidates are requested.
+  const fiveIds = mixed.selectable.slice(0, 5).map((s) => s.source_id);
+  const capped = loadComparisonCandidates(fiveIds);
+  assert.equal(capped.candidates.length, 4);
+  assert.equal(capped.truncated, true);
+  assert.deepEqual(
+    capped.candidates.map((c) => c.source_id),
+    fiveIds.slice(0, 4)
+  );
 });

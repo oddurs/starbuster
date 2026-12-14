@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { formatScientificReason } from "@/lib/format";
 import { readScholarly, type Review } from "@/lib/scholarly";
 import {
@@ -661,9 +661,15 @@ export default async function ScholarlyPage({
   const isMultiSourceParam = Array.isArray(sid);
   const singleSourceId =
     typeof sid === "string" && sid.trim().length > 0 ? sid.trim() : null;
-  const selected = singleSourceId
-    ? rows.find((r) => r.source_id === singleSourceId) ?? null
-    : null;
+  const selectedIdx = singleSourceId
+    ? rows.findIndex((r) => r.source_id === singleSourceId)
+    : -1;
+  const selected = selectedIdx >= 0 ? rows[selectedIdx] : null;
+  const prevReview = selectedIdx > 0 ? rows[selectedIdx - 1] : null;
+  const nextReview =
+    selectedIdx >= 0 && selectedIdx < rows.length - 1
+      ? rows[selectedIdx + 1]
+      : null;
 
   const overviewRows: ScholarlyOverviewRow[] =
     !isMultiSourceParam && !singleSourceId
@@ -848,7 +854,104 @@ export default async function ScholarlyPage({
           }
         />
       ) : selected ? (
-        <Detail row={selected} scoreScope={report.policy.score_scope} />
+        <>
+          <Detail row={selected} scoreScope={report.policy.score_scope} />
+
+          <nav
+            aria-label="Adjacent scholarly reviews"
+            className="no-print grid grid-cols-1 gap-4 border-t border-[var(--border-default)] pt-6 sm:grid-cols-3 sm:items-center"
+          >
+            <div>
+              {prevReview ? (
+                <Link
+                  href={`/scholarly?source_id=${prevReview.source_id}`}
+                  className="group block space-y-1 text-left"
+                >
+                  <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                    <ArrowLeft
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5"
+                    />
+                    <span>Previous reviewed source</span>
+                  </span>
+                  <span className="block text-sm font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 group-hover:text-[var(--accent-hover)]">
+                    {prevReview.designation
+                      ? `${prevReview.designation} · `
+                      : ""}
+                    <code className="font-code text-xs">
+                      {prevReview.source_id}
+                    </code>
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  href="/scholarly"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]"
+                >
+                  <ArrowLeft
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5"
+                  />
+                  <span>Back to all reviews</span>
+                </Link>
+              )}
+            </div>
+
+            <div className="text-left text-xs text-[var(--ink-muted)] tnum sm:text-center">
+              <div>
+                Review {selectedIdx + 1} of {rows.length}
+              </div>
+              <div>
+                <Link
+                  href="/scholarly"
+                  className="editorial-link text-[var(--ink-secondary)]"
+                >
+                  All scholarly reviews
+                </Link>
+              </div>
+            </div>
+
+            <div className="sm:text-right">
+              {nextReview ? (
+                <Link
+                  href={`/scholarly?source_id=${nextReview.source_id}`}
+                  className="group inline-block space-y-1 sm:text-right"
+                >
+                  <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)] sm:justify-end">
+                    <span>Next reviewed source</span>
+                    <ArrowRight
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5"
+                    />
+                  </span>
+                  <span className="block text-sm font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 group-hover:text-[var(--accent-hover)]">
+                    {nextReview.designation
+                      ? `${nextReview.designation} · `
+                      : ""}
+                    <code className="font-code text-xs">
+                      {nextReview.source_id}
+                    </code>
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  href="/scholarly"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]"
+                >
+                  <span>All reviewed sources</span>
+                  <ArrowRight
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5"
+                  />
+                </Link>
+              )}
+            </div>
+          </nav>
+        </>
       ) : (
         <EmptyState
           tone="empty"
@@ -883,6 +986,7 @@ export default async function ScholarlyPage({
             copiedLabel="Copied policy SHA-256"
             size="sm"
             variant="ghost"
+            className="no-print"
           />
         </div>
       </footer>

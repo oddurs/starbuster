@@ -24,10 +24,18 @@ ELEMENTS = (
 )
 
 
-def eccentric_anomaly(t_days: np.ndarray, period: float, ecc: float | np.ndarray, t_peri: float) -> np.ndarray:
+def eccentric_anomaly(
+    t_days: np.ndarray,
+    period: float | np.ndarray,
+    ecc: float | np.ndarray,
+    t_peri: float | np.ndarray,
+) -> np.ndarray:
     """Solve Kepler's equation E - e*sin(E) = M via Halley's method on wrapped M."""
-    mean = (2.0 * np.pi * (t_days - t_peri) / period + np.pi) % (2.0 * np.pi) - np.pi
+    t_arr = np.asarray(t_days, dtype=float)
+    mean = (2.0 * np.pi * (t_arr - t_peri) / period + np.pi) % (2.0 * np.pi) - np.pi
     e_anom = mean + ecc * np.sin(mean) + 0.5 * ecc**2 * np.sin(2.0 * mean)
+    if e_anom.size == 0:
+        return e_anom
     for _ in range(25):
         s, c = np.sin(e_anom), np.cos(e_anom)
         f = e_anom - ecc * s - mean
@@ -40,7 +48,10 @@ def eccentric_anomaly(t_days: np.ndarray, period: float, ecc: float | np.ndarray
 
 
 def kepler_xy(
-    t_days: np.ndarray, period: float, ecc: float | np.ndarray, t_peri: float
+    t_days: np.ndarray,
+    period: float | np.ndarray,
+    ecc: float | np.ndarray,
+    t_peri: float | np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Unit elliptical coordinates (X, Y)."""
     e_anom = eccentric_anomaly(t_days, period, ecc, t_peri)

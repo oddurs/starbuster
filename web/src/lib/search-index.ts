@@ -59,6 +59,16 @@ const STATIC_ROUTES: readonly SearchIndexItem[] = [
     surface: "workbench",
   },
   {
+    id: "route-catalog-compare",
+    group: "routes",
+    title: "Compare candidates",
+    subtitle: "Side-by-side orbital, verification, RV-mode, and scholarly comparison",
+    href: "/catalog/compare",
+    keywords: "compare diff side by side candidates orbits stars workbench",
+    meta: "Workbench",
+    surface: "workbench",
+  },
+  {
     id: "route-velocities",
     group: "routes",
     title: "RV alternatives",

@@ -25,7 +25,7 @@ import {
   SectionHeader,
   type BadgeTone,
 } from "@/components/ui";
-import { PeriodEccentricityPlot } from "@/components/charts";
+import { PeriodEccentricityPlot } from "@/components/charts/PeriodEccentricityPlot";
 import type { CatalogPayload } from "@/lib/types";
 
 export const dynamic = "force-dynamic";

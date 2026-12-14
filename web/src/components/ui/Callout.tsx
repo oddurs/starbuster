@@ -84,7 +84,7 @@ export function Callout({
           ) : null}
           <div className="text-sm leading-6">{children}</div>
           {actions ? (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="no-print flex flex-wrap items-center gap-2 pt-1">
               {actions}
             </div>
           ) : null}

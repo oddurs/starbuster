@@ -24,7 +24,7 @@ import {
   type MetricStripItem,
   type TabItem,
 } from "@/components/ui";
-import { PillarAuditChart } from "@/components/charts";
+import { PillarAuditChart } from "@/components/charts/PillarAuditChart";
 
 type SubsystemFilter = "all" | ModuleSubsystem;
 

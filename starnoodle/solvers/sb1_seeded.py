@@ -132,13 +132,17 @@ def fit_astrometry_for_sb1(
     a0_err = float(c_errs[0])
     inc_deg = float(best[1])
     plx = float(coef[2])
-    fm_best = float(astrometric_mass_function(a0, plx, sb1_period))
-    if a0 > 0.0 and plx > 0.0 and sb1_period > 0.0:
-        g_fm = np.zeros(9, dtype=float)
-        g_fm[2] = -3.0 * fm_best / plx
-        g_fm[5:9] = (3.0 * fm_best / a0) * jac_c[0]
-        fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+    if a0 >= 0.0 and plx > 0.0 and sb1_period > 0.0:
+        fm_best = float(astrometric_mass_function(a0, plx, sb1_period))
+        if a0 > 0.0:
+            g_fm = np.zeros(9, dtype=float)
+            g_fm[2] = -3.0 * fm_best / plx
+            g_fm[5:9] = (3.0 * fm_best / a0) * jac_c[0]
+            fm_err = float(np.sqrt(max(0.0, float(g_fm @ cov @ g_fm))))
+        else:
+            fm_err = float("nan")
     else:
+        fm_best = float("nan")
         fm_err = float("nan")
 
     m2_val = None

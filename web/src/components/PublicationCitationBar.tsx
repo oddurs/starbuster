@@ -38,7 +38,9 @@ export function PublicationCitationBar({
   const [showBibtex, setShowBibtex] = useState(defaultShowBibtex);
 
   return (
-    <div className={["space-y-3", className].filter(Boolean).join(" ")}>
+    <div
+      className={["no-print space-y-3", className].filter(Boolean).join(" ")}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <CopyButton
           text={bibtex}
@@ -172,6 +174,7 @@ export function PublicationSourceTabs({
         onChange={setMode}
         variant="underline"
         ariaLabel="Manuscript view mode"
+        className="no-print"
       />
 
       {mode === "rendered" ? (
@@ -192,6 +195,7 @@ export function PublicationSourceTabs({
               copiedLabel="Copied LaTeX"
               variant="secondary"
               size="sm"
+              className="no-print"
             />
           </div>
           <pre className="font-code max-h-[70vh] overflow-auto rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs leading-5 text-[var(--ink-primary)]">

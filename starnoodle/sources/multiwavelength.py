@@ -120,29 +120,40 @@ def query_vizier_cone(
             "-out.max": str(max(1, int(max_rows))),
         }
     ).encode("utf-8")
-    req = Request(
-        vizier_url,
-        data=form,
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "starnoodle/0.1",
-        },
-        method="POST",
-    )
-    payload = http_fetch(
-        req,
-        timeout=timeout,
-        retries=retries,
-        backoff=1.0,
-        label=f"VizieR {catalog_source}",
-    )
-    text = payload.decode("utf-8")
-    if f"#Name: {catalog_source}" not in text.splitlines():
-        raise GaiaServiceError("VizieR returned a different or unidentified catalog", transient=False)
-    rows = _parse_vizier_tsv(text)
-    if any(float(row["_r"]) > radius_arcsec for row in rows):
-        raise GaiaServiceError("VizieR source outside requested cone", transient=False)
-    return rows
+    urls = VIZIER_MIRRORS if vizier_url == VIZIER_ASU_URL else (vizier_url,)
+    last_err: GaiaServiceError | None = None
+    for url in urls:
+        req = Request(
+            url,
+            data=form,
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+                "User-Agent": "starnoodle/0.1",
+            },
+            method="POST",
+        )
+        try:
+            payload = http_fetch(
+                req,
+                timeout=timeout,
+                retries=retries,
+                backoff=1.0,
+                label=f"VizieR {catalog_source}",
+            )
+            try:
+                text = payload.decode("utf-8")
+            except UnicodeDecodeError:
+                text = payload.decode("latin-1")
+            if f"#Name: {catalog_source}" not in text.splitlines():
+                raise GaiaServiceError("VizieR returned a different or unidentified catalog", transient=False)
+            rows = _parse_vizier_tsv(text)
+            if any(float(row["_r"]) > radius_arcsec for row in rows):
+                raise GaiaServiceError("VizieR source outside requested cone", transient=False)
+            return rows
+        except GaiaServiceError as exc:
+            last_err = exc
+    assert last_err is not None
+    raise last_err
 
 
 def _normalize_sources(

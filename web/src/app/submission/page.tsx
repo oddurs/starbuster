@@ -9,7 +9,10 @@ import {
   loadZenodoJson,
   readPaperArtifact,
 } from "@/lib/paper";
-import { SubmissionActions } from "@/components/SubmissionActions";
+import {
+  ExpandableManuscriptSource,
+  SubmissionActions,
+} from "@/components/SubmissionActions";
 import {
   Badge,
   ButtonLink,
@@ -245,10 +248,7 @@ export default function SubmissionPage() {
               Open manuscript view
             </Link>
           </div>
-          <pre className="font-code max-h-64 overflow-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 text-[11px] leading-5 text-zinc-700">
-            {rnaasArtifact.content.slice(0, 3500)}
-            {rnaasArtifact.content.length > 3500 ? "\n…" : ""}
-          </pre>
+          <ExpandableManuscriptSource content={rnaasArtifact.content} />
         </section>
       </div>
     </div>

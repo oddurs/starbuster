@@ -47,6 +47,7 @@ class TestGaiaAuthHelper(unittest.TestCase):
             fake_resp = mock.MagicMock()
             fake_resp.status_code = 200
             fake_resp.raise_for_status.return_value = None
+            fake_resp.__enter__.return_value = fake_resp
             fake_session = mock.MagicMock()
             fake_session.post.return_value = fake_resp
 

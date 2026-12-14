@@ -45,6 +45,7 @@ export function GlossaryTerm({
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
 
@@ -90,12 +91,39 @@ export function GlossaryTerm({
   useEffect(() => {
     if (!open) return;
 
+    const focusFrame = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
+        return;
       }
+      if (event.key === "Tab") {
+        const panel = panelRef.current;
+        const activeEl = document.activeElement;
+        if (panel && activeEl && panel.contains(activeEl)) {
+          event.preventDefault();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }
+    };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (
+        triggerRef.current?.contains(target) ||
+        panelRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpen(false);
     };
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -113,12 +141,15 @@ export function GlossaryTerm({
     const handleReposition = () => updatePosition();
 
     window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", handleFocusIn);
     window.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("resize", handleReposition);
     window.addEventListener("scroll", handleReposition, true);
 
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", handleFocusIn);
       window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("resize", handleReposition);
       window.removeEventListener("scroll", handleReposition, true);
@@ -180,6 +211,7 @@ export function GlossaryTerm({
                   </div>
                 </div>
                 <button
+                  ref={closeButtonRef}
                   type="button"
                   onClick={() => {
                     setOpen(false);

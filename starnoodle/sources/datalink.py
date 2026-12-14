@@ -55,6 +55,29 @@ def _parse_bool(value: object) -> bool:
     return text in {"true", "1", "t"}
 
 
+def _parse_optional_bool(value: object) -> bool:
+    if pd.isna(value):
+        return False
+    return _parse_bool(value)
+
+
+def _parse_int_flag(value: object) -> int:
+    if pd.isna(value):
+        return 0
+    if isinstance(value, (bool, np.bool_)):
+        return int(value)
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        if not np.isfinite(value):
+            return 0
+        return int(value)
+    text = str(value).strip()
+    if not text or text.lower() in {"nan", "null", "none"}:
+        return 0
+    return int(float(text)) if "." in text else int(text)
+
+
 def _resolve_csv_path(
     path_or_source_id: str | int | Path,
     raw_dir: Path | str = DEFAULT_RAW_DIR,
@@ -163,11 +186,13 @@ def load_epoch_astrometry(
             w_vals = _parse_tuple(tr.centroid_pos_al, float)
             err_vals = _parse_tuple(tr.centroid_pos_error_al, float)
             if include_flags:
-                ipd_vals = _parse_tuple(tr.ipd_error_al, float) if has_ipd else [np.nan] * len(t_vals)
-                ccd_vals = _parse_tuple(tr.ccd_proc_flags, int) if has_ccd_flags else [0] * len(t_vals)
-                t_proc = int(getattr(tr, "transit_proc_flags", 0))
-                blended = _parse_bool(getattr(tr, "blended", False))
-                multipeak = _parse_bool(getattr(tr, "multipeak", False))
+                raw_ipd = getattr(tr, "ipd_error_al", np.nan) if has_ipd else np.nan
+                ipd_vals = [np.nan] * len(t_vals) if pd.isna(raw_ipd) else _parse_tuple(raw_ipd, float)
+                raw_ccd = getattr(tr, "ccd_proc_flags", np.nan) if has_ccd_flags else np.nan
+                ccd_vals = [0] * len(t_vals) if pd.isna(raw_ccd) else _parse_tuple(raw_ccd, _parse_int_flag)
+                t_proc = _parse_int_flag(getattr(tr, "transit_proc_flags", 0))
+                blended = _parse_optional_bool(getattr(tr, "blended", False))
+                multipeak = _parse_optional_bool(getattr(tr, "multipeak", False))
                 iterable = zip(used_vals, t_vals, theta_vals, w_vals, err_vals, ipd_vals, ccd_vals, strict=True)
                 for used, t_ns, theta_deg, w, err, ipd_err, ccd_flag in iterable:
                     if (not only_agis_used or used) and np.isfinite(w) and np.isfinite(err) and err > 0:
@@ -209,7 +234,7 @@ def load_epoch_astrometry(
         t_vals = pd.to_numeric(transits["obs_time_tcb"], errors="coerce")
         bary_vals = pd.to_numeric(transits["obs_time_bary_corr"], errors="coerce")
         theta_vals = np.radians(pd.to_numeric(transits["scan_pos_angle"], errors="coerce"))
-        mask = np.isfinite(w_vals) & np.isfinite(err_vals) & (err_vals > 0) & np.isfinite(t_vals)
+        mask = np.isfinite(w_vals) & np.isfinite(err_vals) & (err_vals > 0)
         if only_agis_used:
             mask &= used_series
         df_flat = pd.DataFrame(
@@ -230,20 +255,24 @@ def load_epoch_astrometry(
                 else np.nan
             )
             df_flat["transit_proc_flags"] = (
-                transits.loc[mask, "transit_proc_flags"].astype(np.int64).values
+                transits.loc[mask, "transit_proc_flags"].map(_parse_int_flag).to_numpy(dtype=np.int64)
                 if "transit_proc_flags" in transits.columns
                 else 0
             )
             df_flat["ccd_proc_flags"] = (
-                transits.loc[mask, "ccd_proc_flags"].astype(np.int64).values
+                transits.loc[mask, "ccd_proc_flags"].map(_parse_int_flag).to_numpy(dtype=np.int64)
                 if "ccd_proc_flags" in transits.columns
                 else 0
             )
             df_flat["blended"] = (
-                transits.loc[mask, "blended"].map(_parse_bool).values if "blended" in transits.columns else False
+                transits.loc[mask, "blended"].map(_parse_optional_bool).values
+                if "blended" in transits.columns
+                else False
             )
             df_flat["multipeak"] = (
-                transits.loc[mask, "multipeak"].map(_parse_bool).values if "multipeak" in transits.columns else False
+                transits.loc[mask, "multipeak"].map(_parse_optional_bool).values
+                if "multipeak" in transits.columns
+                else False
             )
         return _finite_geometry(df_flat.sort_values("t", ignore_index=True))
 

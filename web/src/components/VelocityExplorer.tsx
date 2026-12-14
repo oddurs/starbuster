@@ -5,6 +5,12 @@ import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum, formatNicheLabel } from "@/lib/format";
 import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  readEnumParam,
+  readStringParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import type { VelocityExplorerData } from "@/lib/results";
 import { RVModeComparison } from "@/components/RVModeComparison";
 import {
@@ -22,6 +28,18 @@ import {
 
 type AmbiguityFilter = "ALL" | "AMBIGUOUS" | "DECISIVE";
 type ModeCountFilter = "ALL" | "MULTI" | "SINGLE" | "ERROR";
+
+const AMBIGUITY_VALUES: readonly AmbiguityFilter[] = [
+  "ALL",
+  "AMBIGUOUS",
+  "DECISIVE",
+];
+const MODE_COUNT_VALUES: readonly ModeCountFilter[] = [
+  "ALL",
+  "MULTI",
+  "SINGLE",
+  "ERROR",
+];
 
 const AMBIGUITY_OPTIONS: readonly SelectOption[] = [
   { value: "ALL", label: "All ΔBIC gaps" },
@@ -44,6 +62,37 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
     useState<ModeCountFilter>("ALL");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [visibleCount, setVisibleCount] = useState<number>(20);
+  const [urlHydrated, setUrlHydrated] = useState(false);
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setQuery(readStringParam(params, "q", ""));
+      setAmbiguityFilter(
+        readEnumParam(params, "ambiguity", AMBIGUITY_VALUES, "ALL")
+      );
+      setModeCountFilter(
+        readEnumParam(params, "modes", MODE_COUNT_VALUES, "ALL")
+      );
+    }
+    setUrlHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlHydrated) return;
+    syncUrlParams(
+      {
+        q: query.trim(),
+        ambiguity: ambiguityFilter,
+        modes: modeCountFilter,
+      },
+      {
+        q: "",
+        ambiguity: "ALL",
+        modes: "ALL",
+      }
+    );
+  }, [urlHydrated, query, ambiguityFilter, modeCountFilter]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

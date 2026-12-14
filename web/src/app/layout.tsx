@@ -5,7 +5,7 @@ import { loadLiveCatalog } from "@/lib/results";
 import { listResearchDocuments } from "@/lib/documents";
 import { listResearchPosts } from "@/lib/research";
 import { loadPublicationsCatalog } from "@/lib/publications";
-import { buildGlobalSearchIndex } from "@/lib/search-index";
+import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,13 +15,32 @@ const inter = Inter({
   display: "swap",
 });
 
+const SITE_DESCRIPTION =
+  "Gaia DR4 astrometric, radial-velocity, and eclipse-motion orbit discovery catalog, research releases, publications, and verification workbench.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Stjarna — Gaia DR4 orbital discovery platform",
     template: "%s — Stjarna",
   },
-  description:
-    "Gaia DR4 astrometric, radial-velocity, and eclipse-motion orbit discovery catalog, research releases, publications, and verification workbench.",
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Stjarna",
+    locale: "en_US",
+    title: "Stjarna — Gaia DR4 orbital discovery platform",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary",
+    title: "Stjarna — Gaia DR4 orbital discovery platform",
+    description: SITE_DESCRIPTION,
+  },
 };
 
 function readNavTelemetry(): NavTelemetry {
@@ -84,14 +103,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const telemetry = readNavTelemetry();
-  const searchIndex = buildGlobalSearchIndex();
 
   return (
     <html lang="en" className={inter.variable}>
+      <head>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Stjarna research releases"
+          href="/research/feed.xml"
+        />
+      </head>
       <body className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent-active)]">
-        <AppShell telemetry={telemetry} searchIndex={searchIndex}>
-          {children}
-        </AppShell>
+        <AppShell telemetry={telemetry}>{children}</AppShell>
       </body>
     </html>
   );

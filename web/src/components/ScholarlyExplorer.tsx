@@ -1,8 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
+import {
+  readEnumParam,
+  readStringParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import {
   Badge,
   Button,
@@ -101,6 +107,51 @@ export function ScholarlyExplorer({
   const [priorFilter, setPriorFilter] = useState("ALL");
   const [noveltyFilter, setNoveltyFilter] = useState("ALL");
   const [claimFilter, setClaimFilter] = useState("ALL");
+  const [urlHydrated, setUrlHydrated] = useState(false);
+
+  const validPriorValues = useMemo(
+    () => ["ALL", ...Array.from(new Set(rows.map((r) => r.prior_status)))],
+    [rows]
+  );
+  const validNoveltyValues = useMemo(
+    () => ["ALL", ...Array.from(new Set(rows.map((r) => r.novelty_status)))],
+    [rows]
+  );
+  const validClaimValues = useMemo(
+    () => ["ALL", ...Array.from(new Set(rows.map((r) => r.claim_kind)))],
+    [rows]
+  );
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setQuery(readStringParam(params, "q", ""));
+      setPriorFilter(readEnumParam(params, "prior", validPriorValues, "ALL"));
+      setNoveltyFilter(
+        readEnumParam(params, "novelty", validNoveltyValues, "ALL")
+      );
+      setClaimFilter(readEnumParam(params, "claim", validClaimValues, "ALL"));
+    }
+    setUrlHydrated(true);
+  }, [validPriorValues, validNoveltyValues, validClaimValues]);
+
+  useEffect(() => {
+    if (!urlHydrated) return;
+    syncUrlParams(
+      {
+        q: query.trim(),
+        prior: priorFilter,
+        novelty: noveltyFilter,
+        claim: claimFilter,
+      },
+      {
+        q: "",
+        prior: "ALL",
+        novelty: "ALL",
+        claim: "ALL",
+      }
+    );
+  }, [urlHydrated, query, priorFilter, noveltyFilter, claimFilter]);
 
   const priorOptions = useMemo<SelectOption[]>(() => {
     const counts = new Map<string, number>();

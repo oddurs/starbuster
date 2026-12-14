@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, ExternalLink, Maximize2, X } from "lucide-react";
 import { fmtNum } from "@/lib/format";
 import { downloadSvgUrl } from "@/lib/charts";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 
 export interface OrbitFigureFrameProps {
   sourceId: string;
@@ -20,6 +22,7 @@ export interface OrbitFigureFrameProps {
   tuweOrbit?: number;
   figureNumber?: string | number;
   title?: string;
+  headingLevel?: "h2" | "h3";
   className?: string;
 }
 
@@ -41,11 +44,12 @@ export function OrbitFigureFrame({
   tuweOrbit,
   figureNumber,
   title = "Orbit and residual diagnostics",
+  headingLevel = "h3",
   className = "",
 }: OrbitFigureFrameProps) {
   const resolvedUrl = plotUrl ?? `/api/plots/${sourceId}`;
   const dialogTitleId = useId();
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const lightboxPanelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const [loadError, setLoadError] = useState(false);
@@ -56,28 +60,15 @@ export function OrbitFigureFrame({
 
   const hasRvPanel = mode === "joint" || (typeof nRv === "number" && nRv > 0);
   const isTriple = mode === "triple";
+  const HeadingTag = headingLevel;
 
-  useEffect(() => {
-    if (!lightboxOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setLightboxOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-      triggerRef.current?.focus();
-    };
-  }, [lightboxOpen]);
+  useFocusTrap(lightboxPanelRef, {
+    active: lightboxOpen,
+    initialFocusRef: closeButtonRef,
+    onEscape: () => setLightboxOpen(false),
+    lockScroll: true,
+    restoreFocus: true,
+  });
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -134,14 +125,14 @@ export function OrbitFigureFrame({
         {/* Header & Controls */}
         <div className="flex flex-col gap-3 border-b border-[var(--border-default,#e4e4e7)] px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold leading-5 text-[var(--ink-primary,#18181b)]">
+            <HeadingTag className="text-sm font-semibold leading-5 text-[var(--ink-primary,#18181b)]">
               {figureNumber !== undefined ? (
                 <span className="mr-1.5 font-semibold text-[var(--ink-secondary,#52525b)] tnum">
                   Figure {figureNumber}.
                 </span>
               ) : null}
               {title}
-            </h3>
+            </HeadingTag>
             <p className="mt-1 text-xs leading-5 text-[var(--ink-muted,#71717a)] tnum">
               {designation ? `${designation} · ` : ""}
               Gaia DR4 <code className="font-code text-[11px]">{sourceId}</code>
@@ -153,7 +144,6 @@ export function OrbitFigureFrame({
 
           <div className="no-print flex flex-wrap items-center gap-2">
             <button
-              ref={triggerRef}
               type="button"
               disabled={loadError}
               onClick={openLightbox}
@@ -233,18 +223,21 @@ export function OrbitFigureFrame({
       </figure>
 
       {/* Full-screen Paper Mat Lightbox & Residual Zoom */}
-      {lightboxOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={dialogTitleId}
-          onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 p-2 sm:p-6"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[94vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-md border border-[var(--border-strong,#d4d4d8)] bg-white"
-          >
+      {lightboxOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={dialogTitleId}
+              onClick={() => setLightboxOpen(false)}
+              className="no-print fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 p-2 sm:p-6"
+            >
+              <div
+                ref={lightboxPanelRef}
+                tabIndex={-1}
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[94vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-md border border-[var(--border-strong,#d4d4d8)] bg-white"
+              >
             {/* Lightbox Toolbar */}
             <div className="flex flex-col gap-3 border-b border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="min-w-0">
@@ -351,8 +344,10 @@ export function OrbitFigureFrame({
               {captionBody}
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body
+          )
+        : null}
     </>
   );
 }

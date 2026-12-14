@@ -139,14 +139,14 @@ def get_gaia_session(
         user, password = creds
         session = requests.Session()
         try:
-            resp = session.post(
+            with session.post(
                 login_url,
                 data={"username": user, "password": password},
                 timeout=timeout,
-            )
-            if 200 <= resp.status_code < 300:
-                _CACHED_GAIA_SESSION = session
-                return session
+            ) as resp:
+                if 200 <= resp.status_code < 300:
+                    _CACHED_GAIA_SESSION = session
+                    return session
             session.close()
             _CACHED_GAIA_AUTH_FAILED = True
             return None
@@ -176,6 +176,7 @@ def _fetch_via_session(
     retries: int,
     backoff: float,
     label: str,
+    reauth_on_auth_error: bool = False,
 ) -> bytes:
     """Execute ``req`` through an authenticated ``requests.Session`` with retry/backoff."""
     last_err: Exception | None = None
@@ -188,26 +189,36 @@ def _fetch_via_session(
         if isinstance(raw_data, (bytes, bytearray, memoryview))
         else (raw_data if isinstance(raw_data, str) or raw_data is None else None)
     )
-    for attempt in range(attempts):
+    reauthenticated = False
+    attempt = 0
+    while attempt < attempts:
         try:
-            resp = session.request(
+            with session.request(
                 method,
                 req.full_url,
                 data=body,
                 headers=headers,
                 timeout=timeout,
+            ) as resp:
+                status_code = resp.status_code
+                reason = resp.reason
+                if status_code < 400:
+                    return resp.content
+            if status_code in {401, 403} and reauth_on_auth_error and not reauthenticated:
+                reauthenticated = True
+                clear_gaia_session()
+                fresh = get_gaia_session()
+                if fresh is not None:
+                    session = fresh
+                    continue
+            is_retryable = status_code in _RETRYABLE_HTTP_CODES
+            err = GaiaServiceError(
+                f"{label} failed with HTTP {status_code}: {reason}",
+                transient=is_retryable,
             )
-            if resp.status_code >= 400:
-                is_retryable = resp.status_code in _RETRYABLE_HTTP_CODES
-                err = GaiaServiceError(
-                    f"{label} failed with HTTP {resp.status_code}: {resp.reason}",
-                    transient=is_retryable,
-                )
-                last_err = err
-                if not is_retryable or attempt + 1 >= attempts:
-                    raise err
-            else:
-                return resp.content
+            last_err = err
+            if not is_retryable or attempt + 1 >= attempts:
+                raise err
         except GaiaServiceError as exc:
             if not exc.transient or attempt + 1 >= attempts:
                 raise
@@ -220,6 +231,7 @@ def _fetch_via_session(
                 ) from exc
         delay = backoff * (2**attempt) * random.uniform(0.75, 1.25)
         time.sleep(delay)
+        attempt += 1
     raise GaiaServiceError(f"{label} failed: {last_err}", transient=True)
 
 
@@ -243,6 +255,7 @@ def http_fetch(
                 retries=retries,
                 backoff=backoff,
                 label=label,
+                reauth_on_auth_error=True,
             )
 
     last_err: Exception | None = None
@@ -252,13 +265,19 @@ def http_fetch(
             with open_fn(req, timeout=timeout) as resp:
                 return resp.read()
         except HTTPError as exc:
-            last_err = exc
-            is_retryable = exc.code in _RETRYABLE_HTTP_CODES
-            if not is_retryable or attempt + 1 >= attempts:
-                raise GaiaServiceError(
-                    f"{label} failed with HTTP {exc.code}: {exc.reason}",
-                    transient=is_retryable,
-                ) from exc
+            try:
+                last_err = exc
+                code = exc.code
+                reason = exc.reason
+                is_retryable = code in _RETRYABLE_HTTP_CODES
+                if not is_retryable or attempt + 1 >= attempts:
+                    raise GaiaServiceError(
+                        f"{label} failed with HTTP {code}: {reason}",
+                        transient=is_retryable,
+                    ) from exc
+            finally:
+                with contextlib.suppress(OSError):
+                    exc.close()
         except (IncompleteRead, URLError, TimeoutError, OSError) as exc:
             last_err = exc
             if attempt + 1 >= attempts:

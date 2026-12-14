@@ -5,6 +5,12 @@ import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum, formatScientificReason } from "@/lib/format";
 import { WORKBENCH_COPY } from "@/lib/copy";
+import {
+  readEnumParam,
+  readStringParam,
+  readUrlParams,
+  syncUrlParams,
+} from "@/lib/url-state";
 import type {
   VerificationExplorerCheck,
   VerificationExplorerData,
@@ -36,6 +42,16 @@ import {
 
 type VerdictFilter = "ALL" | "PASS" | "WARN" | "FAIL" | "ERROR" | "UNAVAILABLE";
 type QualificationFilter = "ALL" | "READY" | "BLOCKED";
+
+const VERDICT_VALUES: readonly VerdictFilter[] = [
+  "ALL",
+  "PASS",
+  "WARN",
+  "FAIL",
+  "ERROR",
+  "UNAVAILABLE",
+];
+const QUAL_VALUES: readonly QualificationFilter[] = ["ALL", "READY", "BLOCKED"];
 
 function resolveCheckDetail(
   data: VerificationExplorerData,
@@ -379,6 +395,35 @@ export function VerificationExplorer({
   const [showHistoryJobs, setShowHistoryJobs] = useState(false);
   const [showRejected, setShowRejected] = useState(false);
   const [rejectedQuery, setRejectedQuery] = useState("");
+  const [urlHydrated, setUrlHydrated] = useState(false);
+
+  useEffect(() => {
+    const params = readUrlParams();
+    if (params) {
+      setQuery(readStringParam(params, "q", ""));
+      setVerdictFilter(
+        readEnumParam(params, "verdict", VERDICT_VALUES, "ALL")
+      );
+      setQualFilter(readEnumParam(params, "qual", QUAL_VALUES, "ALL"));
+    }
+    setUrlHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlHydrated) return;
+    syncUrlParams(
+      {
+        q: query.trim(),
+        verdict: verdictFilter,
+        qual: qualFilter,
+      },
+      {
+        q: "",
+        verdict: "ALL",
+        qual: "ALL",
+      }
+    );
+  }, [urlHydrated, query, verdictFilter, qualFilter]);
 
   const { draftHrefByHash, pubHrefByHash } = useMemo(() => {
     const draftMap = new Map<string, string>();

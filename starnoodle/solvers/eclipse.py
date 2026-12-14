@@ -15,6 +15,7 @@ import pandas as pd
 from scipy.optimize import least_squares
 
 from starnoodle.solvers.astrometry import design, single_star_columns
+from starnoodle.solvers.kepler import DAYS_PER_YEAR
 from starnoodle.sources.datalink import REF_EPOCH_YEARS_AFTER_J2010
 
 MODEL_COMPONENTS = {
@@ -153,19 +154,40 @@ def _fit_motion(
         raise ValueError("insufficient training rows")
     jitter_cap = max(float(np.std(observed[train])) * 10, float(errors.max()) * 10, 1.0)
 
+    sin_th = np.sin(theta)
+    cos_th = np.cos(theta)
+    t_days = points.t.to_numpy() * DAYS_PER_YEAR
+    extra_mod = extra * factor[:, None] if extra is not None else None
+
+    base_tr = base[train]
+    sin_tr = sin_th[train]
+    cos_tr = cos_th[train]
+    t_days_tr = t_days[train]
+    flux_tr = flux[train]
+    obs_tr = observed[train]
+    extra_mod_tr = extra_mod[train] if extra_mod is not None else None
+
     def matrix(p: np.ndarray) -> np.ndarray:
-        mat = design(points, p[0], p[1], p[0] * p[2], base=base)
+        mat = design(points, p[0], p[1], p[0] * p[2], base=base, sin_th=sin_th, cos_th=cos_th, t_days=t_days)
         if model == "moving":
             mat[:, 5:] *= vim_multiplier(flux, p[4])[:, None]
-        if extra is not None:
-            mat = np.column_stack([mat, extra * factor[:, None]])
+        if extra_mod is not None:
+            mat = np.column_stack([mat, extra_mod])
+        return mat
+
+    def matrix_train(p: np.ndarray) -> np.ndarray:
+        mat = design(points, p[0], p[1], p[0] * p[2], base=base_tr, sin_th=sin_tr, cos_th=cos_tr, t_days=t_days_tr)
+        if model == "moving":
+            mat[:, 5:] *= vim_multiplier(flux_tr, p[4])[:, None]
+        if extra_mod_tr is not None:
+            mat = np.column_stack([mat, extra_mod_tr])
         return mat
 
     def solve(p: np.ndarray) -> tuple[np.ndarray, np.ndarray, int, np.ndarray]:
         sigma = np.sqrt(errors**2 + p[3] ** 2)
-        mat = matrix(p)[train] / sigma[:, None]
-        coef, _, rank, singular = np.linalg.lstsq(mat, observed[train] / sigma, rcond=None)
-        return coef, (observed[train] - matrix(p)[train] @ coef) / sigma, rank, singular
+        mat_tr = matrix_train(p)
+        coef, _, rank, singular = np.linalg.lstsq(mat_tr / sigma[:, None], obs_tr / sigma, rcond=None)
+        return coef, (obs_tr - mat_tr @ coef) / sigma, rank, singular
 
     def objective(p: np.ndarray) -> np.ndarray:
         _, residual, _, _ = solve(p)

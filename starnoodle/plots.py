@@ -99,6 +99,32 @@ def _nice_ticks(lo: float, hi: float, n: int = 5) -> list[tuple[float, str]]:
     return [(float(v), fmt.format(v)) for v in vals]
 
 
+def _clamped_label_pos(
+    px: float,
+    py: float,
+    *,
+    box_x: float,
+    box_y: float,
+    box_w: float,
+    box_h: float,
+    dx: float,
+    dy: float,
+    est_w: float,
+) -> tuple[float, float, str]:
+    """Keep annotation text inside the axes box, flipping side or vertically near edges."""
+    if px + dx + est_w <= box_x + box_w - 4.0:
+        lx = max(box_x + 4.0, px + dx)
+        anchor = "start"
+    else:
+        lx = min(box_x + box_w - 4.0, max(box_x + est_w + 4.0, px - dx))
+        anchor = "end"
+    ly = py + dy
+    if ly < box_y + 12.0:
+        ly = py + 12.0
+    ly = float(np.clip(ly, box_y + 12.0, box_y + box_h - 4.0))
+    return float(lx), ly, anchor
+
+
 def _residual_subpanel(
     x0: float,
     y0: float,
@@ -110,7 +136,8 @@ def _residual_subpanel(
     xlabel: str,
     color: str,
 ) -> list[str]:
-    z_lim = max(3.8, min(8.0, float(np.max(np.abs(z_vals))) * 1.18)) if len(z_vals) > 0 else 4.0
+    finite_z = z_vals[np.isfinite(z_vals)]
+    z_lim = max(3.8, min(8.0, float(np.max(np.abs(finite_z))) * 1.18)) if len(finite_z) > 0 else 4.0
     ticks_y = [(-3.0, "-3"), (0.0, "0"), (3.0, "+3")]
     els = _axes_box(
         x0,
@@ -144,6 +171,8 @@ def _residual_subpanel(
             f'stroke="#dc2626" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.7" />'
         )
     for ph, zv in zip(phases, z_vals, strict=True):
+        if not (np.isfinite(ph) and np.isfinite(zv)):
+            continue
         px = _scale(float(ph), 0.0, 1.0, x0, x0 + w)
         zc = float(np.clip(zv, -z_lim * 0.96, z_lim * 0.96))
         py = _scale(zc, -z_lim, z_lim, y0 + h, y0)
@@ -198,17 +227,33 @@ def render_discovery_svg(
         sub_parts.append(f"acc={result.accel_mag:.2f} mas yr^-2")
     subtitle = " | ".join(sub_parts)
 
+    p1_x = margin_l
+    p1_y = margin_t
+    p2_x = p1_x + panel_w + gap
+    p2_y = margin_t
+    p3_x = p2_x + panel_w + gap
+    p3_y = margin_t
+
+    defs = [
+        "<defs>",
+        f'<clipPath id="clip-panel2"><rect x="{p2_x:.1f}" y="{p2_y:.1f}" width="{panel_w:.1f}" height="{main_h:.1f}" /></clipPath>',
+    ]
+    if has_rv:
+        defs.append(
+            f'<clipPath id="clip-panel3"><rect x="{p3_x:.1f}" y="{p3_y:.1f}" width="{panel_w:.1f}" height="{main_h:.1f}" /></clipPath>'
+        )
+    defs.append("</defs>")
+
     svg: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(total_w)}" height="{int(total_h)}" '
         f'viewBox="0 0 {int(total_w)} {int(total_h)}" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">',
+        *defs,
         f'<rect width="{int(total_w)}" height="{int(total_h)}" fill="#ffffff" />',
         f'<text x="{margin_l:.1f}" y="22" font-size="14.5" font-weight="700" fill="#0f172a">{escape(header)}</text>',
         f'<text x="{margin_l:.1f}" y="40" font-size="10.5" fill="#475569">{escape(subtitle)}</text>',
     ]
 
     # --- Panel 1: Sky-plane Keplerian ellipse (dRA* vs dDec in mas) ---
-    p1_x = margin_l
-    p1_y = margin_t
     aa, bb, ff, gg = thiele_innes(
         result.semi_major_axis, result.inclination, result.arg_periastron, result.pos_ascending_node
     )
@@ -217,7 +262,18 @@ def render_discovery_svg(
     xg, yg = kepler_xy(t_grid, result.period, result.eccentricity, result.t_periastron)
     ra_mas = bb * xg + gg * yg
     dec_mas = aa * xg + ff * yg
-    lim = max(float(np.max(np.abs(ra_mas))), float(np.max(np.abs(dec_mas))), 1e-3) * 1.25
+    finite_sky = np.isfinite(ra_mas) & np.isfinite(dec_mas)
+    if np.any(finite_sky):
+        lim = (
+            max(
+                float(np.max(np.abs(ra_mas[finite_sky]))),
+                float(np.max(np.abs(dec_mas[finite_sky]))),
+                1e-3,
+            )
+            * 1.25
+        )
+    else:
+        lim = 1.0
 
     svg.extend(
         _axes_box(
@@ -249,15 +305,35 @@ def render_discovery_svg(
     ell_pts = [
         (_scale(float(r), lim, -lim, p1_x, p1_x + panel_w), _scale(float(d), -lim, lim, p1_y + full_h, p1_y))
         for r, d in zip(ra_mas, dec_mas, strict=True)
+        if np.isfinite(r) and np.isfinite(d)
     ]
-    svg.append(_polyline(ell_pts, stroke="#2563eb", width=2.0))
-    px0, py0 = ell_pts[0]
-    svg.append(f'<circle cx="{px0:.2f}" cy="{py0:.2f}" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1" />')
-    svg.append(
-        f'<text x="{px0 + 6:.1f}" y="{py0 - 5:.1f}" font-size="9.5" font-weight="600" fill="#dc2626">peri</text>'
-    )
+    if ell_pts:
+        svg.append(_polyline(ell_pts, stroke="#2563eb", width=2.0))
+        px0, py0 = ell_pts[0]
+        svg.append(f'<circle cx="{px0:.2f}" cy="{py0:.2f}" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1" />')
+        peri_x, peri_y, peri_anchor = _clamped_label_pos(
+            px0,
+            py0,
+            box_x=p1_x,
+            box_y=p1_y,
+            box_w=panel_w,
+            box_h=full_h,
+            dx=6.0,
+            dy=-5.0,
+            est_w=24.0,
+        )
+        svg.append(
+            f'<text x="{peri_x:.1f}" y="{peri_y:.1f}" text-anchor="{peri_anchor}" '
+            f'font-size="9.5" font-weight="600" fill="#dc2626">peri</text>'
+        )
 
-    if isinstance(result, OrbitWithAccelResult) and result.accel_mag > 0.0:
+    if (
+        isinstance(result, OrbitWithAccelResult)
+        and np.isfinite(result.accel_mag)
+        and np.isfinite(result.accel_ra)
+        and np.isfinite(result.accel_dec)
+        and result.accel_mag > 0.0
+    ):
         vec_scale = 0.55 * lim / result.accel_mag
         ax_end = _scale(result.accel_ra * vec_scale, lim, -lim, p1_x, p1_x + panel_w)
         ay_end = _scale(result.accel_dec * vec_scale, -lim, lim, p1_y + full_h, p1_y)
@@ -265,52 +341,73 @@ def render_discovery_svg(
             f'<line x1="{cx:.2f}" y1="{cy:.2f}" x2="{ax_end:.2f}" y2="{ay_end:.2f}" stroke="#d97706" stroke-width="2.2" />'
         )
         svg.append(f'<circle cx="{ax_end:.2f}" cy="{ay_end:.2f}" r="3.2" fill="#d97706" />')
-        svg.append(f'<text x="{ax_end + 5:.1f}" y="{ay_end - 4:.1f}" font-size="9.5" fill="#b45309">outer acc</text>')
+        acc_x, acc_y, acc_anchor = _clamped_label_pos(
+            ax_end,
+            ay_end,
+            box_x=p1_x,
+            box_y=p1_y,
+            box_w=panel_w,
+            box_h=full_h,
+            dx=5.0,
+            dy=-4.0,
+            est_w=52.0,
+        )
+        svg.append(
+            f'<text x="{acc_x:.1f}" y="{acc_y:.1f}" text-anchor="{acc_anchor}" '
+            f'font-size="9.5" fill="#b45309">outer acc</text>'
+        )
 
     # --- Panel 2: Phase-folded along-scan orbital signal + normalized sigma residual strip ---
-    p2_x = p1_x + panel_w + gap
-    p2_y = margin_t
     if result.astrometry_mask is not None:
         retained = _restore_observations(df_astro, result.astrometry_mask, rv=False)
         dt = transit_normal_points(retained, clip_sigma=None) if "transit_id" in retained else retained
     else:
         dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
-    is_triple = isinstance(result, OrbitWithAccelResult)
-    base = acceleration_columns(dt) if is_triple else single_star_columns(dt)
-    w = dt.w.values
-    err = dt.err.values
-    sin_th, cos_th = np.sin(dt.theta.values), np.cos(dt.theta.values)
-    t_days = dt.t.values * DAYS_PER_YEAR
-    mat = design(
-        dt,
-        result.period,
-        result.eccentricity,
-        result.t_periastron,
-        base=base,
-        sin_th=sin_th,
-        cos_th=cos_th,
-        t_days=t_days,
-    )
-    coef, _ = linear_fit(mat, w, err, result.jitter)
-    n_base = base.shape[1]
-    w_single = base @ coef[:n_base]
-    w_orb_obs = w - w_single
-    w_orb_mod = mat[:, n_base:] @ coef[n_base:]
-    resid = w_orb_obs - w_orb_mod
-    sigma = np.hypot(err, result.jitter)
-    if result.astrometry_mask is None and transit_clip_sigma is not None and len(dt) > result.n_transits:
-        keep = np.abs(resid) <= transit_clip_sigma * sigma
-        if int(np.sum(keep)) >= 12:
-            t_days, w_orb_obs, w_orb_mod, resid, sigma = (
-                t_days[keep],
-                w_orb_obs[keep],
-                w_orb_mod[keep],
-                resid[keep],
-                sigma[keep],
-            )
-    phases = ((t_days - result.t_periastron) / result.period) % 1.0
-    z_astro = resid / np.maximum(sigma, 1e-12)
-    y_span = max(float(np.max(np.abs(w_orb_obs))), float(np.max(np.abs(w_orb_mod))), 1e-3) * 1.25
+    if len(dt) == 0:
+        phases = np.array([], dtype=float)
+        w_orb_obs = np.array([], dtype=float)
+        w_orb_mod = np.array([], dtype=float)
+        sigma = np.array([], dtype=float)
+        z_astro = np.array([], dtype=float)
+        y_span = 1.0
+    else:
+        is_triple = isinstance(result, OrbitWithAccelResult)
+        base = acceleration_columns(dt) if is_triple else single_star_columns(dt)
+        w = dt.w.values
+        err = dt.err.values
+        sin_th, cos_th = np.sin(dt.theta.values), np.cos(dt.theta.values)
+        t_days = dt.t.values * DAYS_PER_YEAR
+        mat = design(
+            dt,
+            result.period,
+            result.eccentricity,
+            result.t_periastron,
+            base=base,
+            sin_th=sin_th,
+            cos_th=cos_th,
+            t_days=t_days,
+        )
+        coef, _ = linear_fit(mat, w, err, result.jitter)
+        n_base = base.shape[1]
+        w_single = base @ coef[:n_base]
+        w_orb_obs = w - w_single
+        w_orb_mod = mat[:, n_base:] @ coef[n_base:]
+        resid = w_orb_obs - w_orb_mod
+        sigma = np.hypot(err, result.jitter)
+        if result.astrometry_mask is None and transit_clip_sigma is not None and len(dt) > result.n_transits:
+            keep = np.abs(resid) <= transit_clip_sigma * sigma
+            if int(np.sum(keep)) >= 12:
+                t_days, w_orb_obs, w_orb_mod, resid, sigma = (
+                    t_days[keep],
+                    w_orb_obs[keep],
+                    w_orb_mod[keep],
+                    resid[keep],
+                    sigma[keep],
+                )
+        phases = ((t_days - result.t_periastron) / result.period) % 1.0
+        z_astro = resid / np.maximum(sigma, 1e-12)
+        finite_y = np.concatenate([w_orb_obs[np.isfinite(w_orb_obs)], w_orb_mod[np.isfinite(w_orb_mod)]])
+        y_span = (max(float(np.max(np.abs(finite_y))), 1e-3) * 1.25) if len(finite_y) > 0 else 1.0
 
     svg.extend(
         _axes_box(
@@ -338,7 +435,10 @@ def render_discovery_svg(
     svg.append(
         f'<line x1="{p2_x:.1f}" y1="{p2_y:.1f}" x2="{p2_x:.1f}" y2="{p2_y + main_h:.1f}" stroke="#dc2626" stroke-width="1.2" opacity="0.55" />'
     )
+    svg.append('<g clip-path="url(#clip-panel2)">')
     for ph, yo, ym, sg in zip(phases, w_orb_obs, w_orb_mod, sigma, strict=True):
+        if not (np.isfinite(ph) and np.isfinite(yo) and np.isfinite(ym) and np.isfinite(sg)):
+            continue
         px = _scale(float(ph), 0.0, 1.0, p2_x, p2_x + panel_w)
         py_o = _scale(float(yo), -y_span, y_span, p2_y + main_h, p2_y)
         py_m = _scale(float(ym), -y_span, y_span, p2_y + main_h, p2_y)
@@ -352,6 +452,7 @@ def render_discovery_svg(
         )
         svg.append(f'<circle cx="{px:.2f}" cy="{py_m:.2f}" r="2.1" fill="#2563eb" opacity="0.65" />')
         svg.append(f'<circle cx="{px:.2f}" cy="{py_o:.2f}" r="2.5" fill="#0f172a" />')
+    svg.append("</g>")
 
     svg.extend(
         _residual_subpanel(
@@ -369,37 +470,72 @@ def render_discovery_svg(
     # --- Panel 3 (optional): Phase-folded Radial Velocity + normalized sigma residual strip ---
     if has_rv:
         assert df_rv is not None
-        p3_x = p2_x + panel_w + gap
-        p3_y = margin_t
         t_rv_days = df_rv["t"].values.astype(float) * DAYS_PER_YEAR
         v_obs = df_rv["rv"].values.astype(float)
         v_err = df_rv["rv_err"].values.astype(float)
-        gamma = result.gamma_kms if isinstance(result, JointOrbitResult) else float(np.median(v_obs))
-        rv_jit = result.rv_jitter_kms if isinstance(result, JointOrbitResult) else 0.0
-        v_mod_grid = radial_velocity_model(
-            t_grid,
-            result.period,
-            result.eccentricity,
-            result.t_periastron,
-            result.parallax,
-            result.semi_major_axis,
-            result.inclination,
-            result.arg_periastron,
-            gamma,
+        rv_ok = np.isfinite(t_rv_days) & np.isfinite(v_obs) & np.isfinite(v_err) & (v_err >= 0.0)
+        t_rv_days = t_rv_days[rv_ok]
+        v_obs = v_obs[rv_ok]
+        v_err = v_err[rv_ok]
+        gamma = (
+            float(result.gamma_kms)
+            if isinstance(result, JointOrbitResult) and np.isfinite(result.gamma_kms)
+            else (float(np.median(v_obs)) if len(v_obs) > 0 else 0.0)
         )
-        v_mod_obs = radial_velocity_model(
-            t_rv_days,
-            result.period,
-            result.eccentricity,
-            result.t_periastron,
-            result.parallax,
-            result.semi_major_axis,
-            result.inclination,
-            result.arg_periastron,
-            gamma,
+        rv_jit = (
+            float(result.rv_jitter_kms)
+            if isinstance(result, JointOrbitResult) and np.isfinite(result.rv_jitter_kms)
+            else 0.0
         )
-        rv_lo = min(float(np.min(v_obs - v_err)), float(np.min(v_mod_grid)))
-        rv_hi = max(float(np.max(v_obs + v_err)), float(np.max(v_mod_grid)))
+        can_model_rv = bool(
+            np.isfinite(result.parallax)
+            and result.parallax > 0.0
+            and np.isfinite(result.period)
+            and result.period > 0.0
+            and np.isfinite(result.semi_major_axis)
+        )
+        v_mod_grid: np.ndarray | None = None
+        if can_model_rv:
+            v_mod_grid = radial_velocity_model(
+                t_grid,
+                result.period,
+                result.eccentricity,
+                result.t_periastron,
+                result.parallax,
+                result.semi_major_axis,
+                result.inclination,
+                result.arg_periastron,
+                gamma,
+            )
+            v_mod_obs = radial_velocity_model(
+                t_rv_days,
+                result.period,
+                result.eccentricity,
+                result.t_periastron,
+                result.parallax,
+                result.semi_major_axis,
+                result.inclination,
+                result.arg_periastron,
+                gamma,
+            )
+        else:
+            v_mod_obs = np.full_like(v_obs, gamma)
+
+        rv_bounds_lo: list[float] = []
+        rv_bounds_hi: list[float] = []
+        if len(v_obs) > 0:
+            rv_bounds_lo.append(float(np.min(v_obs - v_err)))
+            rv_bounds_hi.append(float(np.max(v_obs + v_err)))
+        if v_mod_grid is not None:
+            finite_grid = v_mod_grid[np.isfinite(v_mod_grid)]
+            if len(finite_grid) > 0:
+                rv_bounds_lo.append(float(np.min(finite_grid)))
+                rv_bounds_hi.append(float(np.max(finite_grid)))
+        if rv_bounds_lo and rv_bounds_hi:
+            rv_lo = min(rv_bounds_lo)
+            rv_hi = max(rv_bounds_hi)
+        else:
+            rv_lo, rv_hi = gamma - 1.0, gamma + 1.0
         pad = max(0.15 * (rv_hi - rv_lo), 1.0)
         rv_lo -= pad
         rv_hi += pad
@@ -427,13 +563,32 @@ def render_discovery_svg(
                 show_x_labels=False,
             )
         )
-        rv_curve = [
-            (_scale(float(ph), 0.0, 1.0, p3_x, p3_x + panel_w), _scale(float(vm), rv_lo, rv_hi, p3_y + main_h, p3_y))
-            for ph, vm in zip(phase_grid, v_mod_grid, strict=True)
-        ]
-        svg.append(_polyline(rv_curve, stroke="#059669", width=2.0))
+        svg.append('<g clip-path="url(#clip-panel3)">')
+        if v_mod_grid is not None:
+            rv_curve = [
+                (
+                    _scale(float(ph), 0.0, 1.0, p3_x, p3_x + panel_w),
+                    _scale(float(vm), rv_lo, rv_hi, p3_y + main_h, p3_y),
+                )
+                for ph, vm in zip(phase_grid, v_mod_grid, strict=True)
+                if np.isfinite(vm)
+            ]
+            if rv_curve:
+                svg.append(_polyline(rv_curve, stroke="#059669", width=2.0))
+        else:
+            gy = _scale(gamma, rv_lo, rv_hi, p3_y + main_h, p3_y)
+            svg.append(
+                f'<line x1="{p3_x:.1f}" y1="{gy:.2f}" x2="{p3_x + panel_w:.1f}" y2="{gy:.2f}" '
+                f'stroke="#94a3b8" stroke-dasharray="4,3" />'
+            )
+            svg.append(
+                f'<text x="{p3_x + panel_w / 2:.1f}" y="{p3_y + 16:.1f}" text-anchor="middle" '
+                f'font-size="9.5" fill="#64748b">RV model unavailable (parallax &lt;= 0)</text>'
+            )
         rv_phases = ((t_rv_days - result.t_periastron) / result.period) % 1.0
         for ph, vo, ve in zip(rv_phases, v_obs, v_err, strict=True):
+            if not (np.isfinite(ph) and np.isfinite(vo) and np.isfinite(ve)):
+                continue
             px = _scale(float(ph), 0.0, 1.0, p3_x, p3_x + panel_w)
             py = _scale(float(vo), rv_lo, rv_hi, p3_y + main_h, p3_y)
             py_hi = _scale(float(vo + ve), rv_lo, rv_hi, p3_y + main_h, p3_y)
@@ -442,6 +597,7 @@ def render_discovery_svg(
                 f'<line x1="{px:.2f}" y1="{py_lo:.2f}" x2="{px:.2f}" y2="{py_hi:.2f}" stroke="#64748b" stroke-width="1.1" />'
             )
             svg.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="2.8" fill="#0f172a" />')
+        svg.append("</g>")
 
         z_rv = (v_obs - v_mod_obs) / np.maximum(np.hypot(v_err, rv_jit), 1e-12)
         svg.extend(

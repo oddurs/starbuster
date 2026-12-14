@@ -263,66 +263,71 @@ def fetch_full_nss_status(
         return {}
 
     query_fn = _active_tap_query()
-    ids_sql = ",".join(str(sid) for sid in unique_ids)
 
     table_hits: dict[str, dict[int, list[str]]] = {short: {} for short, _ in NSS_STATUS_TABLES}
     queries: list[dict[str, Any]] = []
-    table_set = set(unique_ids)
     failed_tables: list[str] = []
     for short_name, full_table in NSS_STATUS_TABLES:
-        query = f"SELECT source_id, solution_type FROM {full_table} WHERE source_id IN ({ids_sql})"
-        record: dict[str, Any] = {"table": full_table, "query": query, "timestamp_utc": utc_now_iso()}
-        try:
-            df = query_fn(
-                query,
-                timeout=timeout,
-                retries=retries,
-                tap_url=tap_url,
-            )
-        except GaiaServiceError as exc:
-            # Remote response bodies can contain credentials; retain only safe diagnostics.
-            record.update(status="ERROR", error_type=type(exc).__name__, transient=exc.transient)
-            queries.append(record)
-            failed_tables.append(short_name)
-            continue
-
-        try:
-            valid_response = "source_id" in df.columns and (
-                df.empty
-                or (
-                    "solution_type" in df.columns
-                    and all(exact_source_id(value) in table_set for value in df["source_id"])
-                    and all(isinstance(value, str) and value.strip() for value in df["solution_type"])
+        table_failed = False
+        for i in range(0, len(unique_ids), 200):
+            batch = unique_ids[i : i + 200]
+            batch_set = set(batch)
+            ids_sql = ",".join(str(sid) for sid in batch)
+            query = f"SELECT source_id, solution_type FROM {full_table} WHERE source_id IN ({ids_sql})"
+            record: dict[str, Any] = {"table": full_table, "query": query, "timestamp_utc": utc_now_iso()}
+            try:
+                df = query_fn(
+                    query,
+                    timeout=timeout,
+                    retries=retries,
+                    tap_url=tap_url,
                 )
-            )
-        except ValueError:
-            valid_response = False
-        if not valid_response:
-            record.update(status="ERROR", error_type="InvalidResponseSchema", transient=False)
-            queries.append(record)
-            failed_tables.append(short_name)
-            continue
-        record.update(
-            status="COMPLETE",
-            row_count=len(df),
-            parsed_rows_sha256=hashlib.sha256(
-                json.dumps(df.to_dict("records"), sort_keys=True, default=str).encode()
-            ).hexdigest(),
-        )
-        queries.append(record)
-        if df.empty:
-            continue
+            except GaiaServiceError as exc:
+                # Remote response bodies can contain credentials; retain only safe diagnostics.
+                record.update(status="ERROR", error_type=type(exc).__name__, transient=exc.transient)
+                queries.append(record)
+                table_failed = True
+                continue
 
-        has_sol_type = "solution_type" in df.columns
-        for row in df.itertuples(index=False):
-            sid = exact_source_id(row.source_id)
-            sol_list = table_hits[short_name].setdefault(sid, [])
-            if has_sol_type:
-                raw_sol = getattr(row, "solution_type", None)
-                if raw_sol is not None and not (isinstance(raw_sol, float) and np.isnan(raw_sol)):
-                    sol_str = str(raw_sol).strip()
-                    if sol_str and sol_str not in sol_list:
-                        sol_list.append(sol_str)
+            try:
+                valid_response = "source_id" in df.columns and (
+                    df.empty
+                    or (
+                        "solution_type" in df.columns
+                        and all(exact_source_id(value) in batch_set for value in df["source_id"])
+                        and all(isinstance(value, str) and value.strip() for value in df["solution_type"])
+                    )
+                )
+            except ValueError:
+                valid_response = False
+            if not valid_response:
+                record.update(status="ERROR", error_type="InvalidResponseSchema", transient=False)
+                queries.append(record)
+                table_failed = True
+                continue
+            record.update(
+                status="COMPLETE",
+                row_count=len(df),
+                parsed_rows_sha256=hashlib.sha256(
+                    json.dumps(df.to_dict("records"), sort_keys=True, default=str).encode()
+                ).hexdigest(),
+            )
+            queries.append(record)
+            if df.empty:
+                continue
+
+            has_sol_type = "solution_type" in df.columns
+            for row in df.itertuples(index=False):
+                sid = exact_source_id(row.source_id)
+                sol_list = table_hits[short_name].setdefault(sid, [])
+                if has_sol_type:
+                    raw_sol = getattr(row, "solution_type", None)
+                    if raw_sol is not None and not (isinstance(raw_sol, float) and np.isnan(raw_sol)):
+                        sol_str = str(raw_sol).strip()
+                        if sol_str and sol_str not in sol_list:
+                            sol_list.append(sol_str)
+        if table_failed:
+            failed_tables.append(short_name)
 
     out: dict[int, dict[str, Any]] = {}
     for sid in unique_ids:

@@ -30,11 +30,13 @@ import {
 } from "@/components/ui";
 import {
   BenchmarkPullChart,
-  CompletenessMatrixPlot,
   type BenchmarkPullEntry,
+} from "@/components/charts/BenchmarkPullChart";
+import {
+  CompletenessMatrixPlot,
   type CompletenessCell,
   type CompletenessData,
-} from "@/components/charts";
+} from "@/components/charts/CompletenessMatrixPlot";
 
 export const dynamic = "force-dynamic";
 

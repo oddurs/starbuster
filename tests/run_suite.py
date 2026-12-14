@@ -52,6 +52,7 @@ def main() -> int:
         "unit/test_rv_modes.py",
         "unit/test_scholarly.py",
         "unit/test_scholarly_entrypoints.py",
+        "unit/test_solver_hardening.py",
         "unit/test_solvers_and_plots.py",
         "unit/test_sources.py",
         "unit/test_submission_bundle.py",
