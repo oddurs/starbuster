@@ -227,6 +227,7 @@ export interface VerificationReport {
   n_error?: number;
   n_not_applicable?: number;
   n_tested?: number;
+  n_checks?: number;
   coverage_status?: "COMPLETE" | "INCOMPLETE";
   checks: VerificationCheck[];
   dark_exclusion?: DarkExclusion | null;
@@ -369,6 +370,7 @@ export interface Discovery {
 export interface RejectedCandidate {
   rv_modes?: RVModeSearch | null;
   source_id: string;
+  designation?: string | null;
   niche: string;
   mode: string;
   passed: boolean;
@@ -381,6 +383,11 @@ export interface RejectedCandidate {
   tuwe_single: number;
   tuwe_orbit: number;
   eccentricity: number;
+  metadata?: {
+    ra?: number;
+    dec?: number;
+    phot_g_mean_mag?: number;
+  } | null;
 }
 
 export interface NicheBreakdown {

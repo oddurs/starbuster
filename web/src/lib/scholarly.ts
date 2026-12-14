@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import path from "node:path";
+import { memoizeBySignature, memoizeRegularFile, validateRegularFileInDir } from "./cache";
 import { matchesHash } from "./integrity";
-import { resolveResultsDir } from "./results";
+import { parsePythonJson, resolveResultsDir } from "./results";
 import { currentDraftHashes, readVerification, type Report } from "./verification";
 
 type Query = {
@@ -290,17 +290,83 @@ export function checkScholarly(
   return { status: "current", report };
 }
 
-export function readScholarly(): Result {
-  const root = resolveResultsDir();
-  const file = path.join(root, "scholarly-review.json");
+type CachedScholarlyCheck =
+  | { status: "invalid"; reason: string }
+  | { status: "stale"; reason: string }
+  | { status: "ready"; report: ScholarlyReport; validFromMs: number; validUntilMs: number };
+
+export function readScholarly(resultsDirOverride?: string): Result {
+  const root = resultsDirOverride ?? resolveResultsDir();
   try {
-    const review: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
-    const catalog: unknown = JSON.parse(fs.readFileSync(path.join(root, "discoveries.json"), "utf8"));
-    return checkScholarly(review, catalog, readVerification(), Date.now());
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT" && "path" in error && error.path === file) {
-      return { status: "missing", reason: "No scholarly review snapshot is available." };
+    const reviewLoaded = memoizeRegularFile<unknown>(
+      root,
+      "scholarly-review.json",
+      "scholarly-review-json",
+      (absPath) => parsePythonJson(fs.readFileSync(absPath, "utf8"))
+    );
+    if (!reviewLoaded.ok) {
+      if (reviewLoaded.error === "missing") {
+        return { status: "missing", reason: "No scholarly review snapshot is available." };
+      }
+      return { status: "invalid", reason: "The review or its supporting catalog cannot be read." };
     }
+
+    const catalogLoaded = memoizeRegularFile<unknown>(
+      root,
+      "discoveries.json",
+      "scholarly-catalog-json",
+      (absPath) => parsePythonJson(fs.readFileSync(absPath, "utf8"))
+    );
+    if (!catalogLoaded.ok) {
+      return { status: "invalid", reason: "The review or its supporting catalog cannot be read." };
+    }
+
+    const verificationStat = validateRegularFileInDir(root, "verification-pipeline.json");
+    const verificationSig = verificationStat.ok
+      ? verificationStat.signature
+      : verificationStat.error;
+    const combinedSig = `${reviewLoaded.signature}|${catalogLoaded.signature}|${verificationSig}`;
+
+    const verified = memoizeBySignature<CachedScholarlyCheck>(
+      `scholarly-validated:${reviewLoaded.absPath}`,
+      combinedSig,
+      () => {
+        const report = reviewLoaded.value as ScholarlyReport;
+        if (!validReport(report)) {
+          return {
+            status: "invalid",
+            reason: "The review contains inconsistent or unsupported data.",
+          };
+        }
+        const verification = readVerification(root);
+        if (
+          typeof verification === "string" ||
+          !matchesEvidence(report, catalogLoaded.value, verification)
+        ) {
+          return {
+            status: "stale",
+            reason: "The review cannot be matched to the current fits and verification decisions.",
+          };
+        }
+        return {
+          status: "ready",
+          report,
+          validFromMs: Date.parse(report.generated_at),
+          validUntilMs: Date.parse(report.expires_at),
+        };
+      }
+    );
+
+    if (verified.status !== "ready") {
+      return verified;
+    }
+
+    const now = Date.now();
+    if (!Number.isFinite(now) || now < verified.validFromMs || now >= verified.validUntilMs) {
+      return { status: "stale", reason: "The review falls outside its validity period." };
+    }
+    return { status: "current", report: verified.report };
+  } catch (error) {
     if (error instanceof SyntaxError || (error instanceof Error && "code" in error)) {
       return { status: "invalid", reason: "The review or its supporting catalog cannot be read." };
     }

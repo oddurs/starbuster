@@ -20,9 +20,22 @@ import {
 import { loadLiveCatalog } from "./results";
 import { readDraft, regularText } from "./integrity";
 import { currentDraftHashes, readVerification } from "./verification";
+import {
+  loadCompanionPaperBundle,
+  type CompanionFigure,
+  type CompanionPaperBundle,
+  type CompanionReportPublication,
+} from "./companion-papers";
 import type { Discovery } from "./types";
 
+export type {
+  CompanionFigure,
+  CompanionPaperBundle,
+  CompanionReportPublication,
+} from "./companion-papers";
+
 export type PublicationTrack =
+  | "companion-report"
   | "catalog-preprint"
   | "candidate-draft"
   | "technical-report";
@@ -199,10 +212,15 @@ export interface TechnicalReportPublication {
 }
 
 export interface PublicationsCatalog {
+  companionBundle: CompanionPaperBundle | null;
+  companionReports: CompanionReportPublication[];
+  companionFigures: CompanionFigure[];
   catalogPreprint: CatalogPreprintPublication | null;
   candidateDrafts: CandidateDraftPublication[];
   technicalReports: TechnicalReportPublication[];
   counts: {
+    companionReports: number;
+    companionFigures: number;
     preprints: number;
     candidateDrafts: number;
     technicalReports: number;
@@ -214,6 +232,29 @@ export interface PublicationsCatalog {
 }
 
 export type PublicationDetail =
+  | {
+      track: "companion-report";
+      slug: string;
+      href: string;
+      title: string;
+      date: string;
+      authors: PublicationAuthor[];
+      statusLabel: string;
+      isUnsubmitted: boolean;
+      abstractText: string;
+      bibtexCitation: string;
+      relPath: string;
+      format: "latex";
+      markdownContent: string;
+      latexContent: string;
+      latexPreview: null;
+      headings: DocumentHeading[];
+      pathToHref: Record<string, string>;
+      wordCount: number;
+      readMinutes: number;
+      companionReport: CompanionReportPublication;
+      report: TechnicalReportPublication;
+    }
   | {
       track: "catalog-preprint";
       slug: string;
@@ -303,6 +344,46 @@ interface TechnicalReportSpec {
 const PREPRINT_SLUG = "gaia-dr4-orbit-candidates-rnaas";
 
 const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
+  {
+    slug: "academic-evidence-audit-2026-12-13",
+    relPath: "results/academic-2026-12-13/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked audit snapshot",
+    researchSlug: "academic-scholarly-papers-2026-12-13",
+    summary:
+      "Sealed 13 December 2026 replay covering 167 screened sources, 48 primary passes, 12 explicit fit errors, zero qualified drafts, unresolved joint-chain autocorrelation tails, and 100-trial null calibration bounds.",
+    fallbackDate: "2026-12-13",
+  },
+  {
+    slug: "scholarly-review-2026-12-13",
+    relPath: "results/scholarly-2026-12-13/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked scholarly snapshot",
+    researchSlug: "academic-scholarly-papers-2026-12-13",
+    summary:
+      "Sealed prior-work and release-readiness audit of 48 primary screening passes across three Gaia orbit tables (33 reported orbits, 15 without in-scope matches), Crossref and arXiv query receipts, and five curated case comparisons.",
+    fallbackDate: "2026-12-13",
+  },
+  {
+    slug: "critical-academic-audit-2026-12-13",
+    relPath: "docs/academic-audit-2026-12-13/README.md",
+    documentType: "Verification standard",
+    statusLabel: "Project audit standard",
+    researchSlug: "academic-scholarly-papers-2026-12-13",
+    summary:
+      "Module-by-module academic audit covering solver convergence gates, exact observation masks, autocorrelation diagnostics, content-bound caching, read-only web boundaries, and acceptance tests.",
+    fallbackDate: "2026-12-13",
+  },
+  {
+    slug: "scholarly-review-standard-2026-12-13",
+    relPath: "docs/scholarly-review-2026-12-13/README.md",
+    documentType: "Verification standard",
+    statusLabel: "Project review standard",
+    researchSlug: "academic-scholarly-papers-2026-12-13",
+    summary:
+      "Five-question scholarly review standard separating source identity, PRISMA-S literature logging, claim-specific prior comparison, reproducibility checks, and non-peer-reviewed RNAAS format rules.",
+    fallbackDate: "2026-12-13",
+  },
   {
     slug: "methods-summary",
     relPath: "results/paper/methods_summary.md",
@@ -1270,9 +1351,80 @@ function loadDiscoveriesMap(): Map<string, Discovery> {
   return map;
 }
 
+function companionToFallbackMarkdown(
+  companion: CompanionReportPublication
+): string {
+  const lines: string[] = [
+    `# ${companion.title}`,
+    "",
+    companion.subtitle ? `_${companion.subtitle}_` : "",
+    "",
+    `**Status:** ${companion.statusLabel} (${companion.pageCount} pages, ${companion.claimLedgerSummary.claimCount} claims, ${companion.claimLedgerSummary.evidenceValueCount.toLocaleString()} exact evidence values).`,
+    "",
+    `[Download checked PDF](${companion.pdf.downloadHref}) · [Download source ZIP](${companion.sourceZip.downloadHref}) · [OpenTeX project](${companion.opentexUrl})`,
+    "",
+    "## Abstract",
+    "",
+    companion.abstractText,
+    "",
+  ];
+
+  for (const section of companion.sections) {
+    lines.push(`${section.level === 3 ? "###" : "##"} ${section.heading}`, "");
+    for (const para of section.paragraphs) {
+      lines.push(para, "");
+    }
+  }
+
+  for (const table of companion.tables) {
+    lines.push(`## Table: ${table.caption}`, "");
+    if (table.columns.length > 0) {
+      lines.push(`| ${table.columns.join(" | ")} |`);
+      lines.push(`| ${table.columns.map(() => "---").join(" | ")} |`);
+      for (const row of table.rows) {
+        lines.push(`| ${row.join(" | ")} |`);
+      }
+      lines.push("");
+    }
+  }
+
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function companionToFallbackReport(
+  companion: CompanionReportPublication,
+  markdownContent: string
+): TechnicalReportPublication {
+  return {
+    track: "technical-report",
+    slug: companion.slug,
+    href: companion.href,
+    libraryHref: "/publications",
+    researchHref: "/research/academic-scholarly-papers-2026-12-13",
+    title: companion.title,
+    documentType: "Release report",
+    date: companion.date,
+    authors: companion.authors,
+    statusLabel: companion.statusLabel,
+    isUnsubmitted: true,
+    summary: companion.abstractText,
+    excerpt: companion.abstractText,
+    relPath: companion.texRelPath,
+    bibtexCitation: companion.bibtexCitation,
+    markdownContent,
+    headings: companion.headings,
+    wordCount: companion.wordCount,
+    readMinutes: companion.readMinutes,
+  };
+}
+
 export function loadPublicationsCatalog(): PublicationsCatalog {
   const repoRoot = resolveRepoRoot();
   const discoveriesById = loadDiscoveriesMap();
+
+  const companionBundle = loadCompanionPaperBundle();
+  const companionReports = companionBundle?.reports ?? [];
+  const companionFigures = companionBundle?.figures ?? [];
 
   const catalogPreprint = loadCatalogPreprint(repoRoot);
   const defaultAuthors: PublicationAuthor[] =
@@ -1286,14 +1438,23 @@ export function loadPublicationsCatalog(): PublicationsCatalog {
   const preprints = catalogPreprint ? 1 : 0;
 
   return {
+    companionBundle,
+    companionReports,
+    companionFigures,
     catalogPreprint,
     candidateDrafts,
     technicalReports,
     counts: {
+      companionReports: companionReports.length,
+      companionFigures: companionFigures.length,
       preprints,
       candidateDrafts: candidateDrafts.length,
       technicalReports: technicalReports.length,
-      total: preprints + candidateDrafts.length + technicalReports.length,
+      total:
+        companionReports.length +
+        preprints +
+        candidateDrafts.length +
+        technicalReports.length,
       publishableCatalogSystems: catalogPreprint?.counts.publishable ?? 0,
       excludedCatalogSystems: catalogPreprint?.counts.excluded ?? 0,
       totalVettedSystems: catalogPreprint?.counts.totalVetted ?? 0,
@@ -1307,6 +1468,40 @@ export function getPublicationBySlug(slug: string): PublicationDetail | null {
   const pathToHref = buildRelPathToHrefMap(allDocs);
   for (const report of catalog.technicalReports) {
     pathToHref[report.relPath] = report.href;
+  }
+
+  const matchedCompanion = catalog.companionReports.find(
+    (c) => c.slug === slug
+  );
+  if (matchedCompanion) {
+    const markdownContent = companionToFallbackMarkdown(matchedCompanion);
+    const fallbackReport = companionToFallbackReport(
+      matchedCompanion,
+      markdownContent
+    );
+    return {
+      track: "companion-report",
+      slug: matchedCompanion.slug,
+      href: matchedCompanion.href,
+      title: matchedCompanion.title,
+      date: matchedCompanion.date,
+      authors: matchedCompanion.authors,
+      statusLabel: matchedCompanion.statusLabel,
+      isUnsubmitted: matchedCompanion.isUnsubmitted,
+      abstractText: matchedCompanion.abstractText,
+      bibtexCitation: matchedCompanion.bibtexCitation,
+      relPath: matchedCompanion.texRelPath,
+      format: "latex",
+      markdownContent,
+      latexContent: matchedCompanion.latexContent,
+      latexPreview: null,
+      headings: matchedCompanion.headings,
+      pathToHref,
+      wordCount: matchedCompanion.wordCount,
+      readMinutes: matchedCompanion.readMinutes,
+      companionReport: matchedCompanion,
+      report: fallbackReport,
+    };
   }
 
   if (catalog.catalogPreprint && catalog.catalogPreprint.slug === slug) {

@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { loadLiveCatalog } from "@/lib/results";
+import { loadLiveCatalog, trimCatalogForClient } from "@/lib/results";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const full = new URL(request.url).searchParams.get("full") === "1";
     const catalog = loadLiveCatalog();
-    return NextResponse.json(catalog, {
+    const payload = full ? catalog : trimCatalogForClient(catalog);
+    return NextResponse.json(payload, {
       status: 200,
       headers: {
         "Cache-Control": "no-store",
