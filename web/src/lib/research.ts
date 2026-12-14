@@ -97,6 +97,55 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "academic-scholarly-papers-2026-12-13",
+    relPath: "results/academic-2026-12-13/README.md",
+    kind: "Methods & validation",
+    featured: true,
+    order: 5,
+    summary:
+      "Replays all 167 screened Gaia DR4 sources under strict convergence, exact-mask, and posterior diagnostics, adds the bounded Scholarly Review prior-work stage, and seals three checked unsubmitted companion reports backed by 3,878 verified evidence values.",
+    keyTakeaways: [
+      "Strict numerical replay retains 48 primary screening passes from 167 screened sources, keeps 12 explicit fit errors in the denominator, and blocks all 167 sources from automated draft generation (0 qualified drafts, 0 confirmed new discoveries).",
+      "Scholarly Review audits all 48 primary passes across three Gaia two-body orbit tables (finding reported orbits for 33 systems and no match within scope for 15) alongside 678 Crossref, arXiv, and unavailable ADS search entries.",
+      "Three checked unsubmitted companion reports (catalog audit, 6 pp.; methods and validation, 8 pp.; prior-work audit, 8 pp.) share evidence across 43 claims, 3,878 SHA-256-verified evidence values, and 7 reproducible vector figures.",
+      "Two former screening passes (5383818303849948544 and 5518145394599285248) drop out after enforcing required clipped-refit convergence and Jacobian rank checks; all 22 retained joint chains carry an unresolved autocorrelation tail (ESS recorded as 0).",
+    ],
+    tags: [
+      "academic audit",
+      "scholarly review",
+      "companion reports",
+      "claim ledger",
+      "prior-catalog audit",
+      "Gaia DR4",
+    ],
+    relatedSources: [
+      {
+        sourceId: "1864682733293254016",
+        role: "Case comparison (BH-023): DR3 astrometric orbit (210.963 d) and DR4 SB1 (211.885 d) recovered; earlier draft archived after incomplete alias search",
+      },
+      {
+        sourceId: "4478420918484111360",
+        role: "Case comparison (BH-015 / HR 6902): DR4 supplementary combined orbit (385.086 d) and SB9 sequence 1050; earlier draft archived after incomplete alias search",
+      },
+      {
+        sourceId: "2019208922116329856",
+        role: "Recovery control (BH-039 / HD 344394): DR3 combined 132.327 d orbit recovered locally at 132.248 d; posterior mixing unresolved",
+      },
+      {
+        sourceId: "2572477297664367360",
+        role: "Open lead (BH-048 / TYC 622-1301-1): 110.030 d fit with a 2004 lunar-occultation observing log (no detection); odd/even error and unresolved posterior mixing",
+      },
+    ],
+    extraSubReportPaths: [
+      "results/scholarly-2026-12-13/README.md",
+      "docs/academic-audit-2026-12-13/README.md",
+      "docs/academic-audit-2026-12-13/numerics.md",
+      "docs/academic-audit-2026-12-13/ingestion.md",
+      "docs/scholarly-review-2026-12-13/README.md",
+      "docs/scholarly-review-2026-12-13/portal.md",
+    ],
+  },
+  {
     slug: "broadening-2026-12-12",
     relPath: "results/broadening-2026-12-12/README.md",
     kind: "Discovery release",

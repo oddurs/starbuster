@@ -259,7 +259,7 @@ export const PUBLICATIONS_COPY = {
     },
   },
   emptyState:
-    "No publication artifacts were found in results/submission/, results/paper/, or results/verification-*/drafts/.",
+    "No publication artifacts are available in the local publication archive.",
 } as const;
 
 export const WORKBENCH_COPY: Record<
@@ -290,7 +290,7 @@ export const WORKBENCH_COPY: Record<
     title: "Methods and calibration",
     lead: "Forward-model formulation, Gaia DR4 NSS benchmark pull residuals, synthetic null and injection recovery bounds, parallax zero-point systematics, and adversarial test results.",
     emptyState:
-      "Calibration outputs (results/paper/calibration.json) have not been exported yet.",
+      "Calibration outputs have not been exported yet.",
     caveat:
       "Synthetic null trials test repeated Gaia DR4 scan cadences for primary astrometric vetting only; failed trials count as alerts in the one-sided 95% upper bound and do not establish a survey-wide false-discovery rate.",
   },
@@ -298,7 +298,7 @@ export const WORKBENCH_COPY: Record<
     title: "Verification and qualification queue",
     lead: "Evidence-bound READY vs BLOCKED qualification decisions combining ten-pillar checks, input digests, exact observation masks, and three-fold chronological held-out prediction tests.",
     emptyState:
-      "Verification snapshot (results/verification-pipeline.json) is missing or failed schema validation.",
+      "Verification snapshot is missing or failed schema validation.",
     caveat:
       "A READY verdict permits writing a local, unsubmitted research draft about a candidate orbit. It does not establish novelty, companion identity, or independent confirmation.",
   },
@@ -306,7 +306,7 @@ export const WORKBENCH_COPY: Record<
     title: "Competing radial-velocity orbits",
     lead: "Multi-mode RV period rankings fitted on identical Gaia DR4 epoch velocities, exposing near-tied aliases and maximum velocity divergence epochs for both passed and rejected primary targets.",
     emptyState:
-      "No targets with scored radial-velocity mode comparisons are present in results/discoveries.json.",
+      "No targets with scored radial-velocity mode comparisons are present in the live catalog.",
     caveat:
       "Displayed BIC gaps compare RV-only local optima on fixed observations. They do not assign global posterior probabilities or alter primary astrometric tiers.",
   },
@@ -314,7 +314,7 @@ export const WORKBENCH_COPY: Record<
     title: "Submission bundle",
     lead: "Strict publication subset retaining only candidates with zero verification failures, complete ten-pillar and five-table DR4 NSS coverage, zero published DR4 astrometric orbits, and consistent SB1 eccentricities.",
     emptyState:
-      "Submission bundle artifacts have not been exported to results/submission/.",
+      "Submission bundle artifacts have not been exported yet.",
     caveat:
       "Candidates with UNAVAILABLE checks (including broadened-run orbits lacking Gaia DR4 SB1 dilution ratios) stay in excluded_systems.json until follow-up completes coverage.",
   },

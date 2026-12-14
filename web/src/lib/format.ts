@@ -54,13 +54,6 @@ export function formatClassification(cls: string): string {
   return map[cls] ?? cls.replace(/_/g, " ");
 }
 
-export function getClassificationBadgeClass(cls: string): string {
-  if (cls === "dark_compact_candidate") {
-    return "border-blue-200 bg-blue-50 text-blue-800";
-  }
-  return "border-zinc-200 bg-zinc-100 text-zinc-700";
-}
-
 export function formatMode(mode: string): string {
   const map: Record<string, string> = {
     joint: "Joint astro+RV",
@@ -107,10 +100,10 @@ export function formatNssBadge(d: Discovery): {
   if (pub && (pub !== "UNMODELED" || d.verification?.nss_status?.coverage_status === "COMPLETE")) {
     const map: Record<string, { label: string; isUnmodeled: boolean }> = {
       UNMODELED: { label: "No orbit in checked tables", isUnmodeled: true },
-      SB1_UPGRADED: { label: "SB1→ASTRO", isUnmodeled: false },
-      ACCEL_UPGRADED: { label: "ACCEL→ORBIT", isUnmodeled: false },
-      PUBLISHED_ASTRO: { label: "PUBLISHED ASTRO", isUnmodeled: false },
-      VIM_FLAGGED: { label: "VIM FLAGGED", isUnmodeled: false },
+      SB1_UPGRADED: { label: "SB1 upgraded", isUnmodeled: false },
+      ACCEL_UPGRADED: { label: "Accel upgraded", isUnmodeled: false },
+      PUBLISHED_ASTRO: { label: "Published orbit", isUnmodeled: false },
+      VIM_FLAGGED: { label: "VIM flagged", isUnmodeled: false },
     };
     if (map[pub]) return map[pub];
     return { label: "Catalog coverage unknown", isUnmodeled: false };
@@ -204,6 +197,7 @@ export function extractSb1Diagnostics(d: Discovery): {
 }
 
 export const NICHE_DESCRIPTIONS: Record<string, string> = {
+  dec12_fresh: "Fresh Gaia DR4 targets queued during the 12 December audit",
   hunt_v2: "High-RUWE unmodeled stars with epoch astrometry and RV",
   hunt_sb1_compact: "NSS SB1 targets upgraded with full astrometric orbits",
   hunt_unmodeled_rv_astro: "Completely unmodeled high-RV + high-RUWE joint binaries",
@@ -219,6 +213,7 @@ export const NICHE_DESCRIPTIONS: Record<string, string> = {
 
 export function formatNicheLabel(niche: string): string {
   const map: Record<string, string> = {
+    dec12_fresh: "December 12 fresh targets",
     hunt_v2: "High-RUWE joint search",
     hunt_sb1_compact: "SB1 astrometric upgrade",
     hunt_unmodeled_rv_astro: "Unmodeled RV+astrometry",
@@ -232,6 +227,126 @@ export function formatNicheLabel(niche: string): string {
     hunt_dark: "High-mass-function dark",
   };
   return map[niche] ?? niche.replace(/_/g, " ");
+}
+
+const SCIENTIFIC_REASON_LABELS: Record<string, string> = {
+  blocked_cv: "Chronological holdout prediction did not pass",
+  nss: "Gaia DR4 NSS coverage incomplete",
+  posterior: "Posterior ESS or ordering requirement unmet",
+  primary: "Primary screening did not pass",
+  "provenance.astrometry_mask": "Astrometry observation mask provenance missing",
+  "provenance.current": "Provenance evidence is not current",
+  "provenance.input_files": "Input observation files missing or changed",
+  "provenance.posterior_snapshot": "Posterior snapshot provenance mismatch",
+  "provenance.verification_snapshot": "Verification snapshot provenance mismatch",
+  "verification.cmd_and_degeneracy": "CMD lift and parallax degeneracy check",
+  "verification.dark_companion_exclusion": "Photometric dilution exclusion check",
+  "verification.inventory": "Ten-pillar verification inventory incomplete",
+  "verification.loto_and_posterior": "LOTO stability and posterior ESS check",
+  "verification.multiwavelength_sed_var": "Multi-wavelength SED and variability check",
+  "verification.neighbor_and_nss": "Gaia neighbor blend and DR4 NSS check",
+  "verification.oos_cv": "Odd/even transit cross-validation check",
+  "verification.residual_diagnostics": "Residual normality and Durbin-Watson check",
+  "verification.rv_astro_consistency": "RV and astrometry consistency check",
+  "verification.scan_angle_psf": "Scan-angle PSF harmonic check",
+  "verification.scan_law_alias": "Scan-law and 1-year alias check",
+  "verification.summary": "Overall verification summary did not pass",
+  all_blocks_improved: "All chronological blocks improved",
+  fold_failure: "Chronological holdout fold failed to converge",
+  mixed_prediction: "Mixed performance across chronological blocks",
+  no_pooled_log_gain: "No pooled held-out log-score gain",
+  incomplete_verification_coverage: "Incomplete verification coverage",
+  missing_or_stale_written_draft: "Missing or stale written draft",
+  one_year_alias_degeneracy_pending_rv: "1-year alias degeneracy pending RV follow-up",
+  published_in_gaia_dr4_nss: "Published orbit in Gaia DR4 NSS",
+  verification_error: "Verification evaluation error",
+  verification_warn: "Verification warning recorded",
+};
+
+const PILLAR_SHORT_LABELS: Record<string, string> = {
+  scan_law_alias: "scan-law alias",
+  scan_angle_psf: "scan-angle PSF",
+  oos_cv: "odd/even cross-validation",
+  residual_diagnostics: "residual diagnostics",
+  dark_companion_exclusion: "photometric dilution",
+  neighbor_and_nss: "neighbor blend and NSS",
+  loto_and_posterior: "LOTO and posterior",
+  multiwavelength_sed_var: "multi-wavelength SED",
+  rv_astro_consistency: "RV consistency",
+  cmd_and_degeneracy: "CMD and degeneracy",
+};
+
+export function formatScientificReason(code: string): string {
+  const trimmed = code.trim();
+  if (!trimmed) return "—";
+  if (SCIENTIFIC_REASON_LABELS[trimmed]) {
+    return SCIENTIFIC_REASON_LABELS[trimmed];
+  }
+
+  if (trimmed.startsWith("verification_fail:")) {
+    const pillars = trimmed
+      .slice("verification_fail:".length)
+      .split(",")
+      .map((part) => PILLAR_SHORT_LABELS[part.trim()] ?? part.trim().replaceAll("_", " "))
+      .filter(Boolean);
+    return pillars.length > 0
+      ? `Verification failure (${pillars.join(", ")})`
+      : "Verification failure";
+  }
+
+  const eccMatch = trimmed.match(
+    /^eccentricity_discrepancy_pending_rv\(([^)]+)\)$/
+  );
+  if (eccMatch) {
+    return `Eccentricity discrepancy pending RV (${eccMatch[1]})`;
+  }
+
+  const normalized = trimmed.replaceAll(/[._]/g, " ").replace(/\s+/g, " ").trim();
+  return normalized
+    ? `${normalized[0].toUpperCase()}${normalized.slice(1)}`
+    : trimmed;
+}
+
+export function formatBlendRisk(risk: string): string {
+  const normalized = risk.trim().toUpperCase();
+  switch (normalized) {
+    case "NONE":
+      return "None";
+    case "LOW":
+      return "Low";
+    case "MODERATE":
+      return "Moderate";
+    case "HIGH":
+      return "High";
+    default: {
+      const clean = risk.trim().replaceAll("_", " ");
+      return clean
+        ? `${clean[0].toUpperCase()}${clean.slice(1).toLowerCase()}`
+        : "Unknown";
+    }
+  }
+}
+
+export function formatPublicationStatus(status: string): string {
+  const normalized = status.trim().toUpperCase();
+  const map: Record<string, string> = {
+    UNMODELED: "No orbit in checked tables",
+    SB1_UPGRADED: "SB1 upgraded",
+    ACCEL_UPGRADED: "Accel upgraded",
+    PUBLISHED_ASTRO: "Published orbit",
+    VIM_FLAGGED: "VIM flagged",
+    DRAFT_UNSUBMITTED: "Unsubmitted draft",
+    UNSUBMITTED: "Unsubmitted",
+    READY: "Ready for draft",
+    BLOCKED: "Blocked",
+    READY_FOR_AUTHOR_REVIEW: "Ready for author review",
+    PUBLISHED: "Published",
+  };
+  if (map[normalized]) return map[normalized];
+  const clean = status.trim().replaceAll("_", " ");
+  return clean
+    ? `${clean[0].toUpperCase()}${clean.slice(1).toLowerCase()}`
+    : "Unknown";
 }
 
 export function formatCheckDetail(detail: string | null | undefined): string {
