@@ -90,6 +90,8 @@ class TestMultiWavelengthAndPillar8(unittest.TestCase):
                 return [{"_r": "0.12", "W1mag": "9.38", "W2mag": "9.41", "W3mag": "9.36", "qph": "AAA"}]
             if catalog_source == "II/335/galex_ais":
                 raise RuntimeError("simulated GALEX timeout")
+            if catalog_source == "III/286/catalog":
+                return [{"_r": "0.414", "HRV": "0.8013"}]
             if catalog_source == "V/156/dr7lrs":
                 return [{"_r": "0.10", "ObsID": "283808004", "SubClass": "F8"}]
             return []
@@ -97,7 +99,7 @@ class TestMultiWavelengthAndPillar8(unittest.TestCase):
         with mock.patch("starnoodle.sources.multiwavelength.query_vizier_cone", side_effect=fake_query):
             batch = multiwavelength.fetch_multiwavelength_batch(
                 [{"source_id": 843829411442724864, "ra": 162.1, "dec": 56.2, "phot_g_mean_mag": 10.62}],
-                catalogs=["galex", "tmass", "allwise", "lamost"],
+                catalogs=["galex", "tmass", "allwise", "lamost", "apogee"],
                 max_workers=2,
             )
 
@@ -108,6 +110,7 @@ class TestMultiWavelengthAndPillar8(unittest.TestCase):
         self.assertAlmostEqual(rec["ir"]["w1_minus_w2"], -0.03, places=2)
         self.assertAlmostEqual(rec["ir"]["g_minus_k"], 1.19, places=2)
         self.assertTrue(rec["spectroscopy"]["lamost_matched"])
+        self.assertEqual(rec["spectroscopy"]["apogee_rv"], 0.801)
         # Error in GALEX is isolated and recorded without breaking 2MASS/AllWISE/LAMOST
         self.assertIn("galex", rec["errors"])
 

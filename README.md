@@ -125,6 +125,9 @@ python scripts/paper_figures.py
 ## Discovery search records
 
 The [photocentre dilution run](results/dilution-2026-12-25/README.md) measures companion light for 104 stars. It gives the first inclination that we know of for the published white dwarf binary J1111+5515, and one new white dwarf candidate, HD 54621.
+||||||| parent of c0d9201 (feat: rank fresh Gaia orbit targets and test 49 candidates)
+
+The [14 December target ranking test](results/scout-2026-12-14/README.md) screened 49 fresh targets after checking earlier Gaia orbits. Eleven candidates passed all three prediction blocks. None passed full verification. The report includes commands to select a new sample and fetch epoch pairs from ESA's bulk archive.
 
 The [broadening discovery run](results/broadening-2026-12-12/README.md) fixes all four broadened Gaia DR4 TAP queries, harvests 66 fresh targets via ESA's DR4 CDN VOParquet repository, and adds 12 screened orbits (`BH-039`–`BH-050`, six DR3 NSS recoveries/upgrades and six new orbital leads) alongside honest null yields in the bright white-dwarf and nearby M-dwarf niches.
 
