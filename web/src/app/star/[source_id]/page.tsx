@@ -6,6 +6,7 @@ import { getLiveDiscoveryById, loadLiveCatalog } from "@/lib/results";
 import { findDraftForSourceId } from "@/lib/documents";
 import { getPublicationBySlug } from "@/lib/publications";
 import { readPaperArtifact } from "@/lib/paper";
+import { dateToBjd } from "@/lib/ephemeris";
 import { canonicalUrl } from "@/lib/seo";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import type { Discovery, DiscoveryTier, PosteriorInterval } from "@/lib/types";
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui";
 import { OrbitFigureFrame } from "@/components/charts/OrbitFigureFrame";
 import { CorrelationHeatmap } from "@/components/CorrelationHeatmap";
+import { ObservingEphemeris } from "@/components/ObservingEphemeris";
 import { StarCitationTools } from "@/components/StarCitationTools";
 import { VerificationScorecard } from "@/components/VerificationScorecard";
 import { EclipseMotionComparison } from "@/components/EclipseMotionComparison";
@@ -341,6 +343,7 @@ export default async function StarDetailPage(context: {
   const latexRow = buildStarLatexRow(d);
   const bibtexText = readPaperArtifact("bibtex")?.content;
   const starOrientation = buildStarOrientation(d);
+  const referenceBjd = dateToBjd(new Date());
 
   const verStatus = d.verification?.overall_status ?? null;
   const failedChecks = (d.verification?.checks ?? []).filter(
@@ -895,6 +898,9 @@ export default async function StarDetailPage(context: {
           </dl>
         </div>
       </section>
+
+      {/* Observing Ephemeris */}
+      <ObservingEphemeris discovery={d} referenceBjd={referenceBjd} />
 
       {/* Ten-Pillar Verification Scorecard */}
       {d.verification ? (

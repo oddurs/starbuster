@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "Stjarna"
+message: "If you use Stjarna or its Gaia DR4 orbit catalog, cite this software using the metadata below."
+type: software
+version: "0.1.0"
+date-released: "2026-12-14"
+authors:
+  - family-names: "Sigurdsson"
+    given-names: "Oddur"
+    affiliation: "Serre AI"
+license: MIT
+repository-code: "https://github.com/oddurs/stjarna"
+url: "https://stjarna.dookie.cc"
+abstract: >-
+  Stjarna searches Gaia DR4 epoch astrometry and radial velocities for candidate
+  orbital systems. The pipeline implements variable-projection astrometric, joint
+  astrometry+RV, and hierarchical triple solvers, local posterior interval
+  estimation, competing radial-velocity mode retention, eclipse-motion model
+  comparison, ten-pillar verification checks, chronological holdout validation,
+  and scholarly prior-work auditing.
+keywords:
+  - "Gaia DR4"
+  - "astrometry"
+  - "radial velocity"
+  - "orbital elements"
+  - "binary stars"
+  - "compact objects"
+  - "variable projection"
+  - "scientific verification"
+  - "open science"

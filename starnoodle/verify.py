@@ -19,11 +19,12 @@ from starnoodle.solvers.astrometry import (
     design,
     fit_orbit,
     linear_fit,
+    make_varpro,
     single_star_columns,
     transit_normal_points,
 )
-from starnoodle.solvers.kepler import thiele_innes
-from starnoodle.solvers.radial_velocity import JointOrbitResult
+from starnoodle.solvers.kepler import kepler_xy, thiele_innes
+from starnoodle.solvers.radial_velocity import JointOrbitResult, radial_velocity_model
 from starnoodle.sources.verify_catalogs import classify_blend_risk
 
 # Gaia scanning-law precession (63.0 d) harmonics and Earth-orbit aliases.
@@ -280,7 +281,6 @@ def _varpro_train_and_eval(
 
     w_tr = train["w"].values.astype(float)
     err_tr = train["err"].values.astype(float)
-    sig_tr = np.hypot(err_tr, max(float(result.jitter), 0.0))
 
     w_te = test["w"].values.astype(float)
     err_te = test["err"].values.astype(float)
@@ -300,19 +300,18 @@ def _varpro_train_and_eval(
 
     sin_tr, cos_tr = np.sin(train["theta"].values), np.cos(train["theta"].values)
     t_tr_d = train["t"].values * DAYS_PER_YEAR
+    resid_fn, jac_fn = make_varpro(base_tr, sin_tr, cos_tr, t_tr_d, w_tr, err_tr, result.jitter)
 
-    def _res_fn(x: np.ndarray) -> np.ndarray:
-        mat = design(
-            train, float(x[0]), float(x[1]), float(x[2]), base=base_tr, sin_th=sin_tr, cos_th=cos_tr, t_days=t_tr_d
-        )
-        coef, _ = linear_fit(mat, w_tr, err_tr, result.jitter)
-        return (w_tr - mat @ coef) / sig_tr
-
+    lo3 = np.array([p_lo, 0.0, tp0 - 0.6 * p0], dtype=float)
+    hi3 = np.array([p_hi, 0.99, tp0 + 0.6 * p0], dtype=float)
+    x0 = np.clip(np.array([p0, e0, tp0], dtype=float), lo3, hi3)
     opt = least_squares(
-        _res_fn,
-        x0=np.array([p0, e0, tp0], dtype=float),
-        bounds=([p_lo, 0.0, tp0 - 0.6 * p0], [p_hi, 0.99, tp0 + 0.6 * p0]),
-        max_nfev=60,
+        resid_fn,
+        x0=x0,
+        jac=jac_fn,
+        bounds=(lo3, hi3),
+        x_scale="jac",
+        max_nfev=200,
     )
     if not opt.success or not np.all(np.isfinite(opt.x)):
         raise ValueError("conditional training orbit did not converge")
@@ -326,7 +325,144 @@ def _varpro_train_and_eval(
     return chi2_null_te, chi2_orb_te, res_null_te, res_orb_te
 
 
-def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
+def _joint_train_and_eval(
+    astro_tr: pd.DataFrame,
+    astro_te: pd.DataFrame,
+    rv_tr: pd.DataFrame,
+    rv_te: pd.DataFrame,
+    result: JointOrbitResult,
+) -> tuple[float, float, float, float, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Warm-start joint astro+RV fit on train fold; evaluate against null on test fold."""
+    base_tr = single_star_columns(astro_tr)
+    base_te = single_star_columns(astro_te)
+
+    w_tr = astro_tr["w"].values.astype(float)
+    err_tr = astro_tr["err"].values.astype(float)
+    sig_a_tr = np.hypot(err_tr, max(float(result.jitter), 0.0))
+    sin_tr, cos_tr = np.sin(astro_tr["theta"].values), np.cos(astro_tr["theta"].values)
+    t_a_tr = astro_tr["t"].values.astype(float) * DAYS_PER_YEAR
+
+    w_te = astro_te["w"].values.astype(float)
+    err_te = astro_te["err"].values.astype(float)
+    sig_a_te = np.hypot(err_te, max(float(result.jitter), 0.0))
+    sin_te, cos_te = np.sin(astro_te["theta"].values), np.cos(astro_te["theta"].values)
+    t_a_te = astro_te["t"].values.astype(float) * DAYS_PER_YEAR
+
+    t_v_tr = rv_tr["t"].values.astype(float) * DAYS_PER_YEAR
+    v_tr = rv_tr["rv"].values.astype(float)
+    sig_v_tr = np.hypot(rv_tr["rv_err"].values.astype(float), max(float(result.rv_jitter_kms), 0.0))
+
+    t_v_te = rv_te["t"].values.astype(float) * DAYS_PER_YEAR
+    v_te = rv_te["rv"].values.astype(float)
+    sig_v_te = np.hypot(rv_te["rv_err"].values.astype(float), max(float(result.rv_jitter_kms), 0.0))
+
+    # Null models fit on train, evaluated on test.
+    coef_null_a, _ = linear_fit(base_tr, w_tr, err_tr, result.jitter)
+    res_null_a_te = w_te - base_te @ coef_null_a
+    chi2_null_a_te = float(np.sum((res_null_a_te / sig_a_te) ** 2))
+
+    iv_v_tr = 1.0 / (sig_v_tr**2)
+    gamma_null = float(np.sum(iv_v_tr * v_tr) / np.sum(iv_v_tr))
+    res_null_v_te = v_te - gamma_null
+    chi2_null_v_te = float(np.sum((res_null_v_te / sig_v_te) ** 2))
+
+    p0 = float(result.period)
+    e0 = float(np.clip(result.eccentricity, 0.0, 0.985))
+    tp0 = float(result.t_periastron)
+    p_lo = max(2.0, 0.7 * p0)
+    p_hi = max(p_lo + 1.0, 1.3 * p0)
+
+    # Project out the 6 linear parameters (da, dd, pma, pmd, gamma, a0 > 1e-6) during the fold refit.
+    b4_w = base_tr[:, [0, 1, 3, 4]] / sig_a_tr[:, None]
+    f_w = base_tr[:, 2] / sig_a_tr
+    y_w = w_tr / sig_a_tr
+    q4, _ = np.linalg.qr(b4_w, mode="reduced")
+    y_perp = y_w - q4 @ (q4.T @ y_w)
+    f_perp = f_w - q4 @ (q4.T @ f_w)
+
+    e_v = 1.0 / sig_v_tr
+    q_v = e_v / float(np.linalg.norm(e_v))
+    yv_w = v_tr / sig_v_tr
+    yv_perp = yv_w - float(q_v @ yv_w) * q_v
+
+    lo7 = np.array([p_lo, 0.0, tp0 - 0.6 * p0, 1e-4, 0.0, -np.inf, -np.inf], dtype=float)
+    hi7 = np.array([p_hi, 0.99, tp0 + 0.6 * p0, np.inf, np.pi, np.inf, np.inf], dtype=float)
+    p0_7 = np.clip(
+        np.array(
+            [
+                p0,
+                e0,
+                tp0,
+                float(result.parallax),
+                float(np.radians(result.inclination)),
+                float(np.radians(result.arg_periastron)),
+                float(np.radians(result.pos_ascending_node)),
+            ],
+            dtype=float,
+        ),
+        lo7,
+        hi7,
+    )
+
+    def _unit_vectors(phi: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        per, ecc, tp, plx, inc_r, wr, or_ = phi
+        aa, bb, ff, gg = thiele_innes(1.0, np.degrees(inc_r), np.degrees(wr), np.degrees(or_))
+        xx, yy = kepler_xy(t_a_tr, per, ecc, tp)
+        u_w = ((bb * xx + gg * yy) * sin_tr + (aa * xx + ff * yy) * cos_tr) / sig_a_tr
+        u_perp = u_w - q4 @ (q4.T @ u_w)
+        u_v = radial_velocity_model(t_v_tr, per, ecc, tp, plx, 1.0, np.degrees(inc_r), np.degrees(wr), 0.0) / sig_v_tr
+        uv_perp = u_v - float(q_v @ u_v) * q_v
+        return u_w, u_perp, u_v, uv_perp
+
+    def _res7(phi: np.ndarray) -> np.ndarray:
+        _, u_perp, _, uv_perp = _unit_vectors(phi)
+        r_a0 = y_perp - float(phi[3]) * f_perp
+        denom = float(u_perp @ u_perp + uv_perp @ uv_perp)
+        a0 = max(float(u_perp @ r_a0 + uv_perp @ yv_perp) / max(denom, 1e-30), 1e-6)
+        return np.concatenate([r_a0 - a0 * u_perp, yv_perp - a0 * uv_perp])
+
+    opt = least_squares(_res7, p0_7, bounds=(lo7, hi7), x_scale="jac", ftol=1e-4, xtol=1e-4, max_nfev=200)
+    if not opt.success or not np.all(np.isfinite(opt.x)):
+        raise ValueError("conditional joint training orbit did not converge")
+
+    per, ecc, tp, plx, inc_r, wr, or_ = opt.x
+    u_w, u_perp, u_v, uv_perp = _unit_vectors(opt.x)
+    r_a0 = y_perp - float(plx) * f_perp
+    denom = float(u_perp @ u_perp + uv_perp @ uv_perp)
+    a0 = max(float(u_perp @ r_a0 + uv_perp @ yv_perp) / max(denom, 1e-30), 1e-6)
+    c4, *_ = np.linalg.lstsq(b4_w, y_w - float(plx) * f_w - a0 * u_w, rcond=None)
+    gam = float(e_v @ (yv_w - a0 * u_v)) / float(e_v @ e_v)
+
+    aa, bb, ff, gg = thiele_innes(a0, np.degrees(inc_r), np.degrees(wr), np.degrees(or_))
+    xx_te, yy_te = kepler_xy(t_a_te, per, ecc, tp)
+    w_mod_te = (
+        base_te @ np.array([float(c4[0]), float(c4[1]), float(plx), float(c4[2]), float(c4[3])])
+        + (bb * xx_te + gg * yy_te) * sin_te
+        + (aa * xx_te + ff * yy_te) * cos_te
+    )
+    v_mod_te = radial_velocity_model(t_v_te, per, ecc, tp, float(plx), a0, np.degrees(inc_r), np.degrees(wr), gam)
+    res_orb_a_te = w_te - w_mod_te
+    res_orb_v_te = v_te - v_mod_te
+    chi2_orb_a_te = float(np.sum((res_orb_a_te / sig_a_te) ** 2))
+    chi2_orb_v_te = float(np.sum((res_orb_v_te / sig_v_te) ** 2))
+    return (
+        chi2_null_a_te,
+        chi2_orb_a_te,
+        chi2_null_v_te,
+        chi2_orb_v_te,
+        res_null_a_te,
+        res_orb_a_te,
+        res_null_v_te,
+        res_orb_v_te,
+    )
+
+
+def check_oos_cv(
+    dt: pd.DataFrame,
+    result: OrbitResult,
+    *,
+    df_rv: pd.DataFrame | None = None,
+) -> VerificationCheck:
     """Pillar 3: Conditional odd/even diagnostic using full-fit initialization and noise."""
     dt_sorted = dt.sort_values("t").reset_index(drop=True)
     if len(dt_sorted) < 24:
@@ -342,10 +478,38 @@ def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
 
     even = dt_sorted.iloc[0::2].reset_index(drop=True)
     odd = dt_sorted.iloc[1::2].reset_index(drop=True)
+    use_joint = isinstance(result, JointOrbitResult) and df_rv is not None and len(df_rv) >= 4
+    extra_metrics: dict[str, Any] = {}
 
     try:
-        c_null_1, c_orb_1, r_null_1, r_orb_1 = _varpro_train_and_eval(even, odd, result)
-        c_null_2, c_orb_2, r_null_2, r_orb_2 = _varpro_train_and_eval(odd, even, result)
+        if use_joint:
+            assert isinstance(result, JointOrbitResult) and df_rv is not None
+            rv_sorted = df_rv.sort_values("t").reset_index(drop=True)
+            rv_even = rv_sorted.iloc[0::2].reset_index(drop=True)
+            rv_odd = rv_sorted.iloc[1::2].reset_index(drop=True)
+            c_na1, c_oa1, c_nv1, c_ov1, r_null_1, r_orb_1, rv_null_1, rv_orb_1 = _joint_train_and_eval(
+                even, odd, rv_even, rv_odd, result
+            )
+            c_na2, c_oa2, c_nv2, c_ov2, r_null_2, r_orb_2, rv_null_2, rv_orb_2 = _joint_train_and_eval(
+                odd, even, rv_odd, rv_even, result
+            )
+            oos_astro_dchi2 = (c_na1 - c_oa1) + (c_na2 - c_oa2)
+            oos_rv_dchi2 = (c_nv1 - c_ov1) + (c_nv2 - c_ov2)
+            oos_dchi2 = oos_astro_dchi2 + oos_rv_dchi2
+            rv_rms_null = float(np.sqrt(np.mean(np.concatenate([rv_null_1, rv_null_2]) ** 2)))
+            rv_rms_orb = float(np.sqrt(np.mean(np.concatenate([rv_orb_1, rv_orb_2]) ** 2)))
+            extra_metrics = {
+                "joint_oos_cv": True,
+                "oos_astro_dchi2": round(oos_astro_dchi2, 2),
+                "oos_rv_dchi2": round(oos_rv_dchi2, 2),
+                "oos_rv_rms_null_kms": round(rv_rms_null, 4),
+                "oos_rv_rms_orb_kms": round(rv_rms_orb, 4),
+                "oos_rv_rms_ratio": round(rv_rms_orb / max(rv_rms_null, 1e-12), 4),
+            }
+        else:
+            c_null_1, c_orb_1, r_null_1, r_orb_1 = _varpro_train_and_eval(even, odd, result)
+            c_null_2, c_orb_2, r_null_2, r_orb_2 = _varpro_train_and_eval(odd, even, result)
+            oos_dchi2 = (c_null_1 - c_orb_1) + (c_null_2 - c_orb_2)
     except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
         return VerificationCheck(
             "oos_cv",
@@ -357,7 +521,6 @@ def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
             {"coverage_status": "INCOMPLETE", "independent_confirmation": False},
         )
 
-    oos_dchi2 = (c_null_1 - c_orb_1) + (c_null_2 - c_orb_2)
     rms_null = float(np.sqrt(np.mean(np.concatenate([r_null_1, r_null_2]) ** 2)))
     rms_orb = float(np.sqrt(np.mean(np.concatenate([r_orb_1, r_orb_2]) ** 2)))
     oos_rms_ratio = rms_orb / max(rms_null, 1e-12)
@@ -383,6 +546,7 @@ def check_oos_cv(dt: pd.DataFrame, result: OrbitResult) -> VerificationCheck:
             "oos_rms_ratio": round(oos_rms_ratio, 4),
             "oos_rms_null_mas": round(rms_null, 4),
             "oos_rms_orb_mas": round(rms_orb, 4),
+            **extra_metrics,
         },
     )
 
@@ -1063,6 +1227,7 @@ def verify_discovery(
     df_astro: pd.DataFrame,
     result: OrbitResult,
     *,
+    df_rv: pd.DataFrame | None = None,
     clip_sigma: float = 3.0,
     transit_clip_sigma: float | None = None,
     ipd_harmonic: float | None = None,
@@ -1100,10 +1265,14 @@ def verify_discovery(
     else:
         dt = transit_normal_points(df_astro, clip_sigma=clip_sigma)
 
+    rv_use: pd.DataFrame | None = None
+    if isinstance(result, JointOrbitResult) and df_rv is not None and not df_rv.empty:
+        rv_use = _restore_observations(df_rv, result.rv_mask, rv=True) if result.rv_mask is not None else df_rv.copy()
+
     gap = _max_phase_gap(dt["t"].values.astype(float), result.period)
     c1 = check_scan_law_alias(result.period, gap, rv_confirmed=rv_confirmed, sb1_period=sb1_period)
     c2 = check_scan_angle_psf(dt, result, ipd_harmonic=ipd_harmonic)
-    c3 = check_oos_cv(dt, result)
+    c3 = check_oos_cv(dt, result, df_rv=rv_use)
     c4 = check_residual_diagnostics(dt, result)
     c5, dark_excl = check_dark_companion_exclusion(
         result,

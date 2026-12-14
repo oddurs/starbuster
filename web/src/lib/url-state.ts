@@ -408,3 +408,131 @@ export function parsePapersFilters(
     sub: readBoolParam(params, "sub", false),
   };
 }
+
+export type PlannerFocusFilter =
+  | "ALL"
+  | "DARK"
+  | "UNMODELED"
+  | "PASS10"
+  | "JOINT";
+export type PlannerHemisphereFilter = "ALL" | "NORTH" | "SOUTH";
+export type PlannerMagFilter = "ALL" | "G11" | "G13";
+export type PlannerSortKey = "quadrature" | "k1" | "mag" | "verification";
+
+export const PLANNER_FOCUS_VALUES: readonly PlannerFocusFilter[] = [
+  "ALL",
+  "DARK",
+  "UNMODELED",
+  "PASS10",
+  "JOINT",
+];
+
+const PLANNER_FOCUS_ALIASES: Readonly<Record<string, PlannerFocusFilter>> = {
+  dark_compact: "DARK",
+  "dark-compact": "DARK",
+  compact: "DARK",
+  new: "UNMODELED",
+  pass: "PASS10",
+  verified: "PASS10",
+  "10/10": "PASS10",
+  "pass-10": "PASS10",
+  rv: "JOINT",
+  astro_rv: "JOINT",
+};
+
+export const PLANNER_HEMISPHERE_VALUES: readonly PlannerHemisphereFilter[] = [
+  "ALL",
+  "NORTH",
+  "SOUTH",
+];
+
+const PLANNER_HEMI_ALIASES: Readonly<Record<string, PlannerHemisphereFilter>> = {
+  northern: "NORTH",
+  n: "NORTH",
+  southern: "SOUTH",
+  s: "SOUTH",
+};
+
+export const PLANNER_MAG_VALUES: readonly PlannerMagFilter[] = [
+  "ALL",
+  "G11",
+  "G13",
+];
+
+const PLANNER_MAG_ALIASES: Readonly<Record<string, PlannerMagFilter>> = {
+  "11": "G11",
+  "<=11": "G11",
+  bright: "G11",
+  "13": "G13",
+  "<=13": "G13",
+};
+
+export const PLANNER_SORT_VALUES: readonly PlannerSortKey[] = [
+  "quadrature",
+  "k1",
+  "mag",
+  "verification",
+];
+
+const PLANNER_SORT_ALIASES: Readonly<Record<string, PlannerSortKey>> = {
+  next: "quadrature",
+  quad: "quadrature",
+  utc: "quadrature",
+  rv: "k1",
+  "2k1": "k1",
+  swing: "k1",
+  g: "mag",
+  brightness: "mag",
+  ver: "verification",
+  verdict: "verification",
+};
+
+export interface PlannerFilters {
+  focus: PlannerFocusFilter;
+  hemi: PlannerHemisphereFilter;
+  mag: PlannerMagFilter;
+  q: string;
+  sort: PlannerSortKey;
+}
+
+export const DEFAULT_PLANNER_FILTERS: PlannerFilters = {
+  focus: "ALL",
+  hemi: "ALL",
+  mag: "ALL",
+  q: "",
+  sort: "quadrature",
+};
+
+export function parsePlannerFilters(params: URLSearchParams): PlannerFilters {
+  return {
+    focus: readEnumParam(
+      params,
+      "focus",
+      PLANNER_FOCUS_VALUES,
+      "ALL",
+      PLANNER_FOCUS_ALIASES
+    ),
+    hemi: readEnumParam(
+      params,
+      "hemi",
+      PLANNER_HEMISPHERE_VALUES,
+      "ALL",
+      PLANNER_HEMI_ALIASES
+    ),
+    mag: readEnumParam(
+      params,
+      "mag",
+      PLANNER_MAG_VALUES,
+      "ALL",
+      PLANNER_MAG_ALIASES
+    ),
+    q: readStringParam(params, "q", ""),
+    sort: readEnumParam(
+      params,
+      "sort",
+      PLANNER_SORT_VALUES,
+      "quadrature",
+      PLANNER_SORT_ALIASES
+    ),
+  };
+}

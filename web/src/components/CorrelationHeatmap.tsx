@@ -60,6 +60,8 @@ function formatMethodLabel(method: string): string {
     student_t_is: "Student-t importance sampling",
     student_t_importance: "Student-t importance sampling",
     marginalized_student_t_is: "Marginalized Student-t importance sampling",
+    marginalized_joint_student_t_is: "7D marginalized Student-t IS",
+    marginalized_joint_demc: "7D marginalized DE-MC",
     goodman_weare_mcmc: "Goodman–Weare ensemble MCMC",
     marginalized_goodman_weare_mcmc: "Marginalized Goodman–Weare MCMC",
     emcee: "Affine-invariant ensemble MCMC",

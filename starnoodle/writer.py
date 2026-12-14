@@ -124,6 +124,8 @@ def _sections(d: dict[str, Any]) -> tuple[list[tuple[str, str]], list[dict[str, 
     method = {
         "marginalized_student_t_is": "importance sampling",
         "marginalized_goodman_weare_mcmc": "ensemble Markov chain Monte Carlo",
+        "marginalized_joint_student_t_is": "importance sampling",
+        "marginalized_joint_demc": "differential-evolution Markov chain Monte Carlo",
         "goodman_weare_mcmc": "ensemble Markov chain Monte Carlo",
     }[c["posterior"]["method"]]
     ess = number("/candidate/posterior/ess")
@@ -148,7 +150,8 @@ def _sections(d: dict[str, Any]) -> tuple[list[tuple[str, str]], list[dict[str, 
         f"The pooled root mean square residual was {orbit:.5g} mas for the orbital model and "
         f"{null:.5g} mas for the acceleration model without an orbit. The total log score gain was "
         f"{delta:.5g}. The smallest block gain was {worst:.5g}. "
-        "These scores use fitted noise and orbital parameters. They omit parameter uncertainty. "
+        "These scores use fitted noise and linearized parameter variance. "
+        "They ignore between-transit predictive covariance. "
         "The test is conditional on selection from the same observations."
     )
     checks = ", ".join(f"{_text(item['name'])} ({item['status']})" for item in c["verification"]["checks"])

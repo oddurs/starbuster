@@ -25,6 +25,8 @@ from starnoodle.solvers.astrometry import (
     transit_normal_points,
 )
 from starnoodle.solvers.kepler import thiele_innes
+from starnoodle.solvers.loto import loto_stability
+from starnoodle.solvers.posterior import sample_orbit_posterior
 from starnoodle.sources.datalink import DEFAULT_RAW_DIR, load_epoch_astrometry
 from starnoodle.sources.gaia_tap import BENCHMARKS, fetch_published_orbit
 from starnoodle.sources.http import GaiaServiceError
@@ -186,13 +188,72 @@ def _null_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _load_nss_cache(nss_cache_path: str | Path) -> dict[str, list[dict[str, Any]]]:
+    """Load cached published Gaia NSS orbital rows from JSON or CSV, preserving exact 64-bit IDs."""
+    path = Path(nss_cache_path)
+    by_sid: dict[str, list[dict[str, Any]]] = {}
+    if path.suffix.lower() == ".csv":
+        df = pd.read_csv(path, dtype={"source_id": str})
+        if "source_id" not in df.columns:
+            raise ValueError("NSS cache CSV must include a source_id column")
+        for rec in df.to_dict(orient="records"):
+            sid = str(rec["source_id"]).strip()
+            by_sid.setdefault(sid, []).append(dict(rec))
+        return by_sid
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(payload, dict):
+        if isinstance(payload.get("rows"), list):
+            items = payload["rows"]
+        elif isinstance(payload.get("benchmarks"), list):
+            items = payload["benchmarks"]
+        else:
+            for key, val in payload.items():
+                if isinstance(val, dict):
+                    sid = str(val.get("source_id", key)).strip()
+                    by_sid.setdefault(sid, []).append(dict(val))
+                elif isinstance(val, list):
+                    for row in val:
+                        if isinstance(row, dict):
+                            sid = str(row.get("source_id", key)).strip()
+                            by_sid.setdefault(sid, []).append(dict(row))
+            return by_sid
+    elif isinstance(payload, list):
+        items = payload
+    else:
+        raise ValueError("Unsupported NSS cache JSON structure")
+
+    for row in items:
+        if isinstance(row, dict) and "source_id" in row:
+            sid = str(row["source_id"]).strip()
+            by_sid.setdefault(sid, []).append(dict(row))
+    return by_sid
+
+
+def _lookup_nss_cache(
+    cache: dict[str, list[dict[str, Any]]],
+    source_id: int,
+    where: str,
+) -> pd.Series | None:
+    rows = cache.get(str(source_id))
+    if not rows:
+        return None
+    if "solution_type='Orbital'" in where:
+        for row in rows:
+            if row.get("solution_type") == "Orbital":
+                return pd.Series(row)
+    return pd.Series(rows[0])
+
+
 def run_benchmark_validation(
     *,
     raw_dir: str | Path = DEFAULT_RAW_DIR,
     run_nss_tap: bool = True,
+    nss_cache_path: str | Path | None = None,
 ) -> list[dict[str, Any]]:
     """Run all 7 local Gaia DR4 benchmarks and compare against published gaiadr4.nss_two_body_orbit."""
     keys = ("gaia4", "bh3", "bh1", "bh16", "bh17", "bh21", "exo2748")
+    nss_cache = _load_nss_cache(nss_cache_path) if nss_cache_path is not None else None
     out: list[dict[str, Any]] = []
     for key in keys:
         b = BENCHMARKS[key]
@@ -203,10 +264,37 @@ def run_benchmark_validation(
         t0 = time.perf_counter()
         res = fit_orbit(df, max_period=b.max_period)
         elapsed_s = time.perf_counter() - t0
+        loto_max_sigma: float | None = None
+        try:
+            loto_out = loto_stability(df, res, top_k_folds=6)
+            loto_max_sigma = float(loto_out["max_sigma"])
+        except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError):
+            loto_max_sigma = None
+        post_dict: dict[str, Any] | None = None
+        post_ess: float | None = None
+        try:
+            post = sample_orbit_posterior(
+                df,
+                res,
+                m1=b.m1,
+                max_period=max(b.max_period * 3.0, res.period * 2.0, 20000.0),
+                n_samples=2000,
+                n_steps=400,
+                burn=100,
+                seed=0,
+            )
+            post_dict = post.to_dict()
+            post_ess = float(post.ess)
+        except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError):
+            post_dict = None
+            post_ess = None
         vrep = verify_discovery(
             df,
             res,
+            loto_max_sigma=loto_max_sigma,
             alias_dbic=res.alias_dbic if res.alias_search_complete else None,
+            ess=post_ess,
+            posterior=post_dict,
             include_extended_pillars=True,
         )
         report = vrep.to_dict()
@@ -227,6 +315,8 @@ def run_benchmark_validation(
             "dbic_vs_jerk": res.dbic_vs_jerk,
             "mass_function": res.mass_function,
             "mass_function_error": res.mass_function_error,
+            "loto_max_sigma": round(loto_max_sigma, 4) if loto_max_sigma is not None else None,
+            "posterior_ess": round(post_ess, 1) if post_ess is not None else None,
             "elapsed_s": round(elapsed_s, 3),
             "max_pull_sigma": None,
             "pulls": None,
@@ -239,18 +329,38 @@ def run_benchmark_validation(
             "verification_n_warn": vrep.n_warn,
             "verification_n_fail": vrep.n_fail,
         }
+        pub: pd.Series | None = None
+        comparison_source: str | None = None
         if run_nss_tap:
             try:
                 pub = fetch_published_orbit(b.source_id, table=b.table, where=b.where)
+                comparison_source = "tap"
+            except (GaiaServiceError, LookupError, OSError, ValueError, TypeError, ArithmeticError) as exc:
+                if nss_cache is not None:
+                    pub = _lookup_nss_cache(nss_cache, b.source_id, b.where)
+                    if pub is not None:
+                        comparison_source = "nss_cache"
+                if pub is None:
+                    entry.update(comparison_status="ERROR", comparison_error=type(exc).__name__)
+        elif nss_cache is not None:
+            pub = _lookup_nss_cache(nss_cache, b.source_id, b.where)
+            if pub is not None:
+                comparison_source = "nss_cache"
+            else:
+                entry["comparison_status"] = "UNAVAILABLE"
+
+        if pub is not None:
+            try:
                 rows, worst = compare_with_published(res, pub)
                 complete = bool(rows) and all(np.isfinite(v["pull"]) for v in rows.values())
                 entry["comparison_status"] = "COMPLETE" if complete else "INCOMPLETE"
+                entry["comparison_source"] = comparison_source
                 if complete:
                     entry["max_pull_sigma"] = round(float(worst), 3)
                 entry["pulls"] = {
                     k: round(float(v["pull"]), 3) if np.isfinite(v["pull"]) else None for k, v in rows.items()
                 }
-            except (GaiaServiceError, LookupError, OSError, ValueError, TypeError, ArithmeticError) as exc:
+            except (KeyError, ValueError, TypeError, ArithmeticError) as exc:
                 entry.update(comparison_status="ERROR", comparison_error=type(exc).__name__)
         out.append(entry)
     return out
@@ -266,6 +376,7 @@ def run_calibration(
     snrs: tuple[float, ...] = (3.0, 6.0, 12.0),
     workers: int = 4,
     run_nss_tap: bool = True,
+    nss_cache_path: str | Path | None = None,
     seed: int = 42,
     out_path: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -392,7 +503,7 @@ def run_calibration(
         if inj_results
     }
 
-    benchmarks = run_benchmark_validation(raw_dir=raw_dir, run_nss_tap=run_nss_tap)
+    benchmarks = run_benchmark_validation(raw_dir=raw_dir, run_nss_tap=run_nss_tap, nss_cache_path=nss_cache_path)
     adv = run_adversarial_stress_test(template, seed=seed)
     n_bench = len(benchmarks)
     n_bench_pass = sum(

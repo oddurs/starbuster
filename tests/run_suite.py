@@ -46,6 +46,7 @@ def main() -> int:
         "unit/test_posterior_support.py",
         "unit/test_prior_catalogs.py",
         "unit/test_psycho_hardening.py",
+        "unit/test_publishability_solvers.py",
         "unit/test_qualification.py",
         "unit/test_residual_calibration.py",
         "unit/test_rv_mode_catalog.py",

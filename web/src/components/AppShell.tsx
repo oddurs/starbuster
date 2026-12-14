@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   BookOpen,
   Columns2,
+  Compass,
   Cpu,
   FileArchive,
   FileText,
@@ -156,6 +157,14 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
                 </li>
                 <li>
                   <Link
+                    href="/planner"
+                    className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
+                  >
+                    Follow-up planner
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/verification"
                     className="transition-colors hover:text-[var(--ink-primary)] hover:underline underline-offset-3"
                   >
@@ -279,6 +288,11 @@ export function AppShell({
           href: "/catalog/compare",
           label: "Compare",
           icon: Columns2,
+        },
+        {
+          href: "/planner",
+          label: "Follow-up planner",
+          icon: Compass,
         },
         {
           href: "/velocities",

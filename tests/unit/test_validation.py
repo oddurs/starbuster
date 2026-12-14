@@ -53,7 +53,9 @@ class PredictionTests(unittest.TestCase):
                 self.assertEqual(fold["status"], "scored")
                 ids = fold["test_transit_ids"]
                 seen.extend(ids)
-                test = points.loc[points.transit_id.astype(str).isin(ids)]
+                is_test = points.transit_id.astype(str).isin(ids)
+                test = points.loc[is_test]
+                train = points.loc[~is_test]
                 self.assertEqual(len(test), fold["n_test"])
                 self.assertEqual(fold["n_train"] + fold["n_test"], len(points))
                 self.assertEqual(fold["orbit"]["k"], 15 if accel else 13)
@@ -72,7 +74,11 @@ class PredictionTests(unittest.TestCase):
                             base=matrix if accel else single_star_columns(test),
                         )
                     residual = test.w.values - matrix @ model["linear"]
-                    var = test.err.values**2 + model["jitter_mas"] ** 2
+                    pred_var = validation._laplace_predictive_variance(
+                        train, test, model, accel if name == "orbit" else True
+                    )
+                    self.assertTrue(np.all(pred_var > 0.0))
+                    var = test.err.values**2 + model["jitter_mas"] ** 2 + pred_var
                     score = float(np.sum(residual**2 / var + np.log(2 * np.pi * var)))
                     self.assertAlmostEqual(score, fold["scores"][name + "_neg2loglik"])
                     totals[name] += score
