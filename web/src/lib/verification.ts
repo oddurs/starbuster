@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { memoizeRegularFile } from "./cache";
-import { resolveResultsDir } from "./results";
+import { resolveResultsDir } from "./results-io";
 
 type Check = { name: string; status: string; detail: string; satisfied: boolean };
 

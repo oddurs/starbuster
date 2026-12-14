@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { memoizeBySignature, memoizeRegularFile, validateRegularFileInDir } from "./cache";
 import { matchesHash } from "./integrity";
-import { parsePythonJson, resolveResultsDir } from "./results";
+import { parsePythonJson, resolveResultsDir } from "./results-io";
 import { currentDraftHashes, readVerification, type Report } from "./verification";
 
 type Query = {

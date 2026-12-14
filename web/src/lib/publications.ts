@@ -21,18 +21,35 @@ import { loadLiveCatalog } from "./results";
 import { readDraft, regularText } from "./integrity";
 import { currentDraftHashes, readVerification } from "./verification";
 import {
+  blockToPlainText,
+  cleanCompanionLatex,
   loadCompanionPaperBundle,
+  parseLatexBlocks,
+  type CompanionCrossRef,
   type CompanionFigure,
   type CompanionPaperBundle,
   type CompanionReportPublication,
+  type CompanionSectionBlock,
+  type LatexInlineNode,
+  type LatexMathNode,
 } from "./companion-papers";
+import {
+  buildBibtexIndex,
+  parseBibtex,
+  type ParsedBibEntry,
+} from "./bibtex";
 import type { Discovery } from "./types";
 
 export type {
+  CompanionCrossRef,
   CompanionFigure,
   CompanionPaperBundle,
   CompanionReportPublication,
+  CompanionSectionBlock,
+  LatexInlineNode,
+  LatexMathNode,
 } from "./companion-papers";
+export type { ParsedBibEntry } from "./bibtex";
 
 export type PublicationTrack =
   | "companion-report"
@@ -69,6 +86,7 @@ export interface StructuredLatexSection {
   id: string;
   heading: string;
   paragraphs: string[];
+  blocks: CompanionSectionBlock[];
 }
 
 export interface StructuredLatexPreview {
@@ -111,6 +129,8 @@ export interface CatalogPreprintPublication {
   artifacts: PublicationArtifact[];
   bibtexCitation: string;
   referencesBibtex: string;
+  references: ParsedBibEntry[];
+  referenceCount: number;
   latexContent: string;
   discoveriesTableTex: string | null;
   latexPreview: StructuredLatexPreview;
@@ -573,58 +593,30 @@ function extractBalancedArgs(input: string, command: string): string[] {
   return results;
 }
 
-function cleanLatexText(raw: string): string {
-  return raw
-    .replace(/(^|\n)\s*%[^\n]*/g, "")
-    .replace(/\\label\{[^}]*\}/g, "")
-    .replace(/\\nodata/g, "—")
-    .replace(/\\arcsec\\?\s*/g, '"')
-    .replace(/\\par\b/g, "\n\n")
-    .replace(/\\url\{([^}]+)\}/g, "$1")
-    .replace(/\\texttt\{([^}]+)\}/g, "$1")
-    .replace(/\\textbf\{([^}]+)\}/g, "$1")
-    .replace(/\\emph\{([^}]+)\}/g, "$1")
-    .replace(/\\mathrm\{([^}]+)\}/g, "$1")
-    .replace(/\\citet\{([^}]+)\}/g, "$1")
-    .replace(/\\citep\{([^}]+)\}/g, "($1)")
-    .replace(/Table~\\ref\{[^}]+\}/g, "Table 1")
-    .replace(/\\ref\{([^}]+)\}/g, "$1")
-    .replace(/\$([^$]+)\$/g, (_, math: string) =>
-      math
-        .replace(/\\mathrm\{([^}]+)\}/g, "$1")
-        .replace(/\^\{\+([^}]+)\}_\{-([^}]+)\}/g, (_m, hi: string, lo: string) =>
-          hi === lo ? ` ± ${hi}` : ` (+${hi}/−${lo})`
-        )
-        .replace(/\^\{-1\}/g, "⁻¹")
-        .replace(/\^\{?\\circ\}?/g, "°")
-        .replace(/\\Delta/g, "Δ")
-        .replace(/\\sigma/g, "σ")
-        .replace(/\\varpi/g, "ϖ")
-        .replace(/\\nu/g, "ν")
-        .replace(/\\psi/g, "ψ")
-        .replace(/\\mu/g, "μ")
-        .replace(/\\ge/g, "≥")
-        .replace(/\\le/g, "≤")
-        .replace(/\\odot/g, "☉")
-        .replace(/\\,/g, " ")
-        .replace(/\\cos/g, "cos")
-        .replace(/\\sin/g, "sin")
-        .replace(/\\log/g, "log")
-        .replace(/\^\{([^}]+)\}/g, "^$1")
-        .replace(/_\{([^}]+)\}/g, "_$1")
-    )
-    .replace(/\\,/g, " ")
-    .replace(/~/g, " ")
-    .replace(/\\_/g, "_")
-    .replace(/\\&/g, "&")
-    .replace(/\\%/g, "%")
-    .replace(/--/g, "–")
-    .replace(/---/g, " — ")
-    .replace(/[ \t]+/g, " ")
-    .trim();
+function cleanLatexText(
+  raw: string,
+  bibIndex: ReadonlyMap<string, ParsedBibEntry> = new Map()
+): string {
+  // Normalize AASTeX asymmetric error intervals before passing through the shared LaTeX parser.
+  const preNormalized = raw.replace(
+    /\$([^$]+)\$/g,
+    (full, math: string) => {
+      if (!/\^\{\+[^}]+\}_\{-[^}]+\}/.test(math)) return full;
+      const converted = math.replace(
+        /\^\{\+([^}]+)\}_\{-([^}]+)\}/g,
+        (_m, hi: string, lo: string) =>
+          hi === lo ? ` \\pm ${hi}` : ` (+${hi}/-${lo})`
+      );
+      return `$${converted}$`;
+    }
+  );
+  return cleanCompanionLatex(preNormalized, { bibIndex });
 }
 
-function parseDeluxeTables(tex: string): StructuredLatexTable[] {
+function parseDeluxeTables(
+  tex: string,
+  bibIndex: ReadonlyMap<string, ParsedBibEntry> = new Map()
+): StructuredLatexTable[] {
   const tables: StructuredLatexTable[] = [];
   const tableRe = /\\begin\{deluxetable\*?\}([\s\S]*?)\\end\{deluxetable\*?\}/g;
   let match: RegExpExecArray | null;
@@ -632,11 +624,13 @@ function parseDeluxeTables(tex: string): StructuredLatexTable[] {
   while ((match = tableRe.exec(tex)) !== null) {
     const body = match[1];
     const captions = extractBalancedArgs(body, "\\tablecaption");
-    const caption = captions[0] ? cleanLatexText(captions[0]) : "Table";
+    const caption = captions[0] ? cleanLatexText(captions[0], bibIndex) : "Table";
 
     const heads = extractBalancedArgs(body, "\\tablehead");
     const colHeadMatches = heads[0]
-      ? extractBalancedArgs(heads[0], "\\colhead").map((c) => cleanLatexText(c))
+      ? extractBalancedArgs(heads[0], "\\colhead").map((c) =>
+          cleanLatexText(c, bibIndex)
+        )
       : [];
 
     // Merge optional second unit row in \tablehead into column labels when paired.
@@ -662,7 +656,9 @@ function parseDeluxeTables(tex: string): StructuredLatexTable[] {
         const trimmed = rawLine.trim();
         if (!trimmed || trimmed.startsWith("%")) continue;
         const withoutBreak = trimmed.replace(/\\\\\s*$/, "");
-        const cells = withoutBreak.split("&").map((cell) => cleanLatexText(cell));
+        const cells = withoutBreak
+          .split("&")
+          .map((cell) => cleanLatexText(cell, bibIndex));
         if (cells.length > 0 && cells.some(Boolean)) {
           rows.push(cells);
         }
@@ -670,7 +666,9 @@ function parseDeluxeTables(tex: string): StructuredLatexTable[] {
     }
 
     const commentArgs = extractBalancedArgs(body, "\\tablecomments");
-    const comments = commentArgs[0] ? cleanLatexText(commentArgs[0]) : null;
+    const comments = commentArgs[0]
+      ? cleanLatexText(commentArgs[0], bibIndex)
+      : null;
 
     tables.push({ caption, columns, rows, comments });
   }
@@ -678,7 +676,10 @@ function parseDeluxeTables(tex: string): StructuredLatexTable[] {
   return tables;
 }
 
-export function parseLatexManuscript(tex: string): StructuredLatexPreview {
+export function parseLatexManuscript(
+  tex: string,
+  bibIndex: ReadonlyMap<string, ParsedBibEntry> = new Map()
+): StructuredLatexPreview {
   const docClassMatch = tex.match(/\\documentclass(?:\[([^\]]*)\])?\{([^}]+)\}/);
   const documentClass = docClassMatch
     ? docClassMatch[1]
@@ -687,13 +688,15 @@ export function parseLatexManuscript(tex: string): StructuredLatexPreview {
     : null;
 
   const titleMatch = tex.match(/\\title\{([\s\S]*?)\}/);
-  const title = titleMatch ? cleanLatexText(titleMatch[1]) : "Untitled manuscript";
+  const title = titleMatch
+    ? cleanLatexText(titleMatch[1], bibIndex)
+    : "Untitled manuscript";
 
   const authorNames = Array.from(tex.matchAll(/\\author\{([^}]+)\}/g)).map((m) =>
-    cleanLatexText(m[1])
+    cleanLatexText(m[1], bibIndex)
   );
   const affiliations = Array.from(tex.matchAll(/\\affiliation\{([^}]+)\}/g)).map(
-    (m) => cleanLatexText(m[1])
+    (m) => cleanLatexText(m[1], bibIndex)
   );
   const authors: PublicationAuthor[] = authorNames.map((name, idx) => ({
     name,
@@ -701,17 +704,38 @@ export function parseLatexManuscript(tex: string): StructuredLatexPreview {
   }));
 
   const abstractMatch = tex.match(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/);
-  const abstract = abstractMatch ? cleanLatexText(abstractMatch[1]) : "";
+  const abstract = abstractMatch
+    ? cleanLatexText(abstractMatch[1], bibIndex).replace(/\s+/g, " ").trim()
+    : "";
 
   const keywordsMatch = tex.match(/\\keywords\{([\s\S]*?)\}/);
   const keywords = keywordsMatch
-    ? cleanLatexText(keywordsMatch[1])
-        .split(/\s+—\s+/)
+    ? cleanLatexText(keywordsMatch[1], bibIndex)
+        .split(/\s*—\s*/)
         .map((k) => k.trim())
         .filter(Boolean)
     : [];
 
-  const tables = parseDeluxeTables(tex);
+  const tables = parseDeluxeTables(tex, bibIndex);
+
+  const tableCrossRefs = new Map<string, CompanionCrossRef>();
+  let tableIdx = 0;
+  for (const tblMatch of tex.matchAll(
+    /\\begin\{deluxetable\*?\}([\s\S]*?)\\end\{deluxetable\*?\}/g
+  )) {
+    tableIdx += 1;
+    const lbl = tblMatch[1].match(/\\label\{([^}]+)\}/);
+    if (lbl) {
+      tableCrossRefs.set(lbl[1].trim(), {
+        kind: "table",
+        number: tableIdx,
+        label: lbl[1].trim(),
+        domId: `table-${tableIdx}`,
+      });
+    }
+  }
+  const ctx = { bibIndex, crossRefs: tableCrossRefs };
+  const equationCounter = { count: 0 };
 
   // Strip tables and bibliography commands before splitting sections.
   const withoutTables = tex
@@ -726,20 +750,17 @@ export function parseLatexManuscript(tex: string): StructuredLatexPreview {
   let secMatch: RegExpExecArray | null;
 
   while ((secMatch = sectionRe.exec(withoutTables)) !== null) {
-    const heading = cleanLatexText(secMatch[1]);
+    const heading = cleanLatexText(secMatch[1], bibIndex);
     const body = secMatch[2];
     const base = slugifyHeading(heading) || "section";
     const count = seen.get(base) ?? 0;
     seen.set(base, count + 1);
     const id = count === 0 ? base : `${base}-${count}`;
 
-    const paragraphs = body
-      .replace(/\\par\b/g, "\n\n")
-      .split(/\n\s*\n/)
-      .map((p) => cleanLatexText(p))
-      .filter(Boolean);
+    const blocks = parseLatexBlocks(body, ctx, equationCounter);
+    const paragraphs = blocks.map(blockToPlainText).filter(Boolean);
 
-    sections.push({ id, heading, paragraphs });
+    sections.push({ id, heading, paragraphs, blocks });
   }
 
   if (sections.length === 0) {
@@ -752,16 +773,14 @@ export function parseLatexManuscript(tex: string): StructuredLatexPreview {
           .replace(/\\author\{[^}]*\}/g, "")
           .replace(/\\affiliation\{[^}]*\}/g, "")
           .replace(/\\keywords\{[\s\S]*?\}/g, "");
-    const paragraphs = rawBody
-      .replace(/\\par\b/g, "\n\n")
-      .split(/\n\s*\n/)
-      .map((p) => cleanLatexText(p))
-      .filter(Boolean);
+    const blocks = parseLatexBlocks(rawBody, ctx, equationCounter);
+    const paragraphs = blocks.map(blockToPlainText).filter(Boolean);
     if (paragraphs.length > 0) {
       sections.push({
         id: "manuscript-text",
         heading: "Manuscript text",
         paragraphs,
+        blocks,
       });
     }
   }
@@ -800,11 +819,13 @@ function loadCatalogPreprint(repoRoot: string): CatalogPreprintPublication | nul
   const submissionBib = readPaperArtifact("submission-bibtex");
   const referencesBib = submissionBib ?? readPaperArtifact("bibtex");
   const referencesBibtex = referencesBib?.content ?? "";
+  const references = parseBibtex(referencesBibtex);
+  const bibIndex = buildBibtexIndex(references);
   const checksumsArtifact = readPaperArtifact("checksums");
   const discoveriesTable = readPaperArtifact("latex");
 
   const shaMap = checksumsArtifact ? parseSha256Sums(checksumsArtifact.content) : {};
-  const latexPreview = parseLatexManuscript(rnaas.content);
+  const latexPreview = parseLatexManuscript(rnaas.content, bibIndex);
 
   const zenodoCreators = Array.isArray(zenodo?.creators)
     ? (zenodo.creators as Array<{ name?: string; affiliation?: string }>)
@@ -1043,6 +1064,8 @@ function loadCatalogPreprint(repoRoot: string): CatalogPreprintPublication | nul
     artifacts,
     bibtexCitation,
     referencesBibtex,
+    references,
+    referenceCount: references.length,
     latexContent: rnaas.content,
     discoveriesTableTex: discoveriesTable?.content ?? null,
     latexPreview,
@@ -1377,7 +1400,7 @@ function companionToFallbackMarkdown(
   }
 
   for (const table of companion.tables) {
-    lines.push(`## Table: ${table.caption}`, "");
+    lines.push(`## Table ${table.number}: ${table.caption}`, "");
     if (table.columns.length > 0) {
       lines.push(`| ${table.columns.join(" | ")} |`);
       lines.push(`| ${table.columns.map(() => "---").join(" | ")} |`);
@@ -1386,6 +1409,15 @@ function companionToFallbackMarkdown(
       }
       lines.push("");
     }
+  }
+
+  if (companion.references.length > 0) {
+    lines.push("## References", "");
+    for (const ref of companion.references) {
+      const link = ref.resolvedUrl ? ` (${ref.resolvedUrl})` : "";
+      lines.push(`- ${ref.formattedReference}${link}`);
+    }
+    lines.push("");
   }
 
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
