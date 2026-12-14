@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -183,12 +184,25 @@ class TestVerificationEngine(unittest.TestCase):
         )
         self.assertIsInstance(rep, VerificationReport)
         self.assertEqual(rep.overall_status, "WARN")
-        self.assertFalse(res_g4.alias_search_complete)
-        self.assertEqual(rep.n_pass, 5)
+        self.assertTrue(res_g4.alias_search_complete)
+        self.assertEqual(rep.n_pass, 6)
         self.assertEqual(rep.to_dict()["n_unavailable"], 1)
-        self.assertEqual(rep.n_warn, 1)
-        self.assertFalse(rep.checks[6].metrics["alias_search_complete"])
+        self.assertEqual(rep.n_warn, 0)
+        self.assertTrue(rep.checks[6].metrics["alias_search_complete"])
         self.assertEqual(rep.n_fail, 0)
+
+        rep_partial = verify_discovery(
+            df_g4,
+            replace(res_g4, alias_search_complete=False),
+            ipd_harmonic=0.02,
+            loto_max_sigma=0.71,
+            alias_dbic=res_g4.alias_dbic,
+            ess=2500.0,
+            neighbor_data={"blend_risk": "NONE", "n_neighbors": 0, "neighbors": []},
+            nss_data={"publication_status": "PUBLISHED_ASTRO", "coverage_status": "COMPLETE"},
+        )
+        self.assertFalse(rep_partial.checks[6].metrics["alias_search_complete"])
+        self.assertEqual(rep_partial.checks[6].status, "WARN")
 
     def test_pillar2_rayleigh_scan_angle_uniformity(self):
         res = _dummy_result()

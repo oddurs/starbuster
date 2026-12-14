@@ -228,6 +228,17 @@ def _require_rank(singular: np.ndarray, n_columns: int) -> None:
         raise ValueError("rank deficient orbital design or Jacobian")
 
 
+def _equilibrated_cov(jac: np.ndarray) -> np.ndarray:
+    """Column-equilibrate Jacobian to unit norms before rank check and covariance inversion."""
+    col_norm = np.linalg.norm(jac, axis=0)
+    if not np.isfinite(col_norm).all() or np.any(col_norm <= 0.0):
+        raise ValueError("rank deficient orbital design or Jacobian")
+    jac_eq = jac / col_norm[None, :]
+    _, sv, vt = np.linalg.svd(jac_eq, full_matrices=False)
+    _require_rank(sv, jac.shape[1])
+    return ((vt.T / sv**2) @ vt) / np.outer(col_norm, col_norm)
+
+
 def linear_fit(matrix: np.ndarray, w: np.ndarray, err: np.ndarray, jitter: float) -> tuple[np.ndarray, np.ndarray]:
     """Weighted linear least-squares solve with excess noise jitter added in quadrature."""
     sigma = np.hypot(err, jitter)
@@ -574,7 +585,9 @@ def _refine_with_jitter(
             break
         jitter = new_jitter
         resid_fn, jac_fn = make_varpro(base, sin_th, cos_th, t_days, w, err, jitter)
-        sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale=[p[0], 0.1, p[0]])
+        sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale="jac")
+        if not _converged(sol) and sol.status == 0 and np.isfinite(sol.x).all():
+            sol = least_squares(resid_fn, sol.x, jac=jac_fn, bounds=bounds, x_scale="jac")
         if not _converged(sol):
             raise RuntimeError("astrometric jitter refit did not converge")
         p = sol.x
@@ -649,7 +662,7 @@ def fit_orbit(
     sol = None
     trial_params: list[np.ndarray] = []
     for cand in starts:
-        trial = least_squares(resid_fn, cand, jac=jac_fn, bounds=bounds, x_scale=[cand[0], 0.1, cand[0]])
+        trial = least_squares(resid_fn, cand, jac=jac_fn, bounds=bounds, x_scale="jac")
         if not _converged(trial):
             continue
         trial_params.append(trial.x.copy())
@@ -674,7 +687,7 @@ def fit_orbit(
             t_days = dt.t.values * DAYS_PER_YEAR
             base = single_star_columns(dt)
             resid_fn, jac_fn = make_varpro(base, sin_th, cos_th, t_days, w, err, jitter)
-            sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale=[p[0], 0.1, p[0]])
+            sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale="jac")
             if not _converged(sol):
                 raise RuntimeError("clipped astrometric refit did not converge")
             p, coef, jitter, mat = _refine_with_jitter(dt, base, sin_th, cos_th, t_days, w, err, sol.x, bounds)
@@ -715,9 +728,7 @@ def fit_orbit(
     full = np.concatenate([p, coef])
     sigma = np.hypot(err, jitter)
     jac = full_jacobian(base, sin_th, cos_th, t_days, sigma, full)
-    _, sv, vt = np.linalg.svd(jac, full_matrices=False)
-    _require_rank(sv, jac.shape[1])
-    cov = (vt.T / sv**2) @ vt
+    cov = _equilibrated_cov(jac)
 
     best, jac_c = _campbell_jacobian(*full[8:12])
     cov_c = jac_c @ cov[8:12, 8:12] @ jac_c.T
@@ -822,7 +833,7 @@ def fit_orbit_with_acceleration(
     sol = None
     trial_params: list[np.ndarray] = []
     for cand in starts:
-        trial = least_squares(resid_fn, cand, jac=jac_fn, bounds=bounds, x_scale=[cand[0], 0.1, cand[0]])
+        trial = least_squares(resid_fn, cand, jac=jac_fn, bounds=bounds, x_scale="jac")
         if not _converged(trial):
             continue
         trial_params.append(trial.x.copy())
@@ -848,7 +859,7 @@ def fit_orbit_with_acceleration(
             base5 = single_star_columns(dt)
             base7 = acceleration_columns(dt, base=base5)
             resid_fn, jac_fn = make_varpro(base7, sin_th, cos_th, t_days, w, err, jitter)
-            sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale=[p[0], 0.1, p[0]])
+            sol = least_squares(resid_fn, p, jac=jac_fn, bounds=bounds, x_scale="jac")
             if not _converged(sol):
                 raise RuntimeError("clipped astrometric refit did not converge")
             p, coef, jitter, mat = _refine_with_jitter(dt, base7, sin_th, cos_th, t_days, w, err, sol.x, bounds)
@@ -903,9 +914,7 @@ def fit_orbit_with_acceleration(
     full = np.concatenate([p, coef])
     sigma = np.hypot(err, jitter)
     jac = full_jacobian(base7, sin_th, cos_th, t_days, sigma, full)
-    _, sv, vt = np.linalg.svd(jac, full_matrices=False)
-    _require_rank(sv, jac.shape[1])
-    cov = (vt.T / sv**2) @ vt
+    cov = _equilibrated_cov(jac)
 
     best, jac_c = _campbell_jacobian(*full[10:14])
     cov_c = jac_c @ cov[10:14, 10:14] @ jac_c.T

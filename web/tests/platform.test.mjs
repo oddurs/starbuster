@@ -52,6 +52,22 @@ import {
 import { listResearchPosts } from "../out/checks/lib/research.js";
 import { buildGlobalSearchIndex } from "../out/checks/lib/search-index.js";
 import {
+  ASTROMETRIC_DEGENERACY_NOTE,
+  AU_PER_DAY_TO_KM_S,
+  GAIA_DR4_EPOCH_BJD,
+  buildObservingListCsv,
+  classifyHemisphere,
+  computeObservingEphemeris,
+  dateToBjd,
+  formatBjdUtc,
+  formatDecSexagesimal,
+  formatRaSexagesimal,
+  getObservatoryAccess,
+  predictPhotocenterK1,
+  propagateEpochSigma,
+  trueAnomalyToMeanAnomaly,
+} from "../out/checks/lib/ephemeris.js";
+import {
   formatBlendRisk,
   formatNicheLabel,
   formatNssBadge,
@@ -557,6 +573,10 @@ test("format helpers, curated research posts, technical reports, and search inde
     index.some((entry) => entry.href === "/catalog/compare"),
     "Expected /catalog/compare route in global search index"
   );
+  assert.ok(
+    index.some((entry) => entry.href === "/planner"),
+    "Expected /planner route in global search index"
+  );
 });
 
 test("bibtex parser decodes accents, nested braces, corporate authors, URLs, and natbib citations", () => {
@@ -900,6 +920,7 @@ test("Open Science sitemap, RSS 2.0 feed, and XML escaping enforce canonical URL
   assert.ok(urls.includes(`${SITE_URL}/publications/gaia-dr4-orbit-candidates-rnaas`));
   assert.ok(urls.includes(`${SITE_URL}/research/academic-scholarly-papers-2026-12-13`));
   assert.ok(urls.includes(`${SITE_URL}/catalog/compare`));
+  assert.ok(urls.includes(`${SITE_URL}/planner`));
 
   const starUrls = urls.filter((u) => u.startsWith(`${SITE_URL}/star/`));
   assert.equal(starUrls.length, 48, "Expected all 48 /star/[source_id] dossiers in sitemap");
@@ -1137,4 +1158,268 @@ test("SSR url-state parsers validate searchParams cleanly without client directi
     ),
     { cat: "draft", q: "", sub: false }
   );
+
+  // Follow-up planner filters (canonical + aliases + invalid fallback)
+  assert.deepEqual(
+    urlState.parsePlannerFilters(
+      urlState.searchParamsRecordToUrlParams({
+        focus: "dark",
+        hemi: "north",
+        mag: "11",
+        q: "BH-025",
+        sort: "k1",
+      })
+    ),
+    { focus: "DARK", hemi: "NORTH", mag: "G11", q: "BH-025", sort: "k1" }
+  );
+  assert.deepEqual(
+    urlState.parsePlannerFilters(
+      urlState.searchParamsRecordToUrlParams({
+        focus: "10/10",
+        hemi: "southern",
+        mag: "g13",
+        sort: "verdict",
+      })
+    ),
+    { focus: "PASS10", hemi: "SOUTH", mag: "G13", q: "", sort: "verification" }
+  );
+  assert.deepEqual(
+    urlState.parsePlannerFilters(
+      urlState.searchParamsRecordToUrlParams({
+        focus: "bogus",
+        hemi: "mars",
+        mag: "99",
+        sort: "unknown",
+      })
+    ),
+    urlState.DEFAULT_PLANNER_FILTERS
+  );
+});
+
+test("observing ephemeris calculates exact quadrature epochs, sigma_t, K1, sexagesimal coords, and astrometric degeneracy honesty", () => {
+  // Exact Gaia DR4 J2017.5 zero-point and deterministic BJD <-> UTC formatting.
+  assert.equal(GAIA_DR4_EPOCH_BJD, 2455197.5 + 7.5 * 365.25);
+  assert.equal(GAIA_DR4_EPOCH_BJD, 2457936.875);
+  const refBjd = dateToBjd("2026-12-15T12:00:00Z");
+  assert.equal(refBjd, 2461390.0);
+  assert.equal(formatBjdUtc(refBjd), "2026-12-15 12:00 UTC");
+  assert.equal(formatBjdUtc(GAIA_DR4_EPOCH_BJD), "2017-07-02 09:00 UTC");
+
+  // Sexagesimal RA/Dec formatting including rollover boundaries.
+  assert.equal(formatRaSexagesimal(0), "00:00:00.00");
+  assert.equal(formatRaSexagesimal(180), "12:00:00.00");
+  assert.equal(formatRaSexagesimal(291.67214440693573), "19:26:41.31");
+  assert.equal(formatRaSexagesimal(359.999999), "00:00:00.00");
+  assert.equal(formatDecSexagesimal(0), "+00:00:00.0");
+  assert.equal(formatDecSexagesimal(-0.000001), "+00:00:00.0");
+  assert.equal(formatDecSexagesimal(-23.580356463756974), "-23:34:49.3");
+  assert.equal(formatDecSexagesimal(89.99999), "+90:00:00.0");
+
+  // Hemisphere & ground-based observatory visibility helpers.
+  assert.equal(classifyHemisphere(30), "Northern");
+  assert.equal(classifyHemisphere(25), "Equatorial");
+  assert.equal(classifyHemisphere(-25), "Equatorial");
+  assert.equal(classifyHemisphere(-30), "Southern");
+  assert.deepEqual(getObservatoryAccess(0), {
+    hemisphere: "Equatorial",
+    northAccessible: true,
+    southAccessible: true,
+    label: "North & South",
+  });
+  assert.equal(getObservatoryAccess(40).northAccessible, true);
+  assert.equal(getObservatoryAccess(40).southAccessible, false);
+  assert.equal(getObservatoryAccess(-40).northAccessible, false);
+  assert.equal(getObservatoryAccess(-40).southAccessible, true);
+
+  // Exact analytical quadrature test for eccentric orbit (e = 0.5, omega = 90 deg, P = 100 d).
+  // nu_max = -90 deg = 270 deg -> E = atan2(-sqrt(0.75), 0.5) = -60 deg = -pi/3
+  // M_max = (-pi/3 - 0.5 * (-sqrt(0.75))) mod 2pi = 2pi - pi/3 + sqrt(3)/4
+  const eTest = 0.5;
+  const omegaDeg = 90;
+  const nuMaxRad = ((-omegaDeg * Math.PI) / 180 + 2 * Math.PI) % (2 * Math.PI);
+  const nuMinRad = ((180 - omegaDeg) * Math.PI) / 180;
+  const expectedMMax = 2 * Math.PI - Math.PI / 3 + Math.sqrt(3) / 4;
+  const expectedMMin = Math.PI / 3 - Math.sqrt(3) / 4;
+  assert.ok(
+    Math.abs(trueAnomalyToMeanAnomaly(nuMaxRad, eTest) - expectedMMax) < 1e-12
+  );
+  assert.ok(
+    Math.abs(trueAnomalyToMeanAnomaly(nuMinRad, eTest) - expectedMMin) < 1e-12
+  );
+
+  // Propagate from T_p = 10 d after J2017.5 over exact cycle count n = 10.
+  const tpBjd = GAIA_DR4_EPOCH_BJD + 10.0;
+  const testRefBjd = tpBjd + 1000.0; // exact start of cycle n = 10
+  const syntheticJoint = {
+    mode: "joint",
+    period: 100.0,
+    period_error: 0.05,
+    eccentricity: eTest,
+    t_periastron: 10.0,
+    t_periastron_error: 0.3,
+    arg_periastron: omegaDeg,
+    inclination: 60.0,
+    semi_major_axis: 2.0,
+    parallax: 4.0,
+    semi_amplitude_kms: 15.0,
+    gamma_kms: -12.5,
+    metadata: { ra: 180.0, dec: 10.0, phot_g_mean_mag: 9.2 },
+  };
+  const jointEphem = computeObservingEphemeris(syntheticJoint, testRefBjd);
+  assert.equal(jointEphem.isValid, true);
+  assert.equal(jointEphem.hasOmegaDegeneracy, false);
+  assert.equal(jointEphem.degeneracyNote, null);
+  assert.equal(jointEphem.rvAmplitude.isPredictedFromPhotocenter, false);
+  assert.equal(jointEphem.rvAmplitude.k1Kms, 15.0);
+  assert.equal(jointEphem.rvAmplitude.peakToPeakKms, 30.0);
+
+  // Next periastron should be right at testRefBjd (n = 10).
+  assert.equal(jointEphem.nextPeriastron.cycleCount, 10);
+  assert.ok(Math.abs(jointEphem.nextPeriastron.bjd - testRefBjd) < 1e-10);
+  assert.ok(
+    Math.abs(
+      jointEphem.nextPeriastron.sigmaDays - Math.hypot(0.3, 10 * 0.05)
+    ) < 1e-12
+  );
+  assert.ok(
+    Math.abs(propagateEpochSigma(10, 0.3, 0.05) - Math.hypot(0.3, 0.5)) < 1e-12
+  );
+
+  // Next quadratures sorted chronologically: RV minimum (M_min ~ 0.614 rad) precedes RV maximum (M_max ~ 5.669 rad).
+  assert.equal(jointEphem.nextQuadratures[0].kind, "rv_min");
+  assert.equal(jointEphem.nextQuadratures[0].label, "RV minimum");
+  assert.equal(jointEphem.nextQuadratures[1].kind, "rv_max");
+  assert.equal(jointEphem.nextQuadratures[1].label, "RV maximum");
+  assert.ok(
+    Math.abs(
+      jointEphem.nextQuadratures[0].bjd -
+        (tpBjd + 100.0 * (10 + expectedMMin / (2 * Math.PI)))
+    ) < 1e-10
+  );
+  assert.ok(
+    Math.abs(
+      jointEphem.nextQuadratures[1].bjd -
+        (tpBjd + 100.0 * (10 + expectedMMax / (2 * Math.PI)))
+    ) < 1e-10
+  );
+
+  // Pure astrometry / triple fits MUST use Quadrature A/B labels + ω+180° degeneracy caveat + photocenter K1.
+  for (const mode of ["astro", "triple"]) {
+    const astroEphem = computeObservingEphemeris(
+      { ...syntheticJoint, mode, semi_amplitude_kms: null },
+      testRefBjd
+    );
+    assert.equal(astroEphem.hasOmegaDegeneracy, true);
+    assert.equal(astroEphem.degeneracyNote, ASTROMETRIC_DEGENERACY_NOTE);
+    assert.equal(astroEphem.rvAmplitude.isPredictedFromPhotocenter, true);
+    const labels = astroEphem.nextQuadratures.map((q) => q.label).sort();
+    assert.deepEqual(labels, ["Quadrature A", "Quadrature B"]);
+    const expectedK1 =
+      (AU_PER_DAY_TO_KM_S * (2 * Math.PI * (2.0 / 4.0)) * Math.sin(Math.PI / 3)) /
+      (100.0 * Math.sqrt(1 - eTest * eTest));
+    assert.ok(Math.abs(astroEphem.rvAmplitude.k1Kms - expectedK1) < 1e-10);
+    assert.ok(
+      Math.abs(astroEphem.rvAmplitude.peakToPeakKms - 2 * expectedK1) < 1e-10
+    );
+  }
+
+  // Verify photocenter K1 formula matches real joint fits in discoveries.json and all 48 candidates compute cleanly.
+  const catalog = loadLiveCatalog();
+  assert.equal(catalog.discoveries.length, 48);
+  for (const d of catalog.discoveries) {
+    const ep = computeObservingEphemeris(d, refBjd);
+    assert.equal(ep.isValid, true, `Expected valid ephemeris for ${d.source_id}`);
+    assert.ok(ep.nextPeriastron.bjd >= refBjd);
+    assert.ok(ep.nextQuadratures[0].bjd >= refBjd);
+    assert.ok(ep.nextQuadratures[0].bjd <= ep.nextQuadratures[1].bjd);
+    if (d.mode === "joint" && typeof d.semi_amplitude_kms === "number") {
+      const predicted = predictPhotocenterK1({
+        semiMajorAxisMas: d.semi_major_axis,
+        parallaxMas: d.parallax,
+        periodDays: d.period,
+        eccentricity: d.eccentricity,
+        inclinationDeg: d.inclination,
+      });
+      assert.ok(
+        Math.abs(predicted - d.semi_amplitude_kms) < 1e-6,
+        `Predicted photocenter K1 mismatch for ${d.designation}: ${predicted} vs ${d.semi_amplitude_kms}`
+      );
+    }
+  }
+
+  // Verify observing-list CSV preserves exact 64-bit string source_id and flags.
+  const csv = buildObservingListCsv([
+    {
+      designation: "BH-025",
+      sourceId: "2259369440143024128",
+      simbadId: "HD 123,456",
+      raSexagesimal: "19:26:41.31",
+      decSexagesimal: "+67:12:34.5",
+      raDeg: 291.672144,
+      decDeg: 67.209583,
+      hemisphere: "Northern",
+      gMag: 13.585,
+      mode: "triple",
+      classification: "dark_compact_candidate",
+      periodDays: 250.12345,
+      periodErrorDays: 0.12,
+      eccentricity: 0.3456,
+      k1Kms: 12.345,
+      peakToPeakKms: 24.69,
+      isPredictedFromPhotocenter: true,
+      nextQuadratureLabel: "Quadrature A",
+      nextQuadratureUtc: "2027-01-10 08:15 UTC",
+      nextQuadratureBjd: 2461415.8438,
+      nextQuadratureSigmaDays: 1.45,
+      nextQuadratureCycleCount: 14,
+      hasOmegaDegeneracy: true,
+      nextPeriastronUtc: "2027-02-05 14:00 UTC",
+      nextPeriastronBjd: 2461442.0833,
+      nssStatus: "No orbit in checked tables",
+      priorStatus: "No prior match",
+      verificationVerdict: "PASS",
+      verificationPassed: 10,
+      verificationTested: 10,
+    },
+  ]);
+  assert.ok(csv.includes("2259369440143024128"));
+  assert.ok(csv.includes('"HD 123,456"'));
+  assert.ok(csv.includes("photocenter_lower_bound"));
+  assert.ok(csv.includes("omega_plus_180_pending_rv"));
+});
+
+test("root Open-Science release metadata files exist, parse cleanly, and contain zero placeholder ORCID or attribution leaks", () => {
+  const citationPath = path.join(REPO_ROOT, "CITATION.cff");
+  const zenodoPath = path.join(REPO_ROOT, ".zenodo.json");
+  const cocPath = path.join(REPO_ROOT, "CODE_OF_CONDUCT.md");
+  const changelogPath = path.join(REPO_ROOT, "CHANGELOG.md");
+
+  for (const fp of [citationPath, zenodoPath, cocPath, changelogPath]) {
+    assert.ok(fs.existsSync(fp), `Missing root Open-Science metadata file: ${fp}`);
+  }
+
+  const citationText = fs.readFileSync(citationPath, "utf8");
+  assert.match(citationText, /^cff-version:\s*1\.2\.0/m);
+  assert.match(citationText, /title:\s*"Stjarna"/);
+  assert.match(citationText, /family-names:\s*"Sigurdsson"/);
+  assert.match(citationText, /given-names:\s*"Oddur"/);
+  assert.match(citationText, /affiliation:\s*"Serre AI"/);
+  assert.match(citationText, /license:\s*MIT/);
+  assert.match(citationText, /https:\/\/github\.com\/oddurs\/stjarna/);
+  assert.match(citationText, /https:\/\/stjarna\.dookie\.cc/);
+  assert.doesNotMatch(citationText, /orcid/i, "No empty or placeholder ORCID fields");
+
+  const zenodo = JSON.parse(fs.readFileSync(zenodoPath, "utf8"));
+  assert.equal(zenodo.upload_type, "software");
+  assert.equal(zenodo.access_right, "open");
+  assert.equal(zenodo.license, "MIT");
+  assert.equal(zenodo.version, "0.1.0");
+  assert.equal(zenodo.creators[0].affiliation, "Serre AI");
+
+  const cocText = fs.readFileSync(cocPath, "utf8");
+  assert.match(cocText, /Contributor Covenant/);
+  assert.doesNotMatch(cocText, /\[INSERT/i);
+
+  const changelogText = fs.readFileSync(changelogPath, "utf8");
+  assert.match(changelogText, /## \[0\.1\.0\]/);
 });

@@ -317,7 +317,7 @@ class TestSolverBugFixesAndInvariants(unittest.TestCase):
             post_j = posterior.sample_orbit_posterior(
                 df_a, near_edge, df_rv=df_v, n_walkers=28, n_steps=30, burn=10, seed=5
             )
-        self.assertEqual(post_j.method, "goodman_weare_mcmc")
+        self.assertIn(post_j.method, ("marginalized_joint_student_t_is", "marginalized_joint_demc"))
         self.assertGreaterEqual(seen["n"], 2)
 
         # LOTO clips out-of-bounds p0_13 coordinates cleanly instead of raising ValueError.

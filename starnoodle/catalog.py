@@ -1440,6 +1440,10 @@ class DiscoveryCatalog:
                 if isinstance(res_obj, RVOrbitResult):
                     raise ValueError("astrometric verification unsupported for rv_only")
                 df_astro = gaia.load_epoch_astrometry(str(astro_path))
+                df_rv = None
+                rv_path = r.get("rv_path")
+                if isinstance(res_obj, JointOrbitResult) and rv_path and Path(str(rv_path)).exists():
+                    df_rv = gaia.load_epoch_rv(str(rv_path))
                 meta = r.get("metadata") or {}
                 post = r.get("posterior") or {}
                 sb1_meta = r.get("sb1_metadata") or {}
@@ -1447,6 +1451,7 @@ class DiscoveryCatalog:
                 rep = verify_discovery(
                     df_astro,
                     res_obj,
+                    df_rv=df_rv,
                     ipd_harmonic=_float_or_none(meta.get("ipd_gof_harmonic_amplitude")),
                     rv_confirmed=bool(r.get("rv_confirmed")),
                     sb1_period=_first_float(meta.get("sb1_period"), sb1_meta.get("period")),

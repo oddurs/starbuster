@@ -106,7 +106,16 @@ class NumericalEvidence(unittest.TestCase):
             sid = benchmark.BENCHMARKS["gaia4"].source_id
             Path(tmp, f"{sid}.epoch_astrometry.csv").touch()
             (row,) = benchmark.run_benchmark_validation(raw_dir=tmp)
-        verify.assert_called_once_with(df, result, alias_dbic=result.alias_dbic, include_extended_pillars=True)
+        verify.assert_called_once()
+        v_args, v_kwargs = verify.call_args
+        self.assertEqual(v_args, (df, result))
+        self.assertEqual(v_kwargs["alias_dbic"], result.alias_dbic)
+        self.assertIs(v_kwargs["include_extended_pillars"], True)
+        self.assertIsNotNone(v_kwargs["loto_max_sigma"])
+        self.assertIsNotNone(v_kwargs["ess"])
+        self.assertIsInstance(v_kwargs["posterior"], dict)
+        self.assertNotIn("neighbor_data", v_kwargs)
+        self.assertNotIn("nss_data", v_kwargs)
         self.assertGreater(row["verification_n_unavailable"], 0)
         self.assertEqual(row["comparison_status"], "ERROR")
         self.assertIsNone(row["max_pull_sigma"])

@@ -69,6 +69,16 @@ const STATIC_ROUTES: readonly SearchIndexItem[] = [
     surface: "workbench",
   },
   {
+    id: "route-planner",
+    group: "routes",
+    title: "Follow-up planner",
+    subtitle: "Spectroscopic quadrature ephemerides, sky access, and observing-list CSV",
+    href: "/planner",
+    keywords: "planner followup follow-up ephemeris quadrature observing target list csv rv telescope",
+    meta: "Workbench",
+    surface: "workbench",
+  },
+  {
     id: "route-velocities",
     group: "routes",
     title: "RV alternatives",

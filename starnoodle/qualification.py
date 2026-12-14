@@ -24,6 +24,12 @@ _VERIFY = (
 )
 _PROVENANCE = ("input_files", "astrometry_mask", "rv_mask", "verification_snapshot", "posterior_snapshot")
 _METHODS = ("marginalized_student_t_is", "marginalized_goodman_weare_mcmc")
+_JOINT_METHODS = (
+    "marginalized_joint_student_t_is",
+    "marginalized_joint_demc",
+    "goodman_weare_mcmc",
+)
+_IS_METHODS = ("marginalized_student_t_is", "marginalized_joint_student_t_is")
 _CV = {"n_folds": 3, "min_period": 10.0, "max_period": 10000.0, "top_k": 6, "max_nfev": 200}
 _POLICY = {
     "version": POLICY_VERSION,
@@ -35,7 +41,7 @@ _POLICY = {
     "exception": "rv_mask is NOT_APPLICABLE only outside joint fits",
     "posterior": {
         "astro_and_triple": _METHODS,
-        "joint": "goodman_weare_mcmc",
+        "joint": _JOINT_METHODS,
         "min_ess": 50,
         "quantiles": "ordered physical period, eccentricity, semi-major axis and parallax",
         "acceptance": "one for importance sampling, strictly between zero and one for MCMC",
@@ -68,11 +74,11 @@ def _posterior_ok(row: Row) -> bool:
     assumptions = _record(post.get("assumptions"))
     method, ess, n, accept = (post.get(k) for k in ("method", "ess", "n_draws", "acceptance_rate"))
     joint = row.get("mode") == "joint"
-    methods = ("goodman_weare_mcmc",) if joint else _METHODS
+    methods = _JOINT_METHODS if joint else _METHODS
     if method not in methods or not (_finite(ess) and type(n) is int and 50 <= ess <= n):
         return False
     # Importance sampling reports 1 by convention. MCMC must have moved and rejected proposals.
-    if not _finite(accept) or not (accept == 1 if method == _METHODS[0] else 0 < accept < 1):
+    if not _finite(accept) or not (accept == 1 if method in _IS_METHODS else 0 < accept < 1):
         return False
     if type(row.get("n_transits")) is not int or row["n_transits"] <= 0:
         return False

@@ -248,7 +248,7 @@ def fit_rv_orbit(
             cand,
             args=(t_days, v_obs, v_err),
             bounds=bounds,
-            x_scale=[cand[0], 0.1, cand[0]],
+            x_scale="jac",
         )
         if not _converged(trial):
             continue
@@ -280,7 +280,7 @@ def fit_rv_orbit(
                 p_cur,
                 args=(t_days, v_obs, sig),
                 bounds=bounds,
-                x_scale=[p_cur[0], 0.1, p_cur[0]],
+                x_scale="jac",
             )
             if not _converged(sol):
                 raise RuntimeError("radial velocity refit did not converge")
