@@ -1,3 +1,4 @@
+import { memoizeBySignature, statSignature, validateRegularFileInDir } from "./cache";
 import { readDraft } from "./integrity";
 import { currentDraftHashes, readVerification } from "./verification";
 import fs from "node:fs";
@@ -201,6 +202,8 @@ function walkMarkdownFiles(dir: string, repoRoot: string, out: string[]): void {
 }
 
 const RUN_PRIORITY: Record<string, number> = {
+  "results/academic-2026-12-13/README.md": 5,
+  "results/scholarly-2026-12-13/README.md": 7,
   "results/broadening-2026-12-12/README.md": 10,
   "results/verification-2026-12-12/README.md": 15,
   "results/rv-modes-2026-12-12/README.md": 20,
@@ -280,66 +283,98 @@ function classifyPath(relPath: string): {
   };
 }
 
+function buildDocumentsSignature(repoRoot: string, relPaths: string[]): string {
+  const parts: string[] = [];
+  const verCheck = validateRegularFileInDir(
+    path.join(repoRoot, "results"),
+    "verification-pipeline.json"
+  );
+  parts.push(`ver:${verCheck.ok ? verCheck.signature : verCheck.error}`);
+
+  for (const relPath of relPaths) {
+    const absPath = path.join(repoRoot, relPath);
+    try {
+      const st = fs.lstatSync(absPath);
+      parts.push(`${relPath}:${statSignature(st)}`);
+      if (relPath.endsWith("/manuscript.md")) {
+        const manifestPath = path.join(path.dirname(absPath), "manifest.json");
+        try {
+          parts.push(`manifest:${statSignature(fs.lstatSync(manifestPath))}`);
+        } catch {
+          parts.push("manifest:missing");
+        }
+      }
+    } catch {
+      parts.push(`${relPath}:missing`);
+    }
+  }
+  return parts.join("|");
+}
+
 export function listResearchDocuments(): ResearchDocumentMeta[] {
   const repoRoot = resolveRepoRoot();
   const relPaths: string[] = [];
   walkMarkdownFiles(path.join(repoRoot, "results"), repoRoot, relPaths);
   walkMarkdownFiles(path.join(repoRoot, "docs"), repoRoot, relPaths);
+  relPaths.sort();
 
-  const report = readVerification();
-  const current = currentDraftHashes(report);
-  const docs: ResearchDocumentMeta[] = [];
-  for (const relPath of relPaths) {
-    const absPath = path.join(repoRoot, relPath);
-    const info = classifyPath(relPath);
-    const draft = info.sourceId && info.dossierHash
-      ? readDraft(path.dirname(absPath), info.sourceId, info.dossierHash)
-      : null;
-    if (!draft && (info.category === "draft" || relPath.includes("/drafts/") || relPath.startsWith("results/writer/"))) continue;
-    const currentDraft = Boolean(draft && typeof report !== "string" &&
-      draft.policy === report.policy_sha256 && current.get(info.sourceId!) === info.dossierHash);
-    const content = draft?.content ?? fs.readFileSync(absPath, "utf8");
-    const words = content
-      .replace(/```[\s\S]*?```/g, " ")
-      .split(/\s+/)
-      .filter(Boolean).length;
-    const fallbackTitle = info.slug.at(-1)?.replace(/[-_]/g, " ") ?? relPath;
+  const signature = buildDocumentsSignature(repoRoot, relPaths);
+  return memoizeBySignature(`research-docs:${repoRoot}`, signature, () => {
+    const report = readVerification();
+    const current = currentDraftHashes(report);
+    const docs: ResearchDocumentMeta[] = [];
+    for (const relPath of relPaths) {
+      const absPath = path.join(repoRoot, relPath);
+      const info = classifyPath(relPath);
+      const draft = info.sourceId && info.dossierHash
+        ? readDraft(path.dirname(absPath), info.sourceId, info.dossierHash)
+        : null;
+      if (!draft && (info.category === "draft" || relPath.includes("/drafts/") || relPath.startsWith("results/writer/"))) continue;
+      const currentDraft = Boolean(draft && typeof report !== "string" &&
+        draft.policy === report.policy_sha256 && current.get(info.sourceId!) === info.dossierHash);
+      const content = draft?.content ?? fs.readFileSync(absPath, "utf8");
+      const words = content
+        .replace(/```[\s\S]*?```/g, " ")
+        .split(/\s+/)
+        .filter(Boolean).length;
+      const fallbackTitle = info.slug.at(-1)?.replace(/[-_]/g, " ") ?? relPath;
 
-    if (info.dossierHash && docs.some((d) => d.dossierHash === info.dossierHash)) continue;
-    docs.push({
-      slug: info.slug,
-      href: `/papers/${info.slug.join("/")}`,
-      relPath,
-      title: extractTitle(content, fallbackTitle),
-      excerpt: extractExcerpt(content),
-      category: info.category,
-      categoryLabel: info.category !== "draft" ? info.categoryLabel :
-        currentDraft ? "Unsubmitted draft" : "Archived draft",
-      currentDraft,
-      date: extractDate(relPath),
-      wordCount: words,
-      readMinutes: Math.max(1, Math.round(words / 220)),
-      parentSlug: info.parentSlug,
-      sourceId: info.sourceId,
-      dossierHash: info.dossierHash,
-      order: info.order,
+      if (info.dossierHash && docs.some((d) => d.dossierHash === info.dossierHash)) continue;
+      docs.push({
+        slug: info.slug,
+        href: `/papers/${info.slug.join("/")}`,
+        relPath,
+        title: extractTitle(content, fallbackTitle),
+        excerpt: extractExcerpt(content),
+        category: info.category,
+        categoryLabel: info.category !== "draft" ? info.categoryLabel :
+          currentDraft ? "Unsubmitted draft" : "Archived draft",
+        currentDraft,
+        date: extractDate(relPath),
+        wordCount: words,
+        readMinutes: Math.max(1, Math.round(words / 220)),
+        parentSlug: info.parentSlug,
+        sourceId: info.sourceId,
+        dossierHash: info.dossierHash,
+        order: info.order,
+      });
+    }
+
+    const categoryRank: Record<DocumentCategory, number> = {
+      draft: 0,
+      run: 1,
+      strategy: 2,
+    };
+
+    docs.sort((a, b) => {
+      const catDiff = categoryRank[a.category] - categoryRank[b.category];
+      if (catDiff !== 0) return catDiff;
+      if (a.order !== b.order) return a.order - b.order;
+      return a.relPath.localeCompare(b.relPath);
     });
-  }
 
-  const categoryRank: Record<DocumentCategory, number> = {
-    draft: 0,
-    run: 1,
-    strategy: 2,
-  };
-
-  docs.sort((a, b) => {
-    const catDiff = categoryRank[a.category] - categoryRank[b.category];
-    if (catDiff !== 0) return catDiff;
-    if (a.order !== b.order) return a.order - b.order;
-    return a.relPath.localeCompare(b.relPath);
+    return docs;
   });
-
-  return docs;
 }
 
 export function getResearchDocumentBySlug(

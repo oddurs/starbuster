@@ -3,6 +3,7 @@ import path from "node:path";
 import { resolveRepoRoot } from "./documents";
 import { loadLiveCatalog } from "./results";
 import { loadCalibrationJson, loadExcludedSystemsJson } from "./paper";
+import { readScholarly } from "./scholarly";
 import { currentDraftHashes, readVerification } from "./verification";
 
 export type ModuleSubsystem =
@@ -88,15 +89,33 @@ function classifyModule(relPath: string): {
   if (
     relPath === "starnoodle/verify.py" ||
     relPath === "starnoodle/evidence.py" ||
+    relPath === "starnoodle/integrity.py" ||
     relPath === "starnoodle/qualification.py" ||
     relPath === "starnoodle/pipeline.py" ||
     relPath === "starnoodle/benchmark.py" ||
     relPath === "starnoodle/residual_calibration.py" ||
-    relPath === "starnoodle/rv_calibration.py"
+    relPath === "starnoodle/rv_calibration.py" ||
+    relPath === "starnoodle/scholarly.py" ||
+    relPath === "starnoodle/literature.py" ||
+    relPath === "starnoodle/prior_catalogs.py"
   ) {
-    return { subsystem: "verification", label: "Verification and calibration" };
+    return { subsystem: "verification", label: "Verification and review" };
   }
   return { subsystem: "pipeline", label: "Catalog and publication" };
+}
+
+export function countFileLines(content: string): number {
+  if (content.length === 0) return 0;
+  return content.replace(/\r?\n$/, "").split(/\r?\n/).length;
+}
+
+export function computeMedian(sortedValues: readonly number[]): number | null {
+  if (sortedValues.length === 0) return null;
+  const mid = Math.floor(sortedValues.length / 2);
+  if (sortedValues.length % 2 === 1) {
+    return sortedValues[mid];
+  }
+  return (sortedValues[mid - 1] + sortedValues[mid]) / 2;
 }
 
 function extractModuleDocstring(content: string): string {
@@ -123,7 +142,7 @@ function scanPythonModules(repoRoot: string): PythonModuleInfo[] {
       } else if (entry.isFile() && entry.name.endsWith(".py")) {
         const relPath = path.relative(repoRoot, full).split(path.sep).join("/");
         const content = fs.readFileSync(full, "utf8");
-        const lines = content.split(/\r?\n/).length;
+        const lines = countFileLines(content);
         const functions = (content.match(/^def\s+[A-Za-z_]/gm) ?? []).length;
         const classes = (content.match(/^class\s+[A-Za-z_]/gm) ?? []).length;
         const { subsystem, label } = classifyModule(relPath);
@@ -152,6 +171,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
 
   const catalog = loadLiveCatalog();
   const verificationReport = readVerification();
+  const scholarlyState = readScholarly();
   const excludedPayload = loadExcludedSystemsJson();
   const calibration = loadCalibrationJson();
 
@@ -192,10 +212,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
     .filter((v): v is number => v !== null)
     .sort((a, b) => a - b);
 
-  const medianEss =
-    essValues.length > 0
-      ? essValues[Math.floor(essValues.length / 2)]
-      : null;
+  const medianEss = computeMedian(essValues);
   const below100 = essValues.filter((v) => v < 100).length;
 
   // Ten-pillar verification aggregate distribution
@@ -295,9 +312,12 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         "Supports niche-specific selection across unmodeled high-RUWE, SB1 compact, acceleration, white-dwarf, M-dwarf, metal-poor giant, and RV+astro populations.",
       ],
       modulePaths: [
+        "starnoodle/sources/__init__.py",
         "starnoodle/sources/gaia_tap.py",
         "starnoodle/sources/datalink.py",
+        "starnoodle/sources/http.py",
         "starnoodle/sources/priority.py",
+        "starnoodle/gaia.py",
         "starnoodle/daemon.py",
         "starnoodle/hunt.py",
       ],
@@ -324,11 +344,13 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         "Retains exact CCD and RV observation masks with SHA-256 hashes for reproducible replay.",
       ],
       modulePaths: [
+        "starnoodle/solvers/__init__.py",
         "starnoodle/solvers/astrometry.py",
         "starnoodle/solvers/radial_velocity.py",
         "starnoodle/solvers/kepler.py",
         "starnoodle/solvers/sb1_seeded.py",
         "starnoodle/solvers/loto.py",
+        "starnoodle/orbit.py",
       ],
       actionHref: "/",
       actionLabel: "Browse candidate orbits",
@@ -438,7 +460,9 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         "Preserves blocked sources and explicit blocker explanations instead of dropping them.",
       ],
       modulePaths: [
+        "starnoodle/integrity.py",
         "starnoodle/evidence.py",
+        "starnoodle/sources/provenance.py",
         "starnoodle/solvers/validation.py",
         "starnoodle/qualification.py",
         "starnoodle/pipeline.py",
@@ -465,6 +489,7 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
         "SHA256SUMS.txt covers the six files in the draft bundle.",
       ],
       modulePaths: [
+        "starnoodle/__init__.py",
         "starnoodle/writer.py",
         "starnoodle/export.py",
         "starnoodle/plots.py",
@@ -473,6 +498,52 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
       ],
       actionHref: "/papers",
       actionLabel: "Read drafts and reports",
+    },
+    {
+      id: "scholarly",
+      order: 8,
+      name: "Scholarly review",
+      role: "Audits passing candidates against Gaia DR4 main/supplementary and DR3 two-body orbit tables, logs Crossref and arXiv query receipts, scores five independent evidence dimensions, and gates author release review.",
+      inputs: "Current screening fits, verification decisions, Gaia release neighbourhood and orbit catalogs, literature receipts, and curated case comparisons",
+      outputs: "Sealed prior-work decisions, search receipts, rubric dimensions, and release blockers in results/scholarly-review.json",
+      metrics:
+        scholarlyState.status === "current"
+          ? [
+              {
+                label: "Candidates reviewed",
+                value: String(scholarlyState.report.summary.candidates),
+              },
+              {
+                label: "Prior orbits found",
+                value: String(scholarlyState.report.summary.known_orbit),
+              },
+              {
+                label: "Author-review ready",
+                value: String(scholarlyState.report.summary.ready_for_author_review),
+              },
+              { label: "Review status", value: "Current" },
+            ]
+          : [
+              { label: "Candidates reviewed", value: String(catalog.summary.passed) },
+              {
+                label: "Review status",
+                value:
+                  scholarlyState.status.charAt(0).toUpperCase() +
+                  scholarlyState.status.slice(1),
+              },
+            ],
+      rules: [
+        "Cross-release matching uses Gaia DR4 neighbourhood probable-match flags rather than numeric ID equality.",
+        "Empty or truncated metadata searches leave novelty unresolved and never establish discovery priority.",
+        "Venue format checks cover RNAAS limits separately and can never override a blocked scientific gate.",
+      ],
+      modulePaths: [
+        "starnoodle/scholarly.py",
+        "starnoodle/literature.py",
+        "starnoodle/prior_catalogs.py",
+      ],
+      actionHref: "/scholarly",
+      actionLabel: "Open scholarly review",
     },
   ];
 

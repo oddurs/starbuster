@@ -32,11 +32,12 @@ from starnoodle.hunt import (
     is_white_dwarf,
     vet_orbit,
 )
-from starnoodle.integrity import atomic_write, fingerprint, posterior_signature, software_manifest
+from starnoodle.integrity import atomic_write, fingerprint, posterior_signature, sanitize_json, software_manifest
 from starnoodle.orbit import (
     JointOrbitResult,
     OrbitResult,
     OrbitWithAccelResult,
+    RVOrbitResult,
     fit_astrometry_for_sb1,
     fit_joint_orbit,
     fit_orbit,
@@ -153,15 +154,19 @@ def _utc_after(seconds: float) -> str:
     return (datetime.now(UTC) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _result_from_dict(mode: str, data: dict[str, Any]) -> OrbitResult:
-    """Reconstruct OrbitResult / JointOrbitResult / OrbitWithAccelResult from stored JSON."""
-    cls: type[OrbitResult]
+def _result_from_dict(mode: str, data: dict[str, Any]) -> OrbitResult | RVOrbitResult:
+    """Reconstruct OrbitResult / JointOrbitResult / OrbitWithAccelResult / RVOrbitResult from stored JSON."""
+    cls: type[OrbitResult] | type[RVOrbitResult]
     if mode == "joint":
         cls = JointOrbitResult
     elif mode == "triple":
         cls = OrbitWithAccelResult
-    else:
+    elif mode == "rv_only":
+        cls = RVOrbitResult
+    elif mode == "astro":
         cls = OrbitResult
+    else:
+        raise ValueError(f"Unsupported fit mode: {mode!r}")
     valid_fields = set(cls.__dataclass_fields__)
     kwargs = {k: v for k, v in data.items() if k in valid_fields}
     return cls(**kwargs)
@@ -231,12 +236,18 @@ def _public_catalog_value(value: Any, key: str = "") -> Any:
     return value
 
 
-def _current_secondary(raw_result: str | None, rv_path: str | None) -> dict[str, Any] | None:
+def _current_secondary(
+    raw_result: str | None,
+    rv_path: str | None,
+    *,
+    software: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """Do not export branch evidence as current after its observations or code change."""
     if raw_result is None:
         return None
     saved = json.loads(raw_result)
-    if saved.get("software") != software_manifest():
+    current_software = software if software is not None else software_manifest()
+    if saved.get("software") != current_software:
         return {"status": "error", "reason": "implementation_changed_since_search", "stale": True, "promoted": False}
     raw_hash = None
     if rv_path is not None:
@@ -578,6 +589,8 @@ def _sample_one_posterior(job: dict[str, Any]) -> tuple[int, str]:
             check_file_identity(job["rv_path"], str(sid))
             df_rv = load_epoch_rv(str(job["rv_path"]))
         res_obj = _result_from_dict(str(job["mode"]), json.loads(str(job["result_json"])))
+        if isinstance(res_obj, RVOrbitResult):
+            raise ValueError("posterior sampling unsupported for rv_only")
         m1 = float(job["m1"]) if job["m1"] is not None else None
         summary = sample_orbit_posterior(df_astro, res_obj, df_rv=df_rv, m1=m1).to_dict()
         if signature != posterior_signature(job):
@@ -1001,8 +1014,8 @@ class DiscoveryCatalog:
         failed = 0
         superseded = 0
         by_id = {j["source_id"]: j for j in jobs}
-        with self._connect() as conn:
-            for o in _screen_jobs(jobs, workers):
+        for o in _screen_jobs(jobs, workers):
+            with self._connect() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 job = by_id[o["source_id"]]
                 old = conn.execute("SELECT result_json FROM fits WHERE source_id=?", (o["source_id"],)).fetchone()
@@ -1094,6 +1107,7 @@ class DiscoveryCatalog:
                 )
                 conn.execute("DELETE FROM eclipse_results WHERE source_id = ?", (o["source_id"],))
                 conn.commit()
+        with self._connect() as conn:
             passed_row = conn.execute(
                 f"SELECT COUNT(*) AS n FROM fits f JOIN targets t ON t.source_id=f.source_id {where} AND f.passed=1",
                 params,
@@ -1243,7 +1257,7 @@ class DiscoveryCatalog:
                         updated_at = ?
                     WHERE source_id = ?
                     """,
-                    (json.dumps(params), m1, teff, now, sid),
+                    (json.dumps(sanitize_json(params), allow_nan=False), m1, teff, now, sid),
                 )
                 if cur.rowcount > 0:
                     updated += 1
@@ -1391,85 +1405,110 @@ class DiscoveryCatalog:
 
         counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
         per_source: dict[str, dict[str, object]] = {}
-        with self._connect() as conn:
-            for r in rows:
-                sid = int(r["source_id"])
-                try:
-                    before = verification_snapshot(r)
-                    astro_path = r.get("astro_path")
-                    if not astro_path or not Path(str(astro_path)).exists():
-                        raise ValueError("missing verification input")
-                    row_fit = conn.execute("SELECT result_json FROM fits WHERE source_id = ?", (sid,)).fetchone()
-                    if row_fit is None or not row_fit["result_json"]:
-                        raise ValueError("missing verification input")
-                    res_obj = _result_from_dict(str(r["mode"]), json.loads(row_fit["result_json"]))
-                    df_astro = gaia.load_epoch_astrometry(str(astro_path))
-                    meta = r.get("metadata") or {}
-                    post = r.get("posterior") or {}
-                    sb1_meta = r.get("sb1_metadata") or {}
-                    sp = r.get("stellar_params") or {}
-                    rep = verify_discovery(
-                        df_astro,
-                        res_obj,
-                        ipd_harmonic=_float_or_none(meta.get("ipd_gof_harmonic_amplitude")),
-                        rv_confirmed=bool(r.get("rv_confirmed")),
-                        sb1_period=_float_or_none(meta.get("sb1_period") or sb1_meta.get("period")),
-                        m1=_float_or_none(r.get("m1") or meta.get("m1")),
-                        m2_dyn=_float_or_none(r.get("m2_dyn_msun")),
-                        dilution_ratio=_float_or_none(r.get("dilution_ratio")),
-                        loto_max_sigma=_float_or_none(r.get("loto_max_sigma")),
-                        alias_dbic=_float_or_none(r.get("alias_dbic")),
-                        ess=_float_or_none(post.get("ess")),
-                        neighbor_data=neighbor_map.get(str(sid)),
-                        nss_data=nss_map.get(str(sid)),
-                        multiwavelength_data=mw_map.get(str(sid)),
-                        bp_rp=_float_or_none(sp.get("bp_rp") or meta.get("bp_rp")),
-                        logg=_float_or_none(sp.get("logg_gspphot")),
-                        e_sb1=_float_or_none(meta.get("sb1_eccentricity") or sb1_meta.get("eccentricity")),
-                        phot_g_mean_mag=_float_or_none(sp.get("phot_g_mean_mag") or meta.get("phot_g_mean_mag")),
-                        parallax_gaia=_float_or_none(sp.get("parallax") or meta.get("parallax")),
-                        parallax_error_gaia=_float_or_none(sp.get("parallax_error")),
-                        ag_gspphot=_float_or_none(sp.get("ag_gspphot")),
-                        ebpminrp_gspphot=_float_or_none(sp.get("ebpminrp_gspphot")),
-                        posterior=post if isinstance(post, dict) and post else None,
-                        include_multiwavelength=True,
-                        include_extended_pillars=True,
-                        base_classification=str(r.get("classification")) if r.get("classification") else None,
-                    )
-                    report = bind_verification(r, rep.to_dict(), before, external)
-                except (
-                    OSError,
-                    ValueError,
-                    KeyError,
-                    TypeError,
-                    ArithmeticError,
-                    RuntimeError,
-                    np.linalg.LinAlgError,
-                ) as exc:
-                    report = {
-                        "overall_status": "ERROR",
-                        "coverage_status": "INCOMPLETE",
-                        "n_pass": 0,
-                        "n_warn": 0,
-                        "n_fail": 0,
-                        "n_tested": 0,
-                        "n_not_applicable": 0,
-                        "n_unavailable": 0,
-                        "n_error": 1,
-                        "checks": [],
-                        "error_type": type(exc).__name__,
-                    }
+        fit_jsons: dict[int, str | None] = {}
+        if rows:
+            with self._connect() as conn:
+                placeholders = ",".join("?" for _ in rows)
+                fit_rows = conn.execute(
+                    f"SELECT source_id, result_json FROM fits WHERE source_id IN ({placeholders})",
+                    [int(r["source_id"]) for r in rows],
+                ).fetchall()
+                fit_jsons = {int(fr["source_id"]): fr["result_json"] for fr in fit_rows}
+
+        for r in rows:
+            sid = int(r["source_id"])
+            try:
+                before = verification_snapshot(r)
+                astro_path = r.get("astro_path")
+                if not astro_path or not Path(str(astro_path)).exists():
+                    raise ValueError("missing verification input")
+                raw_result_json = fit_jsons.get(sid)
+                if not raw_result_json:
+                    raise ValueError("missing verification input")
+                res_obj = _result_from_dict(str(r["mode"]), json.loads(raw_result_json))
+                if isinstance(res_obj, RVOrbitResult):
+                    raise ValueError("astrometric verification unsupported for rv_only")
+                df_astro = gaia.load_epoch_astrometry(str(astro_path))
+                meta = r.get("metadata") or {}
+                post = r.get("posterior") or {}
+                sb1_meta = r.get("sb1_metadata") or {}
+                sp = r.get("stellar_params") or {}
+                rep = verify_discovery(
+                    df_astro,
+                    res_obj,
+                    ipd_harmonic=_float_or_none(meta.get("ipd_gof_harmonic_amplitude")),
+                    rv_confirmed=bool(r.get("rv_confirmed")),
+                    sb1_period=_float_or_none(meta.get("sb1_period") or sb1_meta.get("period")),
+                    m1=_float_or_none(r.get("m1") or meta.get("m1")),
+                    m2_dyn=_float_or_none(r.get("m2_dyn_msun")),
+                    dilution_ratio=_float_or_none(r.get("dilution_ratio")),
+                    loto_max_sigma=_float_or_none(r.get("loto_max_sigma")),
+                    alias_dbic=_float_or_none(r.get("alias_dbic")),
+                    ess=_float_or_none(post.get("ess")),
+                    neighbor_data=neighbor_map.get(str(sid)),
+                    nss_data=nss_map.get(str(sid)),
+                    multiwavelength_data=mw_map.get(str(sid)),
+                    bp_rp=_float_or_none(sp.get("bp_rp") or meta.get("bp_rp")),
+                    logg=_float_or_none(sp.get("logg_gspphot")),
+                    e_sb1=_float_or_none(meta.get("sb1_eccentricity") or sb1_meta.get("eccentricity")),
+                    phot_g_mean_mag=_float_or_none(sp.get("phot_g_mean_mag") or meta.get("phot_g_mean_mag")),
+                    parallax_gaia=_float_or_none(sp.get("parallax") or meta.get("parallax")),
+                    parallax_error_gaia=_float_or_none(sp.get("parallax_error")),
+                    ag_gspphot=_float_or_none(sp.get("ag_gspphot")),
+                    ebpminrp_gspphot=_float_or_none(sp.get("ebpminrp_gspphot")),
+                    posterior=post if isinstance(post, dict) and post else None,
+                    include_multiwavelength=True,
+                    include_extended_pillars=True,
+                    base_classification=str(r.get("classification")) if r.get("classification") else None,
+                )
+                report = bind_verification(r, rep.to_dict(), before, external)
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                ArithmeticError,
+                RuntimeError,
+                np.linalg.LinAlgError,
+            ) as exc:
+                report = {
+                    "overall_status": "ERROR",
+                    "coverage_status": "INCOMPLETE",
+                    "n_pass": 0,
+                    "n_warn": 0,
+                    "n_fail": 0,
+                    "n_tested": 0,
+                    "n_not_applicable": 0,
+                    "n_unavailable": 0,
+                    "n_error": 1,
+                    "checks": [],
+                    "error_type": type(exc).__name__,
+                }
+            with self._connect() as conn:
                 conn.execute("BEGIN IMMEDIATE")
-                current_row = next((item for item in self.query_results() if item["source_id"] == sid), None)
+                cur_row = conn.execute(
+                    """
+                    SELECT t.*, f.classification, f.posterior_json, f.result_json
+                    FROM targets t
+                    JOIN fits f ON f.source_id = t.source_id
+                    WHERE t.source_id = ?
+                    """,
+                    (sid,),
+                ).fetchone()
                 try:
-                    stale = (
-                        current_row is None
-                        or current_row.get("fit_result_sha256") != r.get("fit_result_sha256")
-                        or current_row.get("classification") != r.get("classification")
-                        or current_row.get("posterior") != r.get("posterior")
-                        or current_row.get("metadata") != r.get("metadata")
-                    )
-                except (KeyError, TypeError):
+                    if cur_row is None:
+                        stale = True
+                    else:
+                        cur_res_data = json.loads(cur_row["result_json"]) if cur_row["result_json"] else {}
+                        cur_posterior = json.loads(cur_row["posterior_json"]) if cur_row["posterior_json"] else None
+                        cur_metadata = {c: cur_row[c] for c in _META_COLS if cur_row[c] is not None}
+                        stale = (
+                            fingerprint(cur_res_data) != r.get("fit_result_sha256")
+                            or cur_row["classification"] != r.get("classification")
+                            or cur_posterior != r.get("posterior")
+                            or cur_metadata != r.get("metadata")
+                        )
+                except (KeyError, TypeError, ValueError):
                     stale = True
                 if stale:
                     counts["SUPERSEDED"] = counts.get("SUPERSEDED", 0) + 1
@@ -1503,7 +1542,9 @@ class DiscoveryCatalog:
             raise ValueError(f"Invalid designation prefix: {prefix!r}")
         pat = re.compile(rf"^{re.escape(clean_prefix)}-(\d+)$")
 
+        passed = self.query_results(passed_only=True)
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             existing_rows = conn.execute(
                 "SELECT source_id, designation FROM targets WHERE designation IS NOT NULL AND designation != ''"
             ).fetchall()
@@ -1516,7 +1557,6 @@ class DiscoveryCatalog:
                 if m:
                     max_num = max(max_num, int(m.group(1)))
 
-            passed = self.query_results(passed_only=True)
             v_order = {"PASS": 0, "WARN": 1, "FAIL": 2}
             undesignated = [r for r in passed if int(r["source_id"]) not in assigned]
             undesignated.sort(
@@ -1810,6 +1850,8 @@ class DiscoveryCatalog:
                                 if "source_id" not in (reader.fieldnames or []):
                                     raise ValueError("epoch RV source IDs are required")
                                 rows = list(reader)
+                            if not rows:
+                                raise ValueError("epoch RV file contains no data rows")
                             if any(row["source_id"] != sid for row in rows):
                                 raise ValueError("epoch RV source ID does not match target")
                             points = load_epoch_rv(path)
@@ -1856,7 +1898,13 @@ class DiscoveryCatalog:
                 summary[result["status"]] += 1
         return summary
 
-    def query_results(self, *, niche: str | None = None, passed_only: bool = False) -> list[dict[str, Any]]:
+    def query_results(
+        self,
+        *,
+        niche: str | None = None,
+        passed_only: bool = False,
+        source_id: int | None = None,
+    ) -> list[dict[str, Any]]:
         """Return joined target + fit rows from SQLite sorted by tier and significance."""
         clauses = ["1=1"]
         params: list[object] = []
@@ -1865,6 +1913,9 @@ class DiscoveryCatalog:
             params.append(niche)
         if passed_only:
             clauses.append("f.passed = 1")
+        if source_id is not None:
+            clauses.append("t.source_id = ?")
+            params.append(int(source_id))
         where = " AND ".join(clauses)
 
         with self._connect() as conn:
@@ -1884,6 +1935,11 @@ class DiscoveryCatalog:
                 params,
             ).fetchall()
 
+        software = (
+            software_manifest()
+            if any(r["eclipse_json"] is not None or r["rv_modes_json"] is not None for r in rows)
+            else None
+        )
         out: list[dict[str, Any]] = []
         for r in rows:
             res_data = json.loads(r["result_json"]) if r["result_json"] else {}
@@ -1911,8 +1967,8 @@ class DiscoveryCatalog:
                 "residual_2nd_dbic": r["residual_2nd_dbic"],
                 "posterior": json.loads(r["posterior_json"]) if r["posterior_json"] else None,
                 "verification": json.loads(r["verification_json"]) if r["verification_json"] else None,
-                "eclipse_motion": _current_secondary(r["eclipse_json"], r["astro_path"]),
-                "rv_modes": _current_secondary(r["rv_modes_json"], r["rv_path"]),
+                "eclipse_motion": _current_secondary(r["eclipse_json"], r["astro_path"], software=software),
+                "rv_modes": _current_secondary(r["rv_modes_json"], r["rv_path"], software=software),
                 "stellar_params": json.loads(r["stellar_params_json"]) if r["stellar_params_json"] else None,
                 "reasons": json.loads(r["reasons_json"]) if r["reasons_json"] else [],
                 "metadata": {c: r[c] for c in _META_COLS if r[c] is not None},
@@ -1954,6 +2010,8 @@ class DiscoveryCatalog:
             pdir = Path(plots_dir)
             pdir.mkdir(parents=True, exist_ok=True)
             for r in passed:
+                if r["mode"] == "rv_only":
+                    continue
                 sid = int(r["source_id"])
                 a_path = r.get("astro_path")
                 if not a_path or not Path(str(a_path)).exists():
@@ -1966,6 +2024,8 @@ class DiscoveryCatalog:
                     if len(loaded) > 0:
                         df_rv = loaded
                 res_obj = _result_from_dict(str(r["mode"]), r)
+                if isinstance(res_obj, RVOrbitResult):
+                    continue
                 title_parts = []
                 if r.get("designation"):
                     title_parts.append(str(r["designation"]))
@@ -1986,7 +2046,14 @@ class DiscoveryCatalog:
 
         with self._connect() as conn:
             queued_rows = conn.execute(
-                "SELECT niche, COUNT(*) AS n FROM targets WHERE astro_status != 'ready' GROUP BY niche ORDER BY niche"
+                """
+                SELECT t.niche, COUNT(*) AS n
+                FROM targets t
+                LEFT JOIN fits f ON f.source_id = t.source_id
+                WHERE t.astro_status = 'pending' AND f.source_id IS NULL
+                GROUP BY t.niche
+                ORDER BY t.niche
+                """
             ).fetchall()
         queued = {str(r["niche"]): int(r["n"]) for r in queued_rows}
 

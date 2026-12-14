@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 import {
   loadCalibrationJson,
   loadMethodsSummaryMd,
@@ -325,7 +325,36 @@ export default function MethodsPage() {
           <MetricStrip items={metrics} bordered="bottom" columns={4} />
 
           {liveCalibrationCaveat ? (
-            <Callout tone="neutral" title="Calibration scope">
+            <Callout
+              tone="neutral"
+              title="Calibration scope"
+              actions={
+                <>
+                  <ButtonLink
+                    href="/publications/companion-validation-report"
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Validation companion report
+                  </ButtonLink>
+                  <ButtonLink
+                    href="/api/paper-bundle/pdfs/stjarna-validation.pdf?inline=1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    external
+                    size="sm"
+                    variant="secondary"
+                  >
+                    <span>stjarna-validation.pdf</span>
+                    <ExternalLink
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+                    />
+                  </ButtonLink>
+                </>
+              }
+            >
               {liveCalibrationCaveat}
             </Callout>
           ) : null}
@@ -696,18 +725,37 @@ export default function MethodsPage() {
           <SectionHeader
             as="h2"
             title="Methods summary"
-            description="Formulation and calibration narrative exported from results/paper/methods_summary.md."
+            description="Formulation, solver specification, and calibration narrative from the exported methods summary."
             actions={
-              <div className="flex items-center gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <Link
+                  href="/publications/companion-validation-report"
+                  className="font-medium text-[var(--accent)] hover:underline"
+                >
+                  Validation report
+                </Link>
+                <a
+                  href="/api/paper-bundle/pdfs/stjarna-validation.pdf?inline=1"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                >
+                  <span>stjarna-validation.pdf</span>
+                  <ExternalLink
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    className="h-3 w-3"
+                  />
+                </a>
                 <Link
                   href="/publications"
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-[var(--accent)] hover:underline"
                 >
                   Publications hub
                 </Link>
                 <Link
                   href="/papers"
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-[var(--accent)] hover:underline"
                 >
                   Full report library
                 </Link>

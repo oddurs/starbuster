@@ -7,7 +7,7 @@ import {
   listResearchPosts,
   type ResearchPostKind,
 } from "@/lib/research";
-import { loadLiveCatalog } from "@/lib/results";
+import { loadLiveCatalog, trimCatalogForClient } from "@/lib/results";
 import { loadCalibrationJson } from "@/lib/paper";
 import { buildArchitectureSnapshot } from "@/lib/architecture";
 import { fmtNum, formatMode } from "@/lib/format";
@@ -37,119 +37,6 @@ import {
   type CompletenessData,
 } from "@/components/charts";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
-import type { Discovery, RejectedCandidate } from "@/lib/types";
-
-type RejectedWithMeta = RejectedCandidate & {
-  metadata?: {
-    ra?: number;
-    dec?: number;
-    phot_g_mean_mag?: number;
-  } | null;
-};
-
-function trimDiscoveriesForPlot(discoveries: Discovery[]): Discovery[] {
-  return discoveries.map((d) => ({
-    source_id: d.source_id,
-    designation: d.designation ?? null,
-    custom_name: d.custom_name ?? null,
-    niche: d.niche,
-    mode: d.mode,
-    passed: d.passed,
-    tier: d.tier,
-    classification: d.classification,
-    rv_confirmed: d.rv_confirmed,
-    nss_verified: d.nss_verified,
-    simbad_id: d.simbad_id,
-    simbad_otype: d.simbad_otype,
-    simbad_sp_type: d.simbad_sp_type,
-    simbad_known_binary: d.simbad_known_binary,
-    loto_max_sigma: d.loto_max_sigma,
-    loto_max_dp_rel: d.loto_max_dp_rel,
-    loto_max_de: d.loto_max_de,
-    reasons: d.reasons,
-    metadata: d.metadata,
-    fitted_at: d.fitted_at,
-    period: d.period,
-    period_error: d.period_error,
-    eccentricity: d.eccentricity,
-    eccentricity_error: d.eccentricity_error,
-    t_periastron: d.t_periastron,
-    t_periastron_error: d.t_periastron_error,
-    semi_major_axis: d.semi_major_axis,
-    semi_major_axis_error: d.semi_major_axis_error,
-    inclination: d.inclination,
-    inclination_error: d.inclination_error,
-    arg_periastron: d.arg_periastron,
-    arg_periastron_error: d.arg_periastron_error,
-    pos_ascending_node: d.pos_ascending_node,
-    pos_ascending_node_error: d.pos_ascending_node_error,
-    parallax: d.parallax,
-    parallax_error: d.parallax_error,
-    pmra: d.pmra,
-    pmra_error: d.pmra_error,
-    pmdec: d.pmdec,
-    pmdec_error: d.pmdec_error,
-    mass_function: d.mass_function,
-    mass_function_error: d.mass_function_error,
-    jitter: d.jitter,
-    rms_mas: d.rms_mas,
-    single_star_rms_mas: d.single_star_rms_mas,
-    n_transits: d.n_transits,
-    n_ccd_kept: d.n_ccd_kept,
-    n_ccd_total: d.n_ccd_total,
-    tuwe_single: d.tuwe_single,
-    tuwe_orbit: d.tuwe_orbit,
-    dbic: d.dbic,
-    dbic_vs_single: d.dbic_vs_single,
-    dbic_vs_accel: d.dbic_vs_accel,
-    dbic_vs_jerk: d.dbic_vs_jerk,
-    max_phase_gap: d.max_phase_gap,
-    n_cycles: d.n_cycles,
-    significance: d.significance,
-    alias_dbic: d.alias_dbic,
-    verification: d.verification
-      ? {
-          overall_status: d.verification.overall_status,
-          n_pass: d.verification.n_pass,
-          n_warn: d.verification.n_warn,
-          n_fail: d.verification.n_fail,
-          checks: [],
-        }
-      : null,
-    elapsed_s: d.elapsed_s,
-    plot_path: d.plot_path,
-    plot_url: d.plot_url,
-  }));
-}
-
-function trimRejectedForPlot(rejected: RejectedCandidate[]): RejectedCandidate[] {
-  return rejected.map((r) => {
-    const withMeta = r as RejectedWithMeta;
-    const base: RejectedWithMeta = {
-      source_id: r.source_id,
-      niche: r.niche,
-      mode: r.mode,
-      passed: r.passed,
-      tier: r.tier,
-      reasons: r.reasons,
-      period: r.period,
-      significance: r.significance,
-      dbic_vs_single: r.dbic_vs_single,
-      dbic_vs_jerk: r.dbic_vs_jerk,
-      tuwe_single: r.tuwe_single,
-      tuwe_orbit: r.tuwe_orbit,
-      eccentricity: r.eccentricity,
-    };
-    if (withMeta.metadata) {
-      base.metadata = {
-        ra: withMeta.metadata.ra,
-        dec: withMeta.metadata.dec,
-        phot_g_mean_mag: withMeta.metadata.phot_g_mean_mag,
-      };
-    }
-    return base;
-  });
-}
 
 export const dynamic = "force-dynamic";
 
@@ -252,12 +139,12 @@ function parseCompleteness(
 function renderContextualFigure(slug: string) {
   if (slug === "broadening-2026-12-12") {
     try {
-      const catalog = loadLiveCatalog();
+      const catalog = trimCatalogForClient(loadLiveCatalog());
       return (
         <section aria-label="Contextual catalog figure" className="space-y-2">
           <PeriodEccentricityPlot
-            discoveries={trimDiscoveriesForPlot(catalog.discoveries)}
-            rejected={trimRejectedForPlot(catalog.rejected)}
+            discoveries={catalog.discoveries}
+            rejected={catalog.rejected}
             figureNumber={1}
             title="Live Gaia DR4 period–eccentricity catalog including broadened niche passes"
           />
@@ -349,12 +236,12 @@ function renderContextualFigure(slug: string) {
 
   if (slug === "search-2026-12-11") {
     try {
-      const catalog = loadLiveCatalog();
+      const catalog = trimCatalogForClient(loadLiveCatalog());
       return (
         <section aria-label="Contextual sky map figure" className="space-y-2">
           <SkyMapPlot
-            discoveries={trimDiscoveriesForPlot(catalog.discoveries)}
-            rejected={trimRejectedForPlot(catalog.rejected)}
+            discoveries={catalog.discoveries}
+            rejected={catalog.rejected}
             figureNumber={1}
             title="Equatorial sky distribution of screened Gaia DR4 targets"
           />
@@ -619,7 +506,7 @@ export default async function ResearchPostPage(context: {
                 <FileText
                   strokeWidth={1.6}
                   aria-hidden="true"
-                  className="h-3.5 w-3.5 text-zinc-400"
+                  className="h-3.5 w-3.5 text-[var(--ink-muted)]"
                 />
                 <span>Sibling sub-reports ({post.subReports.length})</span>
               </div>

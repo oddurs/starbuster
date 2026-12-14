@@ -103,11 +103,13 @@ def _fetch(provider: str, url: str, token: str, timeout: float) -> bytes:
     if provider == "ads":
         request.add_unredirected_header("Authorization", "Bearer " + token)
     with _LOCK:
-        delay = _NEXT.get(provider, 0) - time.monotonic()
-        if delay > 0:
-            time.sleep(delay)
-        _NEXT[provider] = time.monotonic() + _INTERVAL[provider]
-        return http_fetch(request, timeout=timeout, retries=1, backoff=0, label=provider)
+        now = time.monotonic()
+        scheduled = max(now, _NEXT.get(provider, 0.0))
+        _NEXT[provider] = scheduled + _INTERVAL[provider]
+        delay = scheduled - now
+    if delay > 0:
+        time.sleep(delay)
+    return http_fetch(request, timeout=timeout, retries=1, backoff=0, label=provider)
 
 
 def _records(provider: str, raw: bytes) -> tuple[int, list[Any]]:

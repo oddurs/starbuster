@@ -13,6 +13,7 @@ import pandas as pd
 from scipy.stats import beta
 
 from starnoodle.hunt import VettingCriteria, vet_orbit
+from starnoodle.integrity import atomic_write, sanitize_json
 from starnoodle.solvers.astrometry import (
     acceleration_columns,
     compare_with_published,
@@ -426,10 +427,6 @@ def run_calibration(
     }
 
     if out_path is not None:
-        dest = Path(out_path)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        tmp = dest.with_suffix(dest.suffix + ".tmp")
-        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        tmp.replace(dest)
+        atomic_write(out_path, json.dumps(sanitize_json(payload), indent=2, allow_nan=False))
 
     return payload

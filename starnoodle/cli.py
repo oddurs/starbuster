@@ -26,6 +26,7 @@ from starnoodle.gaia import (
     load_epoch_rv,
 )
 from starnoodle.hunt import fetch_and_hunt, format_hunt_markdown, format_hunt_report, hunt_directory
+from starnoodle.integrity import atomic_write
 from starnoodle.orbit import (
     ELEMENTS,
     JointOrbitResult,
@@ -166,7 +167,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Fit primary orbit and screen astrometric residuals for a 2nd periodic companion",
     )
     parser.add_argument("--out-dir", type=Path, default=None, help="Output directory for --fetch-hunt downloads")
-    parser.add_argument("--limit", type=int, default=10, help="Maximum candidates to query in --fetch-hunt")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Maximum candidates to query or harvest (default: 10 for --fetch-hunt/--harvest, unlimited for --cycle)",
+    )
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR, help="Directory containing CSVs")
     parser.add_argument("--max-period", type=float, default=None, help="Maximum search period in days")
     parser.add_argument("--min-period", type=float, default=10.0, help="Minimum search period in days")
@@ -228,7 +234,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--refresh-rv-modes", action="store_true", help="Repeat cached RV searches, including exhausted retries"
     )
     parser.add_argument(
-        "--verify-all", action="store_true", help="Run 7-pillar verification engine on all passed discoveries in --db"
+        "--verify-all",
+        action="store_true",
+        help="Run 10-pillar verification engine on all passed discoveries in --db",
     )
     parser.add_argument(
         "--verify-catalogs",
@@ -296,7 +304,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run FAR + injection-recovery + benchmark calibration and write JSON",
     )
     parser.add_argument(
-        "--export-paper", type=Path, default=None, help="Export AASTeX/BibTeX/ECSV/VOTable/provenance bundle for --db"
+        "--export-paper",
+        nargs="?",
+        const=Path("results/paper"),
+        type=Path,
+        default=None,
+        help="Export AASTeX/BibTeX/ECSV/VOTable/provenance bundle for --db (default: results/paper)",
     )
     parser.add_argument(
         "--export-submission",
@@ -333,6 +346,34 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.no_writer and not args.daemon:
+        parser.error("--no-writer requires --daemon")
+    db_only_flags = [
+        flag
+        for flag, active in (
+            ("--status", args.status),
+            ("--verify-all", args.verify_all),
+            ("--export-paper", args.export_paper is not None),
+            ("--export-submission", args.export_submission is not None),
+            ("--ingest", bool(args.ingest)),
+            ("--harvest", args.harvest),
+            ("--screen", args.screen),
+            ("--verify-nss", args.verify_nss),
+            ("--crossmatch-simbad", args.crossmatch_simbad),
+            ("--cycle", args.cycle),
+            ("--attach-stellar", args.attach_stellar is not None),
+            ("--sample-posteriors", args.sample_posteriors),
+            ("--assign-designations", args.assign_designations),
+            ("--name", args.name is not None),
+            ("--designation", args.designation is not None),
+            ("--daemon", args.daemon),
+            ("--json-out", args.json_out is not None),
+            ("--plots-dir", args.plots_dir is not None),
+        )
+        if active
+    ]
+    if db_only_flags and args.db is None:
+        parser.error(f"{', '.join(db_only_flags)} requires --db (e.g. --db data/discoveries.db)")
     scholarly_mode = (
         args.scholarly_review is not None or args.verify_and_write is not None or (args.daemon and not args.no_writer)
     )
@@ -361,8 +402,6 @@ def main(argv: list[str] | None = None) -> int:
             or args.targets
         ):
             parser.error("run --scholarly-review separately from other command modes")
-    if args.no_writer and not args.daemon:
-        parser.error("--no-writer requires --daemon")
     if args.verify_and_write is not None:
         if args.db is None:
             parser.error("--verify-and-write requires --db")
@@ -544,7 +583,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cycle:
             summary["cycle"] = cat.cycle(
                 budget_seconds=args.budget,
-                limit=args.limit if args.limit != 10 else None,
+                limit=args.limit,
                 workers=args.workers,
                 md_path=args.report,
                 json_path=args.json_out,
@@ -561,7 +600,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(summary, indent=2))
             return 0
         if args.harvest:
-            summary["harvest"] = cat.harvest(limit=args.limit, use_rv=True)
+            summary["harvest"] = cat.harvest(limit=args.limit if args.limit is not None else 10, use_rv=True)
         if args.attach_stellar is not None:
             summary["attach_stellar"] = cat.attach_stellar_params(args.attach_stellar)
         if args.screen:
@@ -677,17 +716,16 @@ def main(argv: list[str] | None = None) -> int:
         candidates = fetch_and_hunt(
             args.fetch_hunt,
             out_dir,
-            limit=args.limit,
+            limit=args.limit if args.limit is not None else 10,
             max_period=args.max_period,
             min_period=args.min_period,
             clip_sigma=args.clip_sigma,
             transit_clip_sigma=args.transit_clip_sigma,
         )
         if args.report is not None:
-            args.report.parent.mkdir(parents=True, exist_ok=True)
-            args.report.write_text(
+            atomic_write(
+                args.report,
                 format_hunt_markdown(candidates, title=f"Gaia DR4 Orbit Hunt ({args.fetch_hunt}): {out_dir}"),
-                encoding="utf-8",
             )
         if args.json:
             print(json.dumps([c.to_dict() for c in candidates], indent=2))
@@ -706,10 +744,9 @@ def main(argv: list[str] | None = None) -> int:
             transit_clip_sigma=args.transit_clip_sigma,
         )
         if args.report is not None:
-            args.report.parent.mkdir(parents=True, exist_ok=True)
-            args.report.write_text(
+            atomic_write(
+                args.report,
                 format_hunt_markdown(candidates, title=f"Gaia DR4 Orbit Hunt: {args.hunt}"),
-                encoding="utf-8",
             )
         if args.json:
             print(json.dumps([c.to_dict() for c in candidates], indent=2))

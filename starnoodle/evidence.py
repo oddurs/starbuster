@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import json
-import math
 from pathlib import Path
 from typing import Any, cast
 
 from starnoodle.gaia import load_epoch_astrometry, load_epoch_rv
-from starnoodle.integrity import fit_is_current, posterior_signature, software_manifest
+from starnoodle.integrity import (
+    fingerprint,
+    fit_is_current,
+    posterior_signature,
+    runtime_dependencies,
+)
+from starnoodle.integrity import source_hashes as _integrity_source_hashes
 from starnoodle.solvers.astrometry import ObservationMask, _restore_observations
 
 Row = dict[str, Any]
@@ -18,27 +22,11 @@ Row = dict[str, Any]
 
 def digest(value: Any) -> str:
     """Hash scientific values independently of JSON whitespace and nonfinite encodings."""
-
-    def clean(item: Any) -> Any:
-        if isinstance(item, dict):
-            return {str(k): clean(v) for k, v in item.items()}
-        if isinstance(item, (list, tuple)):
-            return [clean(v) for v in item]
-        if isinstance(item, float) and not math.isfinite(item):
-            return {"nonfinite": str(item)}
-        return item
-
-    return hashlib.sha256(
-        json.dumps(clean(value), sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
+    return fingerprint(value)
 
 
 def source_hashes() -> dict[str, str]:
-    root = Path(__file__).parent
-    return {
-        str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(root.rglob("*.py"))
-    }
+    return _integrity_source_hashes()
 
 
 def verification_snapshot(row: Row) -> Row:
@@ -63,7 +51,7 @@ def verification_snapshot(row: Row) -> Row:
         "candidate_sha256": digest({k: v for k, v in row.items() if k not in ignored}),
         "files": files,
         "software": source_hashes(),
-        "runtime": software_manifest()["dependencies"],
+        "runtime": runtime_dependencies(),
     }
     return {**state, "signature": digest(state)}
 
@@ -101,8 +89,13 @@ def check_file_identity(path: str | Path, source_id: str) -> None:
         reader = csv.DictReader(line for line in stream if not line.startswith("#"))
         if "source_id" not in (reader.fieldnames or []):
             raise ValueError("epoch source IDs are required")
-        if any(row["source_id"] != source_id for row in reader):
-            raise ValueError("epoch source ID does not match candidate")
+        n_rows = 0
+        for row in reader:
+            n_rows += 1
+            if row["source_id"] != source_id:
+                raise ValueError("epoch source ID does not match candidate")
+        if n_rows == 0:
+            raise ValueError("epoch file contains no data rows")
 
 
 def assess_provenance(row: Row) -> Row:

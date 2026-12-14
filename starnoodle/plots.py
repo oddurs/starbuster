@@ -1,4 +1,4 @@
-"""SVG SVG diagnostic plots for Gaia DR4 orbits."""
+"""SVG diagnostic plots for Gaia DR4 orbits."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from starnoodle.integrity import atomic_write
 from starnoodle.solvers.astrometry import (
     OrbitResult,
     OrbitWithAccelResult,
@@ -487,5 +488,5 @@ def save_discovery_svg(
         clip_sigma=clip_sigma,
         transit_clip_sigma=transit_clip_sigma,
     )
-    dest.write_text(content, encoding="utf-8")
+    atomic_write(dest, content)
     return dest

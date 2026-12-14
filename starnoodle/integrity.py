@@ -28,14 +28,31 @@ def fingerprint(value: Any) -> str:
     ).hexdigest()
 
 
-def software_manifest() -> dict[str, Any]:
+def sanitize_json(value: Any) -> Any:
+    """Replace non-finite floats with None for strict RFC-8259 JSON serialization."""
+    if isinstance(value, dict):
+        return {k: sanitize_json(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sanitize_json(v) for v in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def source_hashes() -> dict[str, str]:
     root = Path(__file__).parent
+    return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*.py"))}
+
+
+def runtime_dependencies() -> dict[str, str]:
+    return {name: version(name) for name in ("numpy", "scipy", "pandas", "astropy", "astroquery")}
+
+
+def software_manifest() -> dict[str, Any]:
     return {
-        "sources": {
-            str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*.py"))
-        },
+        "sources": source_hashes(),
         "python": platform.python_version(),
-        "dependencies": {name: version(name) for name in ("numpy", "scipy", "pandas", "astropy", "astroquery")},
+        "dependencies": runtime_dependencies(),
     }
 
 
@@ -80,15 +97,13 @@ def fit_is_current(row: dict[str, Any]) -> bool:
     return fingerprint(current) == row["data_signature"]
 
 
-def atomic_write(path: str | Path, content: str) -> None:
-    """Publish a complete UTF-8 file and remove only the temporary file on failure."""
+def atomic_write_bytes(path: str | Path, content: bytes) -> None:
+    """Publish a complete binary file and remove only the temporary file on failure."""
     dest = Path(path)
     dest.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=dest.parent, prefix=f".{dest.name}-", delete=False
-        ) as stream:
+        with tempfile.NamedTemporaryFile(mode="wb", dir=dest.parent, prefix=f".{dest.name}-", delete=False) as stream:
             temporary = Path(stream.name)
             stream.write(content)
             stream.flush()
@@ -97,3 +112,8 @@ def atomic_write(path: str | Path, content: str) -> None:
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def atomic_write(path: str | Path, content: str) -> None:
+    """Publish a complete UTF-8 file and remove only the temporary file on failure."""
+    atomic_write_bytes(path, content.encode("utf-8"))

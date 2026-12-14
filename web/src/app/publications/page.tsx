@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download, ExternalLink } from "lucide-react";
 import { loadPublicationsCatalog } from "@/lib/publications";
 import { PUBLICATIONS_COPY } from "@/lib/copy";
 import { fmtNum, fmtValErr } from "@/lib/format";
@@ -8,6 +8,7 @@ import {
   Badge,
   ButtonLink,
   Callout,
+  CopyButton,
   EmptyState,
   MetricStrip,
   SectionHeader,
@@ -17,6 +18,7 @@ import {
   PublicationCitationBar,
   type PublicationDownloadLink,
 } from "@/components/PublicationCitationBar";
+import { CompanionFigureGallery } from "@/components/CompanionFigureGallery";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,20 @@ function cleanDraftHeading(title: string): string {
 
 export default function PublicationsPage() {
   const catalog = loadPublicationsCatalog();
-  const { catalogPreprint, candidateDrafts, technicalReports, counts } = catalog;
+  const {
+    companionBundle,
+    companionReports,
+    companionFigures,
+    catalogPreprint,
+    candidateDrafts,
+    technicalReports,
+    counts,
+  } = catalog;
+
+  const companionReportTitles: Record<string, string> = {};
+  for (const report of companionReports) {
+    companionReportTitles[report.slug] = report.shortTitle;
+  }
 
   const preprintDownloads: PublicationDownloadLink[] = [];
   if (catalogPreprint) {
@@ -77,9 +92,23 @@ export default function PublicationsPage() {
           description={PUBLICATIONS_COPY.lead}
           meta={
             <>
+              {counts.companionReports > 0 ? (
+                <span>
+                  {counts.companionReports} checked companion{" "}
+                  {counts.companionReports === 1 ? "report" : "reports"}
+                </span>
+              ) : null}
+              {counts.companionFigures > 0 ? (
+                <span>
+                  {counts.companionFigures} reproducible vector{" "}
+                  {counts.companionFigures === 1 ? "figure" : "figures"}
+                </span>
+              ) : null}
               <span>
                 {counts.preprints}{" "}
-                {counts.preprints === 1 ? "catalog preprint" : "catalog preprints"}
+                {counts.preprints === 1
+                  ? "catalog preprint"
+                  : "catalog preprints"}
               </span>
               <span>
                 {counts.candidateDrafts}{" "}
@@ -93,13 +122,6 @@ export default function PublicationsPage() {
                   ? "technical report"
                   : "technical reports"}
               </span>
-              {counts.totalVettedSystems > 0 ? (
-                <span>
-                  {counts.publishableCatalogSystems} included in draft /{" "}
-                  {counts.excludedCatalogSystems} excluded of{" "}
-                  {counts.totalVettedSystems} screening passes
-                </span>
-              ) : null}
             </>
           }
         />
@@ -117,7 +139,217 @@ export default function PublicationsPage() {
         />
       ) : (
         <div className="space-y-16">
-          {/* Track 1: Catalog Preprint & Data Release */}
+          {/* Primary Track: Three Checked Companion Reports (Unsubmitted, 13 Dec 2026) */}
+          {companionBundle && companionReports.length > 0 ? (
+            <section
+              id="companion-reports"
+              aria-labelledby="track-companion-heading"
+              className="space-y-6"
+            >
+              <SectionHeader
+                id="track-companion-heading"
+                as="h2"
+                title="Three checked companion reports (unsubmitted, 13 Dec 2026)"
+                description="Typeset technical audit reports backed by SHA-256 sealed source bundles, reproducible vector figures, and JSON-pointer claim ledgers."
+                actions={
+                  companionBundle.dogfoodReport ? (
+                    <a
+                      href={companionBundle.dogfoodReport.inlineHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="editorial-link inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)]"
+                    >
+                      <span>OpenTeX field-test report</span>
+                      <ExternalLink
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                        className="h-3 w-3"
+                      />
+                    </a>
+                  ) : undefined
+                }
+              />
+
+              <Callout
+                tone="neutral"
+                title="Shared evidence scope and zero confirmed discoveries"
+              >
+                <p>{companionBundle.framing.sharedEvidenceNote}</p>
+                <p className="mt-1.5 text-xs leading-5 text-[var(--ink-secondary)]">
+                  {companionBundle.framing.auditScopeNote}
+                </p>
+              </Callout>
+
+              <MetricStrip
+                layout="inline"
+                bordered="top-bottom"
+                items={[
+                  {
+                    label: "companion reports",
+                    value: companionBundle.totals.reports,
+                  },
+                  {
+                    label: "vector figures",
+                    value: companionBundle.totals.figures,
+                  },
+                  {
+                    label: "machine-checked claims",
+                    value: companionBundle.totals.claims,
+                  },
+                  {
+                    label: "exact evidence values",
+                    value:
+                      companionBundle.totals.evidenceValues.toLocaleString(),
+                  },
+                  {
+                    label: "sealed files",
+                    value: companionBundle.totals.sealedFiles,
+                  },
+                ]}
+              />
+
+              <ol className="divide-y divide-[var(--border-default)] border-b border-[var(--border-default)]">
+                {companionReports.map((report) => (
+                  <li key={report.slug} className="space-y-4 py-6 first:pt-2">
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold leading-snug text-[var(--ink-primary)] sm:text-xl">
+                        <Link href={report.href} className="editorial-link">
+                          {report.title}
+                        </Link>
+                      </h3>
+                      {report.subtitle ? (
+                        <p className="text-sm leading-6 text-[var(--ink-secondary)]">
+                          {report.subtitle}
+                        </p>
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
+                        <Badge tone="warn">Unsubmitted</Badge>
+                        <span className="font-medium text-[var(--ink-primary)]">
+                          {formatAuthors(report.authors)}
+                        </span>
+                        <time dateTime={report.date}>{report.date}</time>
+                        <span>{report.pageCount} pages</span>
+                        <span>
+                          {report.claimLedgerSummary.claimCount} claims ·{" "}
+                          {report.claimLedgerSummary.evidenceValueCount.toLocaleString()}{" "}
+                          evidence values
+                        </span>
+                        <span>
+                          PDF{" "}
+                          <code className="font-code text-[11px] text-[var(--ink-primary)]">
+                            {report.pdf.sha256.slice(0, 12)}
+                          </code>
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="max-w-3xl text-sm leading-6 text-[var(--ink-secondary)]">
+                      {report.abstractText}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <ButtonLink
+                        href={report.href}
+                        variant="secondary"
+                        size="sm"
+                      >
+                        <span>Read report</span>
+                        <ArrowRight
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
+                      </ButtonLink>
+                      <ButtonLink
+                        href={report.pdf.inlineHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        external
+                        variant="secondary"
+                        size="sm"
+                      >
+                        <span>Open PDF</span>
+                        <ExternalLink
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+                        />
+                      </ButtonLink>
+                      <ButtonLink
+                        href={report.pdf.downloadHref}
+                        download={report.pdf.filename}
+                        variant="secondary"
+                        size="sm"
+                      >
+                        <Download
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+                        />
+                        <span>Download PDF</span>
+                      </ButtonLink>
+                      <ButtonLink
+                        href={report.sourceZip.downloadHref}
+                        download={report.sourceZip.filename}
+                        variant="secondary"
+                        size="sm"
+                      >
+                        <Download
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+                        />
+                        <span>LaTeX ZIP</span>
+                      </ButtonLink>
+                      <ButtonLink
+                        href={report.claimsHref}
+                        download={`${report.id}-claims.json`}
+                        variant="secondary"
+                        size="sm"
+                      >
+                        <Download
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+                        />
+                        <span>Claims JSON</span>
+                      </ButtonLink>
+                      <CopyButton
+                        text={report.bibtexCitation}
+                        label="Copy BibTeX"
+                        copiedLabel="Copied BibTeX"
+                        variant="secondary"
+                        size="sm"
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {/* Reproducible Vector Figures Gallery */}
+              {companionFigures.length > 0 ? (
+                <div
+                  id="reproducible-figures"
+                  className="space-y-5 pt-4 scroll-mt-20"
+                >
+                  <SectionHeader
+                    as="h3"
+                    size="section"
+                    title={`Reproducible figures (${companionFigures.length} vector figures)`}
+                    description="Rendered from SHA-256 verified repository outputs for the three companion reports. Select any figure to inspect full screen or download SVG, PNG, PDF, and JSON source values."
+                  />
+                  <CompanionFigureGallery
+                    figures={companionFigures}
+                    reportTitlesBySlug={companionReportTitles}
+                    layout="grid"
+                  />
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {/* Track 2: Catalog Preprint & Data Release */}
           <section
             id="catalog-preprint"
             aria-labelledby="track-preprint-heading"
@@ -131,12 +363,12 @@ export default function PublicationsPage() {
             />
 
             {catalogPreprint ? (
-              <article className="space-y-5 border-y border-zinc-200 py-6">
+              <article className="space-y-5 border-y border-[var(--border-default)] py-6">
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold leading-snug text-[var(--ink-primary)]">
                     <Link
                       href={catalogPreprint.href}
-                      className="underline decoration-zinc-200 decoration-1 underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+                      className="editorial-link"
                     >
                       {cleanDraftHeading(catalogPreprint.manuscriptTitle)}
                     </Link>
@@ -201,7 +433,7 @@ export default function PublicationsPage() {
                   </ButtonLink>
                   <Link
                     href="/submission"
-                    className="editorial-link text-sm text-zinc-700"
+                    className="editorial-link text-sm text-[var(--ink-secondary)]"
                   >
                     Inspect submission workbench
                   </Link>
@@ -225,7 +457,7 @@ export default function PublicationsPage() {
             )}
           </section>
 
-          {/* Track 2: Verification-Qualified Candidate Research Drafts */}
+          {/* Track 3: Verification-Qualified Candidate Research Drafts */}
           <section
             id="candidate-drafts"
             aria-labelledby="track-drafts-heading"
@@ -252,7 +484,7 @@ export default function PublicationsPage() {
             />
 
             {candidateDrafts.length > 0 ? (
-              <ol className="divide-y divide-zinc-200 border-y border-zinc-200">
+              <ol className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
                 {candidateDrafts.map((draft) => {
                   const cat = draft.catalogEntry;
                   const val = draft.heldOutValidation;
@@ -303,27 +535,27 @@ export default function PublicationsPage() {
                   return (
                     <li key={draft.slug} className="space-y-4 py-6">
                       <div className="space-y-2">
-                        <h3 className="text-lg font-semibold leading-snug text-zinc-950">
+                        <h3 className="text-lg font-semibold leading-snug text-[var(--ink-primary)]">
                           <Link href={draft.href} className="editorial-link">
                             {draft.title}
                           </Link>
                         </h3>
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 tnum">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--ink-secondary)] tnum">
                           <Badge tone="warn">Unsubmitted draft</Badge>
                           {cat?.designation ? (
-                            <span className="font-semibold text-zinc-900">
+                            <span className="font-semibold text-[var(--ink-primary)]">
                               {cat.designation}
                             </span>
                           ) : null}
                           {cat?.simbadId ? (
-                            <span className="text-zinc-700">
+                            <span className="text-[var(--ink-secondary)]">
                               {cat.simbadId}
                             </span>
                           ) : null}
                           <span>
                             Gaia DR4{" "}
-                            <code className="font-code text-zinc-800">
+                            <code className="font-code text-[var(--ink-primary)]">
                               {draft.sourceId}
                             </code>
                           </span>
@@ -339,8 +571,8 @@ export default function PublicationsPage() {
                         bordered="none"
                       />
 
-                      <p className="max-w-3xl text-sm leading-6 text-zinc-600">
-                        <span className="font-medium text-zinc-800">
+                      <p className="max-w-3xl text-sm leading-6 text-[var(--ink-secondary)]">
+                        <span className="font-medium text-[var(--ink-primary)]">
                           Claim scope:{" "}
                         </span>
                         {draft.claimScope}
@@ -349,7 +581,7 @@ export default function PublicationsPage() {
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
                         <Link
                           href={draft.href}
-                          className="inline-flex items-center gap-1 font-medium text-blue-700 underline decoration-blue-300 underline-offset-3 hover:text-blue-900 hover:decoration-blue-700"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)] hover:decoration-[var(--accent-hover)]"
                         >
                           <span>Read full draft &amp; claim ledger</span>
                           <ArrowRight
@@ -361,14 +593,14 @@ export default function PublicationsPage() {
                         {cat ? (
                           <Link
                             href={cat.starHref}
-                            className="editorial-link text-zinc-700"
+                            className="editorial-link text-[var(--ink-secondary)]"
                           >
                             Inspect orbit fit
                           </Link>
                         ) : null}
                         <Link
                           href={`/verification#${draft.sourceId}`}
-                          className="editorial-link text-zinc-700"
+                          className="editorial-link text-[var(--ink-secondary)]"
                         >
                           Verification decision
                         </Link>
@@ -394,7 +626,7 @@ export default function PublicationsPage() {
             )}
           </section>
 
-          {/* Track 3: Technical Reports & Verification Standards */}
+          {/* Track 4: Technical Reports & Verification Standards */}
           <section
             id="technical-reports"
             aria-labelledby="track-reports-heading"
@@ -408,11 +640,11 @@ export default function PublicationsPage() {
             />
 
             {technicalReports.length > 0 ? (
-              <ol className="divide-y divide-zinc-200 border-y border-zinc-200">
+              <ol className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
                 {technicalReports.map((report) => (
                   <li key={report.slug} className="space-y-3 py-6">
                     <div className="space-y-1.5">
-                      <h3 className="text-base font-semibold leading-snug text-zinc-950 sm:text-lg">
+                      <h3 className="text-base font-semibold leading-snug text-[var(--ink-primary)] sm:text-lg">
                         <Link href={report.href} className="editorial-link">
                           {report.title}
                         </Link>
@@ -433,14 +665,14 @@ export default function PublicationsPage() {
                       </div>
                     </div>
 
-                    <p className="max-w-3xl text-sm leading-6 text-zinc-600">
+                    <p className="max-w-3xl text-sm leading-6 text-[var(--ink-secondary)]">
                       {report.summary}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
                       <Link
                         href={report.href}
-                        className="inline-flex items-center gap-1 font-medium text-blue-700 underline decoration-blue-300 underline-offset-3 hover:text-blue-900 hover:decoration-blue-700"
+                        className="inline-flex items-center gap-1 font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)] hover:decoration-[var(--accent-hover)]"
                       >
                         <span>Read technical report</span>
                         <ArrowRight
@@ -452,14 +684,14 @@ export default function PublicationsPage() {
                       {report.researchHref ? (
                         <Link
                           href={report.researchHref}
-                          className="editorial-link text-zinc-700"
+                          className="editorial-link text-[var(--ink-secondary)]"
                         >
                           Research release summary
                         </Link>
                       ) : null}
                       <Link
                         href={report.libraryHref}
-                        className="editorial-link text-zinc-600"
+                        className="editorial-link text-[var(--ink-muted)]"
                       >
                         Raw library file
                       </Link>

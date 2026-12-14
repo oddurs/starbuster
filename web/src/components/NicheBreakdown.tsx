@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { NicheBreakdown, RejectedCandidate } from "@/lib/types";
-import { NICHE_DESCRIPTIONS, fmtNum } from "@/lib/format";
+import { NICHE_DESCRIPTIONS, fmtNum, formatNicheLabel } from "@/lib/format";
 import {
   Button,
   DataTable,
@@ -79,7 +79,7 @@ export function NichePipelineSection({
           compact
           tone="unavailable"
           title="No search niche statistics recorded"
-          description="Target-selection summaries appear here once a screening run writes results/discoveries.json."
+          description="Target-selection summaries appear here once a screening run completes."
         />
       ) : (
         <DataTable
@@ -108,10 +108,10 @@ export function NichePipelineSection({
               return (
                 <DataTableRow key={n.name} interactive>
                   <DataTableCell>
-                    <code className="font-code text-xs font-medium text-zinc-900">
-                      {n.name}
-                    </code>
-                    <div className="mt-0.5 text-[11px] text-zinc-500">
+                    <div className="text-xs font-medium text-[var(--ink-primary)]">
+                      {formatNicheLabel(n.name)}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
                       {NICHE_DESCRIPTIONS[n.name] ?? "Gaia DR4 search sample"}
                     </div>
                   </DataTableCell>
@@ -211,7 +211,9 @@ export function NichePipelineSection({
                 {rejected.map((r) => (
                   <DataTableRow key={r.source_id} interactive>
                     <DataTableCodeCell>{r.source_id}</DataTableCodeCell>
-                    <DataTableCodeCell muted>{r.niche}</DataTableCodeCell>
+                    <DataTableCell muted>
+                      {formatNicheLabel(r.niche)}
+                    </DataTableCell>
                     <DataTableNumericCell muted>
                       {fmtNum(r.period, 1)}
                     </DataTableNumericCell>

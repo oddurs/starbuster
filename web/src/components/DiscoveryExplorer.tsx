@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownWideNarrow,
@@ -25,13 +25,6 @@ import {
   Badge,
   Button,
   ButtonLink,
-  DataTable,
-  DataTableBody,
-  DataTableCell,
-  DataTableHead,
-  DataTableHeaderCell,
-  DataTableNumericCell,
-  DataTableRow,
   EmptyState,
   GlossaryTerm,
   SearchInput,
@@ -91,10 +84,8 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
   const [query, setQuery] = useState<string>("");
   const [sortKey, setSortKey] = useState<SortKey>("default");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [expandedId, setExpandedId] = useState<string | null>(() => {
-    const firstSorted = [...discoveries].sort(compareDefaultOrder)[0];
-    return firstSorted?.source_id ?? null;
-  });
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(10);
 
   const modeOptions = useMemo<SelectOption[]>(() => {
     const set = new Set<string>();
@@ -191,6 +182,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
           d.simbad_id ?? "",
           d.classification,
           d.niche,
+          formatNicheLabel(d.niche),
           d.mode,
           d.tier,
         ]
@@ -251,7 +243,11 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
     setClassFilter("ALL");
     setVerFilter("ALL");
     setQuery("");
+    setVisibleCount(10);
   };
+
+  const displayed = hasFilters ? filtered : filtered.slice(0, visibleCount);
+  const remainingCount = filtered.length - displayed.length;
 
   return (
     <section aria-label="Candidate orbits" className="space-y-4">
@@ -372,7 +368,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
         <EmptyState
           tone="unavailable"
           title="No vetted candidates in catalog"
-          description="Run the discovery pipeline to populate results/discoveries.json."
+          description="Run the discovery pipeline to export vetted catalog results."
           codeDetail="results/discoveries.json"
         />
       ) : filtered.length === 0 ? (
@@ -388,436 +384,320 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
         />
       ) : (
         <>
-          {/* Responsive Mobile Candidate List (< md, zero horizontal overflow at 390px) */}
-          <ul
-            aria-label="Vetted orbit candidates"
-            className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)] bg-[var(--bg-canvas)] md:hidden"
-          >
-            {filtered.map((d) => {
-              const isOpen = expandedId === d.source_id;
-              const ver = d.verification;
-              const simbad = formatSimbadBadge(d);
-              const nss = formatNssBadge(d);
-              const testedCount = ver
-                ? ver.n_tested ?? ver.n_pass + ver.n_warn + ver.n_fail
-                : 0;
-              const unavailableCount = ver?.n_unavailable ?? 0;
+          {/* Unified Responsive Candidate Table/Cards (single DOM for 390px and 1280px) */}
+          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)]">
+            <div className="hidden items-center gap-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-medium text-[var(--ink-secondary)] md:grid md:grid-cols-[24px_minmax(180px,2.1fr)_minmax(140px,1.5fr)_74px_70px_68px_68px_72px_108px_64px]">
+              <span className="sr-only">Expand</span>
+              <span>Candidate</span>
+              <span>Mode and class</span>
+              <span className="text-right">Period (d)</span>
+              <span className="text-right">Ecc.</span>
+              <span className="text-right">
+                <GlossaryTerm term="a0">a₀</GlossaryTerm> (mas)
+              </span>
+              <span className="text-right">M₂ (M☉)</span>
+              <span className="text-right">
+                <GlossaryTerm term="dbic_j" />
+              </span>
+              <span>Verification</span>
+              <span className="text-right">Dossier</span>
+            </div>
 
-              return (
-                <li
-                  key={d.source_id}
-                  className={
-                    isOpen ? "bg-[var(--accent-subtle)]/40 py-3.5" : "py-3.5"
-                  }
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+            <ul
+              aria-label="Vetted orbit candidates"
+              className="divide-y divide-[var(--border-default)] text-xs tnum"
+            >
+              {displayed.map((d) => {
+                const isOpen = expandedId === d.source_id;
+                const ver = d.verification;
+                const simbad = formatSimbadBadge(d);
+                const nss = formatNssBadge(d);
+                const testedCount = ver
+                  ? ver.n_tested ?? ver.n_pass + ver.n_warn + ver.n_fail
+                  : 0;
+                const unavailableCount = ver?.n_unavailable ?? 0;
+
+                return (
+                  <li
+                    key={d.source_id}
+                    className={
+                      isOpen ? "bg-[var(--accent-subtle)]/35" : "bg-[var(--bg-canvas)]"
+                    }
+                  >
+                    <div
+                      onClick={() => setExpandedId(isOpen ? null : d.source_id)}
+                      className="grid cursor-pointer grid-cols-2 items-start gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-[var(--bg-subtle)] md:grid-cols-[24px_minmax(180px,2.1fr)_minmax(140px,1.5fr)_74px_70px_68px_68px_72px_108px_64px] md:items-center md:gap-2 md:py-2.5"
+                    >
+                      {/* Expand toggle */}
+                      <div className="hidden md:flex md:items-center">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-label={`${isOpen ? "Collapse" : "Expand"} orbit preview for ${d.designation ?? d.source_id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedId(isOpen ? null : d.source_id);
+                          }}
+                          className="inline-flex cursor-pointer items-center justify-center rounded p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                        >
+                          {isOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-primary)]" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Candidate */}
+                      <div className="col-span-2 min-w-0 md:col-span-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           {d.designation ? (
-                            <span className="whitespace-nowrap text-sm font-semibold text-[var(--ink-primary)]">
+                            <span className="whitespace-nowrap text-sm font-semibold text-[var(--ink-primary)] md:text-xs">
                               {d.designation}
                             </span>
                           ) : null}
-                          <code className="font-code text-xs text-[var(--ink-muted)]">
+                          <code className="font-code text-[11px] text-[var(--ink-secondary)]">
                             {d.source_id}
                           </code>
                         </div>
-                        <p className="mt-0.5 text-xs leading-5 text-[var(--ink-secondary)]">
-                          {formatClassification(d.classification)} ·{" "}
-                          {formatMode(d.mode)} · {formatTierLabel(d.tier)}
-                        </p>
+                        <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                          {d.custom_name
+                            ? `${d.custom_name} · `
+                            : d.simbad_id
+                              ? `${d.simbad_id.replace(/\s+/g, " ").trim()} · `
+                              : ""}
+                          {formatTierLabel(d.tier)} ·{" "}
+                          <span>{formatNicheLabel(d.niche)}</span>
+                        </div>
                       </div>
 
-                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                      {/* Mode & class */}
+                      <div className="col-span-2 min-w-0 md:col-span-1">
+                        <div className="text-[var(--ink-primary)]">
+                          {formatClassification(d.classification)}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                          {formatMode(d.mode)} · {nss.label}
+                        </div>
+                      </div>
+
+                      {/* Period */}
+                      <div className="md:text-right">
+                        <span className="block text-[11px] text-[var(--ink-muted)] md:hidden">
+                          Period (d)
+                        </span>
+                        <span className="font-medium text-[var(--ink-primary)]">
+                          {fmtNum(d.period, 2)}
+                        </span>
+                      </div>
+
+                      {/* Eccentricity */}
+                      <div className="text-[var(--ink-secondary)] md:text-right">
+                        <span className="block text-[11px] text-[var(--ink-muted)] md:hidden">
+                          Eccentricity
+                        </span>
+                        {fmtNum(d.eccentricity, 3)}
+                      </div>
+
+                      {/* a0 */}
+                      <div className="text-[var(--ink-secondary)] md:text-right">
+                        <span className="block text-[11px] text-[var(--ink-muted)] md:hidden">
+                          a₀ (mas)
+                        </span>
+                        {fmtNum(d.semi_major_axis, 3)}
+                      </div>
+
+                      {/* M2 */}
+                      <div className="text-[var(--ink-secondary)] md:text-right">
+                        <span className="block text-[11px] text-[var(--ink-muted)] md:hidden">
+                          M₂ (M☉)
+                        </span>
+                        {fmtMass(d.m2)}
+                      </div>
+
+                      {/* dBIC_j */}
+                      <div className="text-[var(--ink-secondary)] md:text-right">
+                        <span className="block text-[11px] text-[var(--ink-muted)] md:hidden">
+                          ΔBIC_j
+                        </span>
+                        {fmtNum(d.dbic_vs_jerk, 1)}
+                      </div>
+
+                      {/* Verification */}
+                      <div>
                         {ver ? (
-                          <>
-                            <Badge tone={verificationTone(ver.overall_status)}>
-                              {formatStatusLabel(ver.overall_status)}
-                            </Badge>
-                            <span className="text-[11px] text-[var(--ink-muted)] tnum">
-                              {ver.n_pass}/{testedCount}
-                              {unavailableCount > 0
-                                ? ` · ${unavailableCount} unavail.`
-                                : ""}
-                            </span>
-                          </>
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <Badge
+                                tone={verificationTone(ver.overall_status)}
+                              >
+                                {formatStatusLabel(ver.overall_status)}
+                              </Badge>
+                              <span className="text-[11px] text-[var(--ink-muted)]">
+                                {ver.n_pass}/{testedCount}
+                              </span>
+                            </div>
+                            {unavailableCount > 0 ? (
+                              <div className="text-[11px] text-[var(--ink-muted)]">
+                                {unavailableCount} unavail.
+                              </div>
+                            ) : null}
+                          </div>
                         ) : (
                           <Badge tone="neutral">Pending</Badge>
                         )}
                       </div>
-                    </div>
 
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs tnum">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <dt className="text-[var(--ink-muted)]">Period</dt>
-                        <dd className="font-medium text-[var(--ink-primary)]">
-                          {fmtNum(d.period, 2)} d
-                        </dd>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <dt className="text-[var(--ink-muted)]">M₂</dt>
-                        <dd className="font-medium text-[var(--ink-primary)]">
-                          {fmtMass(d.m2)} M☉
-                        </dd>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <dt className="text-[var(--ink-muted)]">
-                          Eccentricity
-                        </dt>
-                        <dd className="text-[var(--ink-secondary)]">
-                          {fmtNum(d.eccentricity, 3)}
-                        </dd>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <dt className="text-[var(--ink-muted)]">
-                          <GlossaryTerm term="dbic_j" />
-                        </dt>
-                        <dd className="text-[var(--ink-secondary)]">
-                          {fmtNum(d.dbic_vs_jerk, 1)}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() =>
-                          setExpandedId(isOpen ? null : d.source_id)
-                        }
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-1.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
+                      {/* Actions */}
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="col-span-2 flex items-center justify-between pt-1 md:col-span-1 md:justify-end md:pt-0"
                       >
-                        {isOpen ? (
-                          <ChevronDown
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() =>
+                            setExpandedId(isOpen ? null : d.source_id)
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] md:hidden"
+                        >
+                          {isOpen ? (
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                            />
+                          ) : (
+                            <ChevronRight
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                            />
+                          )}
+                          <span>{isOpen ? "Hide plot" : "Orbit plot"}</span>
+                        </button>
+                        <Link
+                          href={`/star/${d.source_id}`}
+                          className="inline-flex items-center gap-0.5 font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
+                        >
+                          <span>Open</span>
+                          <ArrowUpRight
                             aria-hidden="true"
                             className="h-3.5 w-3.5"
                           />
-                        ) : (
-                          <ChevronRight
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5"
-                          />
-                        )}
-                        <span>{isOpen ? "Hide plot" : "Orbit plot"}</span>
-                      </button>
-
-                      <Link
-                        href={`/star/${d.source_id}`}
-                        className="inline-flex items-center gap-0.5 font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
-                      >
-                        <span>Open dossier</span>
-                        <ArrowUpRight
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5"
-                        />
-                      </Link>
+                        </Link>
+                      </div>
                     </div>
 
                     {isOpen ? (
-                      <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
-                        <div className="overflow-x-auto border-y border-[var(--border-default)] bg-[var(--bg-canvas)] py-1.5">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`/api/plots/${d.source_id}`}
-                            alt={`Diagnostic orbit plot for ${d.designation ?? d.source_id}`}
-                            className="h-auto w-full min-w-[520px]"
-                          />
+                      <div className="border-t border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-4 sm:px-6">
+                        <div className="space-y-4">
+                          <div className="overflow-x-auto border-y border-[var(--border-default)] bg-[var(--bg-canvas)] py-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={`/api/plots/${d.source_id}`}
+                              alt={`Diagnostic orbit plot for ${d.designation ?? d.source_id}`}
+                              className="h-auto w-full min-w-[560px]"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
+                              <div>
+                                <dt className="text-[var(--ink-muted)]">
+                                  Period
+                                </dt>
+                                <dd className="font-medium text-[var(--ink-primary)]">
+                                  {fmtValErr(
+                                    d.period,
+                                    d.period_error,
+                                    3,
+                                    "d"
+                                  )}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--ink-muted)]">
+                                  Inclination
+                                </dt>
+                                <dd className="font-medium text-[var(--ink-primary)]">
+                                  {fmtValErr(
+                                    d.inclination,
+                                    d.inclination_error,
+                                    1,
+                                    "°"
+                                  )}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--ink-muted)]">
+                                  <GlossaryTerm term="tuwe" /> (single → orbit)
+                                </dt>
+                                <dd className="font-medium text-[var(--ink-primary)]">
+                                  {fmtNum(d.tuwe_single, 2)} →{" "}
+                                  {fmtNum(d.tuwe_orbit, 2)}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--ink-muted)]">
+                                  <GlossaryTerm term="loto" /> max shift
+                                </dt>
+                                <dd className="font-medium text-[var(--ink-primary)]">
+                                  {fmtNum(d.loto_max_sigma, 2)}σ
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--ink-muted)]">
+                                  SIMBAD
+                                </dt>
+                                <dd className="font-medium text-[var(--ink-primary)]">
+                                  {simbad.detail ?? simbad.label}
+                                </dd>
+                              </div>
+                            </dl>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              <ButtonLink
+                                href={`/star/${d.source_id}`}
+                                variant="primary"
+                                size="sm"
+                              >
+                                <span>Open full dossier</span>
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                              </ButtonLink>
+                            </div>
+                          </div>
                         </div>
-
-                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs tnum">
-                          <div>
-                            <dt className="text-[var(--ink-muted)]">
-                              <GlossaryTerm term="tuwe" /> (single → orbit)
-                            </dt>
-                            <dd className="font-medium text-[var(--ink-primary)]">
-                              {fmtNum(d.tuwe_single, 2)} →{" "}
-                              {fmtNum(d.tuwe_orbit, 2)}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-[var(--ink-muted)]">
-                              <GlossaryTerm term="loto" /> max shift
-                            </dt>
-                            <dd className="font-medium text-[var(--ink-primary)]">
-                              {fmtNum(d.loto_max_sigma, 2)}σ
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-[var(--ink-muted)]">
-                              Inclination
-                            </dt>
-                            <dd className="font-medium text-[var(--ink-primary)]">
-                              {fmtValErr(
-                                d.inclination,
-                                d.inclination_error,
-                                1,
-                                "°"
-                              )}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-[var(--ink-muted)]">SIMBAD</dt>
-                            <dd className="font-medium text-[var(--ink-primary)]">
-                              {simbad.detail ?? simbad.label}
-                            </dd>
-                          </div>
-                        </dl>
-
-                        <p className="text-[11px] text-[var(--ink-muted)]">
-                          {nss.label} ·{" "}
-                          <code className="font-code">{d.niche}</code>
-                        </p>
                       </div>
                     ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Desktop Dense Catalog Table (>= md) */}
-          <div className="hidden md:block">
-            <DataTable
-              caption="Vetted Gaia DR4 candidate orbits with fitted elements and ten-pillar verification verdicts"
-              minWidthClassName="min-w-[820px]"
-              className="text-xs tnum"
-            >
-              <DataTableHead>
-                <tr>
-                  <DataTableHeaderCell
-                    className="w-8 pl-3 pr-1"
-                    aria-label="Expand"
-                  />
-                  <DataTableHeaderCell>Candidate</DataTableHeaderCell>
-                  <DataTableHeaderCell>Mode and class</DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>Period (d)</DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>
-                    Eccentricity
-                  </DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>
-                    <GlossaryTerm term="a0">a₀</GlossaryTerm> (mas)
-                  </DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>M₂ (M☉)</DataTableHeaderCell>
-                  <DataTableHeaderCell numeric>
-                    <GlossaryTerm term="dbic_j" />
-                  </DataTableHeaderCell>
-                  <DataTableHeaderCell>Verification</DataTableHeaderCell>
-                  <DataTableHeaderCell align="right">
-                    Dossier
-                  </DataTableHeaderCell>
-                </tr>
-              </DataTableHead>
-              <DataTableBody>
-                {filtered.map((d) => {
-                  const isOpen = expandedId === d.source_id;
-                  const ver = d.verification;
-                  const simbad = formatSimbadBadge(d);
-                  const nss = formatNssBadge(d);
-                  const testedCount = ver
-                    ? ver.n_tested ?? ver.n_pass + ver.n_warn + ver.n_fail
-                    : 0;
-                  const unavailableCount = ver?.n_unavailable ?? 0;
-
-                  return (
-                    <Fragment key={d.source_id}>
-                      <DataTableRow
-                        interactive
-                        highlighted={isOpen}
-                        onClick={() =>
-                          setExpandedId(isOpen ? null : d.source_id)
-                        }
-                        className="cursor-pointer"
-                      >
-                        <DataTableCell className="pl-3 pr-1 text-[var(--ink-muted)]">
-                          <button
-                            type="button"
-                            aria-expanded={isOpen}
-                            aria-label={`${isOpen ? "Collapse" : "Expand"} orbit preview for ${d.designation ?? d.source_id}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedId(isOpen ? null : d.source_id);
-                            }}
-                            className="inline-flex cursor-pointer items-center justify-center rounded p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                          >
-                            {isOpen ? (
-                              <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-primary)]" />
-                            ) : (
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </DataTableCell>
-                        <DataTableCell>
-                          <div className="flex items-baseline gap-2">
-                            {d.designation ? (
-                              <span className="whitespace-nowrap font-semibold text-[var(--ink-primary)]">
-                                {d.designation}
-                              </span>
-                            ) : null}
-                            <code className="font-code text-[11px] text-[var(--ink-secondary)]">
-                              {d.source_id}
-                            </code>
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                            {d.custom_name
-                              ? `${d.custom_name} · `
-                              : d.simbad_id
-                                ? `${d.simbad_id.replace(/\s+/g, " ").trim()} · `
-                                : ""}
-                            {formatTierLabel(d.tier)} ·{" "}
-                            <span className="font-code">{d.niche}</span>
-                          </div>
-                        </DataTableCell>
-                        <DataTableCell>
-                          <div className="text-[var(--ink-primary)]">
-                            {formatClassification(d.classification)}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                            {formatMode(d.mode)} · {nss.label}
-                          </div>
-                        </DataTableCell>
-                        <DataTableNumericCell className="font-medium text-[var(--ink-primary)]">
-                          {fmtNum(d.period, 2)}
-                        </DataTableNumericCell>
-                        <DataTableNumericCell muted>
-                          {fmtNum(d.eccentricity, 3)}
-                        </DataTableNumericCell>
-                        <DataTableNumericCell muted>
-                          {fmtNum(d.semi_major_axis, 3)}
-                        </DataTableNumericCell>
-                        <DataTableNumericCell muted>
-                          {fmtMass(d.m2)}
-                        </DataTableNumericCell>
-                        <DataTableNumericCell muted>
-                          {fmtNum(d.dbic_vs_jerk, 1)}
-                        </DataTableNumericCell>
-                        <DataTableCell>
-                          {ver ? (
-                            <div className="space-y-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <Badge
-                                  tone={verificationTone(ver.overall_status)}
-                                >
-                                  {formatStatusLabel(ver.overall_status)}
-                                </Badge>
-                                <span className="text-[11px] text-[var(--ink-muted)]">
-                                  {ver.n_pass}/{testedCount}
-                                </span>
-                              </div>
-                              {unavailableCount > 0 ? (
-                                <div className="text-[11px] text-[var(--ink-muted)]">
-                                  {unavailableCount} unavailable
-                                </div>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <Badge tone="neutral">Pending</Badge>
-                          )}
-                        </DataTableCell>
-                        <DataTableCell
-                          align="right"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Link
-                            href={`/star/${d.source_id}`}
-                            className="inline-flex items-center gap-0.5 font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
-                          >
-                            <span>Open</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </Link>
-                        </DataTableCell>
-                      </DataTableRow>
-
-                      {isOpen ? (
-                        <tr className="bg-[var(--bg-subtle)]">
-                          <td colSpan={10} className="px-4 py-4 sm:px-6">
-                            <div className="space-y-4">
-                              <div className="overflow-x-auto border-y border-[var(--border-default)] bg-[var(--bg-canvas)] py-2">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={`/api/plots/${d.source_id}`}
-                                  alt={`Diagnostic orbit plot for ${d.designation ?? d.source_id}`}
-                                  className="h-auto w-full min-w-[640px]"
-                                />
-                              </div>
-
-                              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
-                                  <div>
-                                    <dt className="text-[var(--ink-muted)]">
-                                      Period
-                                    </dt>
-                                    <dd className="font-medium text-[var(--ink-primary)]">
-                                      {fmtValErr(
-                                        d.period,
-                                        d.period_error,
-                                        3,
-                                        "d"
-                                      )}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-[var(--ink-muted)]">
-                                      Inclination
-                                    </dt>
-                                    <dd className="font-medium text-[var(--ink-primary)]">
-                                      {fmtValErr(
-                                        d.inclination,
-                                        d.inclination_error,
-                                        1,
-                                        "°"
-                                      )}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-[var(--ink-muted)]">
-                                      <GlossaryTerm term="tuwe" /> (single →
-                                      orbit)
-                                    </dt>
-                                    <dd className="font-medium text-[var(--ink-primary)]">
-                                      {fmtNum(d.tuwe_single, 2)} →{" "}
-                                      {fmtNum(d.tuwe_orbit, 2)}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-[var(--ink-muted)]">
-                                      <GlossaryTerm term="loto" /> max shift
-                                    </dt>
-                                    <dd className="font-medium text-[var(--ink-primary)]">
-                                      {fmtNum(d.loto_max_sigma, 2)}σ
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-[var(--ink-muted)]">
-                                      SIMBAD
-                                    </dt>
-                                    <dd className="font-medium text-[var(--ink-primary)]">
-                                      {simbad.detail ?? simbad.label}
-                                    </dd>
-                                  </div>
-                                </dl>
-
-                                <div className="flex shrink-0 items-center gap-2">
-                                  <ButtonLink
-                                    href={`/star/${d.source_id}`}
-                                    variant="primary"
-                                    size="sm"
-                                  >
-                                    <span>Open full dossier</span>
-                                    <ArrowUpRight className="h-3.5 w-3.5" />
-                                  </ButtonLink>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </DataTableBody>
-            </DataTable>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
+
+          {remainingCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-3 text-xs text-[var(--ink-muted)] tnum">
+              <span>
+                Showing {displayed.length} of {filtered.length} candidates
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setVisibleCount((prev) => prev + 20)}
+                >
+                  Show {Math.min(20, remainingCount)} more ({remainingCount}{" "}
+                  remaining)
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setVisibleCount(filtered.length)}
+                >
+                  Show all {filtered.length}
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </>
       )}
     </section>

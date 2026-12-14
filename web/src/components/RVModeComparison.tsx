@@ -1,4 +1,5 @@
 import { fmtNum } from "@/lib/format";
+import type { VelocityExplorerRow } from "@/lib/results";
 import type { RVModeSearch } from "@/lib/types";
 import {
   Callout,
@@ -24,41 +25,60 @@ const REASONS: Record<string, string> = {
     "All measured radial velocities are equal. No periods were ranked.",
 };
 
-export function RVModeComparison({ result }: { result: RVModeSearch }) {
-  const { config, modes = [], trials = [], predictions = [] } = result;
-  const converged = trials.filter(
-    (trial) => trial.status === "converged"
-  ).length;
+type RVModeComparisonProps =
+  | { result: RVModeSearch; row?: undefined }
+  | { row: VelocityExplorerRow; result?: undefined };
+
+export function RVModeComparison(props: RVModeComparisonProps) {
+  const status = props.row ? props.row.status : props.result.status;
+  const reason = props.row ? props.row.reason : props.result.reason;
+  const nRv = props.row ? props.row.n_rv : props.result.n_rv;
+  const config = props.row ? props.row.config : props.result.config;
+  const modes = props.row ? props.row.modes : props.result.modes ?? [];
+
+  const totalTrials = props.row
+    ? props.row.total_trials
+    : (props.result.trials ?? []).length;
+  const convergedTrials = props.row
+    ? props.row.converged_trials
+    : (props.result.trials ?? []).filter((trial) => trial.status === "converged")
+        .length;
+
+  const largestGap = props.row
+    ? props.row.largest_gap
+    : (props.result.predictions ?? []).reduce<
+        NonNullable<RVModeSearch["predictions"]>[number] | null
+      >(
+        (largest, point) =>
+          point.top_two_gap_kms !== null &&
+          point.top_two_gap_kms > (largest?.top_two_gap_kms ?? 0)
+            ? point
+            : largest,
+        null
+      );
+
   const best = modes[0];
-  const largestGap = predictions.reduce<(typeof predictions)[number] | null>(
-    (largest, point) =>
-      point.top_two_gap_kms !== null &&
-      point.top_two_gap_kms > (largest?.top_two_gap_kms ?? 0)
-        ? point
-        : largest,
-    null
-  );
 
   return (
-    <div className="space-y-3 text-xs leading-5 text-zinc-600">
-      {result.status !== "scored" || !best ? (
+    <div className="space-y-3 text-xs leading-5 text-[var(--ink-secondary)]">
+      {status !== "scored" || !best ? (
         <Callout
-          tone={result.status === "error" ? "fail" : "neutral"}
+          tone={status === "error" ? "fail" : "neutral"}
           title={
-            result.status === "error"
+            status === "error"
               ? "RV period search did not complete"
               : "RV period ranking unavailable"
           }
         >
-          {REASONS[result.reason ?? ""] ??
-            (result.status === "excluded"
+          {REASONS[reason ?? ""] ??
+            (status === "excluded"
               ? "No radial-velocity mode comparison was run for this source."
               : "The radial-velocity search failed. No period ranking is available.")}
         </Callout>
       ) : (
         <>
-          <p className="max-w-3xl text-xs leading-5 text-zinc-600 tnum">
-            Fitted on {result.n_rv} Gaia DR4 epoch radial velocities without
+          <p className="max-w-3xl text-xs leading-5 text-[var(--ink-secondary)] tnum">
+            Fitted on {nRv ?? "—"} Gaia DR4 epoch radial velocities without
             astrometry, blend filtering, or outlier clipping.
             {config ? (
               <>
@@ -67,10 +87,10 @@ export function RVModeComparison({ result }: { result: RVModeSearch }) {
                 {fmtNum(config.max_period)} d ({config.top_k} starts).
               </>
             ) : null}
-            {trials.length > 0 ? (
+            {totalTrials > 0 ? (
               <>
                 {" "}
-                {converged} of {trials.length} starts converged.
+                {convergedTrials} of {totalTrials} starts converged.
               </>
             ) : null}{" "}
             This bounded search can miss distant period aliases.
@@ -95,11 +115,11 @@ export function RVModeComparison({ result }: { result: RVModeSearch }) {
                 <DataTableRow key={mode.trial_index} interactive>
                   <th
                     scope="row"
-                    className="px-3 py-2 text-left align-top font-medium text-zinc-900"
+                    className="px-3 py-2 text-left align-top font-medium text-[var(--ink-primary)]"
                   >
                     {fmtNum(mode.period_days, 4)}
                     {mode.active_bounds.length > 0 ? (
-                      <span className="mt-0.5 block text-[11px] font-normal text-amber-900">
+                      <span className="mt-0.5 block text-[11px] font-normal text-[var(--tone-warn-ink)]">
                         {mode.active_bounds.join(", ")} at parameter bound
                       </span>
                     ) : null}
@@ -110,7 +130,7 @@ export function RVModeComparison({ result }: { result: RVModeSearch }) {
                   <DataTableNumericCell muted>
                     {fmtNum(mode.jitter_kms, 3)}
                   </DataTableNumericCell>
-                  <DataTableNumericCell className="font-medium text-zinc-950">
+                  <DataTableNumericCell className="font-medium text-[var(--ink-primary)]">
                     {fmtNum(mode.delta_bic)}
                   </DataTableNumericCell>
                 </DataTableRow>
@@ -118,7 +138,7 @@ export function RVModeComparison({ result }: { result: RVModeSearch }) {
             </DataTableBody>
           </DataTable>
 
-          <p className="max-w-3xl text-xs leading-5 text-zinc-500 tnum">
+          <p className="max-w-3xl text-xs leading-5 text-[var(--ink-muted)] tnum">
             ΔBIC subtracts the best retained orbit&apos;s BIC from each
             full-likelihood BIC; lower is better. Constant-velocity ΔBIC:{" "}
             {fmtNum(best.dbic_vs_const)}. Each fit estimates extra velocity
@@ -127,7 +147,7 @@ export function RVModeComparison({ result }: { result: RVModeSearch }) {
           </p>
 
           {modes.length > 1 && largestGap ? (
-            <p className="max-w-3xl text-xs leading-5 text-zinc-700 tnum">
+            <p className="max-w-3xl text-xs leading-5 text-[var(--ink-primary)] tnum">
               Maximum predicted separation between the two leading periods on
               the sampled grid occurs at day {fmtNum(largestGap.t_days, 3)} from
               J2017.5 (TCB): {fmtNum(largestGap.rv_kms[0])} vs{" "}

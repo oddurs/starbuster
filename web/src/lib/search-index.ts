@@ -254,6 +254,68 @@ export function buildGlobalSearchIndex(): SearchIndexItem[] {
 
   try {
     const publications = loadPublicationsCatalog();
+    for (const companion of publications.companionReports) {
+      items.push({
+        id: `pub-${companion.slug}`,
+        group: "publications",
+        title: companion.title,
+        subtitle: `Checked companion report · ${companion.pageCount} pp · ${companion.claimLedgerSummary.claimCount} claims · ${companion.statusLabel}`,
+        href: companion.href,
+        meta: companion.date,
+        codeMeta: companion.opentexProjectId,
+        surface: "public",
+        keywords: [
+          companion.title,
+          companion.subtitle ?? "",
+          companion.shortTitle,
+          companion.slug,
+          companion.id,
+          companion.opentexProjectId,
+          "companion",
+          "report",
+          "pdf",
+          "opentex",
+          "unsubmitted",
+          "claims",
+          ...companion.figureIds,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase(),
+      });
+    }
+
+    for (const fig of publications.companionFigures) {
+      const primarySlug = fig.usedInReportSlugs[0];
+      items.push({
+        id: `pub-figure-${fig.id}`,
+        group: "publications",
+        title: `Figure: ${fig.title}`,
+        subtitle: `Reproducible vector figure · ${fig.cohort}`,
+        href: primarySlug
+          ? `/publications/${primarySlug}#figure-${fig.id}`
+          : "/publications#companion-figures",
+        meta: "SVG · PDF · PNG",
+        codeMeta: fig.id,
+        surface: "public",
+        keywords: [
+          fig.id,
+          fig.title,
+          fig.cohort,
+          fig.caption,
+          "figure",
+          "svg",
+          "pdf",
+          "png",
+          "vector",
+          "companion",
+          ...fig.usedInReportSlugs,
+        ]
+          .join(" ")
+          .toLowerCase(),
+      });
+    }
+
     if (publications.catalogPreprint) {
       const pre = publications.catalogPreprint;
       items.push({

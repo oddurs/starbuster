@@ -17,6 +17,7 @@ import pandas as pd
 
 from starnoodle.benchmark import binomial_upper_95, matches_injection, simulate_null
 from starnoodle.hunt import VettingCriteria, vet_orbit
+from starnoodle.integrity import atomic_write
 from starnoodle.solvers.astrometry import (
     OrbitResult,
     design,
@@ -254,10 +255,7 @@ def main() -> None:
     payload = run_trials(args.raw_dir, args.workers, args.seed)
     payload["summary"] = summarize(payload)
     payload["scope"] = SCOPE
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    tmp = args.output.with_suffix(args.output.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
-    tmp.replace(args.output)
+    atomic_write(args.output, json.dumps(payload, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

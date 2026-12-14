@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  formatPublicationStatus,
+  formatScientificReason,
+} from "@/lib/format";
+import {
   loadExcludedSystemsJson,
   loadZenodoJson,
   readPaperArtifact,
@@ -12,7 +16,6 @@ import {
   DataTable,
   DataTableBody,
   DataTableCell,
-  DataTableCodeCell,
   DataTableHead,
   DataTableHeaderCell,
   DataTableNumericCell,
@@ -56,7 +59,7 @@ export default function SubmissionPage() {
         <EmptyState
           tone="error"
           title="Draft bundle unavailable"
-          description="Check the files, selection counts, and SHA-256 checksums in results/submission/."
+          description="Check the exported draft files, selection counts, and SHA-256 checksum manifest."
           codeDetail="results/submission/SHA256SUMS.txt"
         />
       </div>
@@ -200,14 +203,16 @@ export default function SubmissionPage() {
                         {formatStatusLabel(status)}
                       </Badge>
                     </DataTableCell>
-                    <DataTableCodeCell muted>
-                      {String(row.publication_status ?? "UNKNOWN")}
-                    </DataTableCodeCell>
+                    <DataTableCell muted nowrap>
+                      {formatPublicationStatus(
+                        String(row.publication_status ?? "UNKNOWN")
+                      )}
+                    </DataTableCell>
                     <DataTableCell
                       muted
-                      className="min-w-44 break-all text-[11px]"
+                      className="min-w-44 break-words text-[11px] leading-5"
                     >
-                      {reasons.join(", ") || "—"}
+                      {reasons.map(formatScientificReason).join("; ") || "—"}
                     </DataTableCell>
                   </DataTableRow>
                 );

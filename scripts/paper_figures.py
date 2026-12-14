@@ -7,6 +7,7 @@ import platform
 from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
+from typing import Any
 
 import matplotlib as mpl
 from matplotlib import pyplot as plt
@@ -33,7 +34,7 @@ GOLD = "#f5bf5e"
 RED = "#ab3c2c"
 PURPLE = "#753957"
 WIDTH = 504
-FIGURES = {}
+FIGURES: dict[str, dict[str, Any]] = {}
 
 
 def sha(path):

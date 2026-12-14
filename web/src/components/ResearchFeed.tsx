@@ -354,7 +354,7 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
                               <FileText
                                 strokeWidth={1.6}
                                 aria-hidden="true"
-                                className="h-3.5 w-3.5 text-zinc-400"
+                                className="h-3.5 w-3.5 text-[var(--ink-muted)]"
                               />
                               <span>Sub-reports:</span>
                             </span>

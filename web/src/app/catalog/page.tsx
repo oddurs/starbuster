@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { loadLiveCatalog } from "@/lib/results";
+import { loadLiveCatalog, trimCatalogForClient } from "@/lib/results";
 import { readPaperArtifact } from "@/lib/paper";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import { CatalogShell } from "@/components/CatalogShell";
@@ -12,14 +12,14 @@ export const metadata: Metadata = {
 };
 
 export default function CatalogPage() {
-  const catalog = loadLiveCatalog();
-  const bibtexText = readPaperArtifact("bibtex")?.content ?? null;
-  const latexText = readPaperArtifact("latex")?.content ?? null;
+  const catalog = trimCatalogForClient(loadLiveCatalog());
+  const hasBibtex = readPaperArtifact("bibtex") !== null;
+  const hasLatex = readPaperArtifact("latex") !== null;
   return (
     <CatalogShell
       initialCatalog={catalog}
-      bibtexText={bibtexText}
-      latexText={latexText}
+      hasBibtex={hasBibtex}
+      hasLatex={hasLatex}
     />
   );
 }

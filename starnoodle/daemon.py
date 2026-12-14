@@ -8,6 +8,7 @@ import math
 import signal
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -151,13 +152,16 @@ def run_daemon_cycle(
     return cycle_summary
 
 
+_MAX_HISTORY = 200
+
+
 def _run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
     """Run polite, resumable, signal-safe continuous discovery cycles with live JSON heartbeat."""
     stop_event = threading.Event()
     started_at = utc_now_iso()
     status_path = cfg.resolved_status_path
     catalog = DiscoveryCatalog(cfg.db_path, data_dir=cfg.raw_dir)
-    history: list[dict[str, Any]] = []
+    history: deque[dict[str, Any]] = deque(maxlen=_MAX_HISTORY)
 
     prev_sigint = None
     prev_sigterm = None
@@ -198,7 +202,7 @@ def _run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
                 history.append(summary)
                 last_error = None
             except Exception as exc:
-                last_error = type(exc).__name__
+                last_error = f"{type(exc).__name__}: {exc}"
                 _write_heartbeat(
                     status_path,
                     {
@@ -256,7 +260,7 @@ def _run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:
                 "last_error": last_error,
             },
         )
-    return history
+    return list(history)
 
 
 def run_daemon(cfg: DaemonConfig) -> list[dict[str, Any]]:

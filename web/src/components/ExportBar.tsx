@@ -1,17 +1,113 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download } from "lucide-react";
-import { ButtonLink, CopyButton } from "@/components/ui";
+import { AlertCircle, Check, Copy, Download } from "lucide-react";
+import { Button, ButtonLink, CopyButton } from "@/components/ui";
 
 export interface ExportBarProps {
   bibtexText?: string | null;
   latexText?: string | null;
+  hasBibtex?: boolean;
+  hasLatex?: boolean;
+}
+
+function LazyCopyExportButton({
+  href,
+  label,
+  copiedLabel,
+}: {
+  href: string;
+  label: string;
+  copiedLabel: string;
+}) {
+  const [state, setState] = useState<"idle" | "loading" | "copied" | "error">(
+    "idle"
+  );
+  const cacheRef = useRef<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleClick = async () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    try {
+      let text = cacheRef.current;
+      if (text === null) {
+        setState("loading");
+        const res = await fetch(href, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        text = await res.text();
+        cacheRef.current = text;
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setState("copied");
+    } catch {
+      setState("error");
+    }
+    timerRef.current = setTimeout(() => setState("idle"), 1800);
+  };
+
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      disabled={state === "loading"}
+      onClick={handleClick}
+    >
+      {state === "copied" ? (
+        <Check
+          strokeWidth={1.85}
+          aria-hidden="true"
+          className="h-3.5 w-3.5 text-[var(--tone-pass-ink)]"
+        />
+      ) : state === "error" ? (
+        <AlertCircle
+          strokeWidth={1.85}
+          aria-hidden="true"
+          className="h-3.5 w-3.5 text-[var(--tone-fail-ink)]"
+        />
+      ) : (
+        <Copy
+          strokeWidth={1.65}
+          aria-hidden="true"
+          className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+        />
+      )}
+      <span>
+        {state === "loading"
+          ? "Loading..."
+          : state === "copied"
+            ? copiedLabel
+            : state === "error"
+              ? "Copy failed"
+              : label}
+      </span>
+    </Button>
+  );
 }
 
 export function ExportBar({
   bibtexText = null,
   latexText = null,
+  hasBibtex = false,
+  hasLatex = false,
 }: ExportBarProps) {
   return (
     <section
@@ -42,6 +138,12 @@ export function ExportBar({
             size="sm"
             variant="secondary"
           />
+        ) : hasBibtex ? (
+          <LazyCopyExportButton
+            href="/api/export/bibtex?inline=1"
+            label="Copy BibTeX"
+            copiedLabel="Copied BibTeX"
+          />
         ) : null}
 
         {latexText ? (
@@ -51,6 +153,12 @@ export function ExportBar({
             copiedLabel="Copied AASTeX"
             size="sm"
             variant="secondary"
+          />
+        ) : hasLatex ? (
+          <LazyCopyExportButton
+            href="/api/export/latex?inline=1"
+            label="Copy AASTeX table"
+            copiedLabel="Copied AASTeX"
           />
         ) : null}
 

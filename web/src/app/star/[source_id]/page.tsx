@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink, FileText } from "lucide-react";
-import { getLiveDiscoveryById } from "@/lib/results";
+import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
+import { getLiveDiscoveryById, loadLiveCatalog } from "@/lib/results";
 import { findDraftForSourceId } from "@/lib/documents";
 import { getPublicationBySlug } from "@/lib/publications";
 import { readPaperArtifact } from "@/lib/paper";
 import { WORKBENCH_COPY } from "@/lib/copy";
-import type { Discovery, PosteriorInterval } from "@/lib/types";
+import type { Discovery, DiscoveryTier, PosteriorInterval } from "@/lib/types";
 import {
   extractSb1Diagnostics,
   fmtAliasDbic,
@@ -46,6 +46,20 @@ import { RVModeComparison } from "@/components/RVModeComparison";
 export const dynamic = "force-dynamic";
 
 const BH047_SOURCE_ID = "2061024551888440064";
+
+const TIER_RANK: Record<DiscoveryTier, number> = {
+  GOLD: 0,
+  VERIFIED: 1,
+  PROVISIONAL: 2,
+};
+
+function compareCatalogDefaultOrder(a: Discovery, b: Discovery): number {
+  const rankDiff = TIER_RANK[a.tier] - TIER_RANK[b.tier];
+  if (rankDiff !== 0) return rankDiff;
+  const dbicDiff = b.dbic_vs_jerk - a.dbic_vs_jerk;
+  if (dbicDiff !== 0) return dbicDiff;
+  return a.source_id.localeCompare(b.source_id);
+}
 
 function buildStarOrientation(d: Discovery): string {
   const parts: string[] = [];
@@ -240,11 +254,26 @@ export default async function StarDetailPage(context: {
   params: Promise<{ source_id: string }>;
 }) {
   const { source_id } = await context.params;
-  const d = getLiveDiscoveryById(source_id);
+  const catalog = loadLiveCatalog();
+  const orderedDiscoveries = [...catalog.discoveries].sort(
+    compareCatalogDefaultOrder
+  );
+  const currentIdx = orderedDiscoveries.findIndex(
+    (item) => item.source_id === source_id
+  );
+  const d =
+    currentIdx >= 0 ? orderedDiscoveries[currentIdx] : getLiveDiscoveryById(source_id);
 
   if (!d) {
     notFound();
   }
+
+  const prevCandidate =
+    currentIdx > 0 ? orderedDiscoveries[currentIdx - 1] : null;
+  const nextCandidate =
+    currentIdx >= 0 && currentIdx < orderedDiscoveries.length - 1
+      ? orderedDiscoveries[currentIdx + 1]
+      : null;
 
   const draft = findDraftForSourceId(d.source_id);
   const pubDraft = getPublicationBySlug(`draft-${d.source_id}`);
@@ -416,6 +445,13 @@ export default async function StarDetailPage(context: {
               <span>Raw dossier</span>
             </ButtonLink>
           ) : null}
+          <ButtonLink
+            href={`/verification#${d.source_id}`}
+            variant="secondary"
+            size="sm"
+          >
+            Verification
+          </ButtonLink>
           <ButtonLink
             href={`/scholarly?source_id=${d.source_id}`}
             variant="secondary"
@@ -871,7 +907,7 @@ export default async function StarDetailPage(context: {
       {corrNames.length > 0 && corrMatrix.length > 0 ? (
         <section
           aria-label="Parameter correlation matrix"
-          className="border-t border-zinc-200 pt-6"
+          className="border-t border-[var(--border-default)] pt-6"
         >
           <CorrelationHeatmap
             paramNames={corrNames}
@@ -883,6 +919,104 @@ export default async function StarDetailPage(context: {
           />
         </section>
       ) : null}
+
+      {/* Previous / Next Candidate Navigation (Default Tier + ΔBIC_j Catalog Order) */}
+      <nav
+        aria-label="Adjacent candidates"
+        className="no-print grid grid-cols-1 gap-4 border-t border-[var(--border-default)] pt-6 sm:grid-cols-3 sm:items-center"
+      >
+        <div>
+          {prevCandidate ? (
+            <Link
+              href={`/star/${prevCandidate.source_id}`}
+              className="group block space-y-1 text-left"
+            >
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <ArrowLeft
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5"
+                />
+                <span>Previous candidate</span>
+              </span>
+              <span className="block text-sm font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 group-hover:text-[var(--accent-hover)]">
+                {prevCandidate.designation
+                  ? `${prevCandidate.designation} · `
+                  : ""}
+                <code className="font-code text-xs">
+                  {prevCandidate.source_id}
+                </code>
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href="/catalog"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]"
+            >
+              <ArrowLeft
+                strokeWidth={1.6}
+                aria-hidden="true"
+                className="h-3.5 w-3.5"
+              />
+              <span>Back to candidate catalog</span>
+            </Link>
+          )}
+        </div>
+
+        <div className="text-left text-xs text-[var(--ink-muted)] tnum sm:text-center">
+          {currentIdx >= 0 ? (
+            <>
+              Candidate {currentIdx + 1} of {orderedDiscoveries.length}
+            </>
+          ) : null}
+          <div>
+            <Link
+              href={`/verification#${d.source_id}`}
+              className="editorial-link text-[var(--ink-secondary)]"
+            >
+              Verification decision
+            </Link>
+          </div>
+        </div>
+
+        <div className="sm:text-right">
+          {nextCandidate ? (
+            <Link
+              href={`/star/${nextCandidate.source_id}`}
+              className="group inline-block space-y-1 sm:text-right"
+            >
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)] sm:justify-end">
+                <span>Next candidate</span>
+                <ArrowRight
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5"
+                />
+              </span>
+              <span className="block text-sm font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 group-hover:text-[var(--accent-hover)]">
+                {nextCandidate.designation
+                  ? `${nextCandidate.designation} · `
+                  : ""}
+                <code className="font-code text-xs">
+                  {nextCandidate.source_id}
+                </code>
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href="/catalog"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-3 hover:text-[var(--accent-hover)]"
+            >
+              <span>All catalog candidates</span>
+              <ArrowRight
+                strokeWidth={1.6}
+                aria-hidden="true"
+                className="h-3.5 w-3.5"
+              />
+            </Link>
+          )}
+        </div>
+      </nav>
     </div>
   );
 }
