@@ -239,17 +239,17 @@ export function CorrelationHeatmap({
       {/* Exact Pearson r Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
+        className="flex min-h-[44px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:h-[44px] sm:overflow-hidden sm:px-5 sm:py-0"
       >
         {active !== null && activeVal !== null && Number.isFinite(activeVal) ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--ink-secondary,#52525b)] sm:flex-nowrap sm:overflow-hidden">
               {isPinnedActive ? (
-                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
+                <span className="inline-flex h-5 shrink-0 items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 text-[11px] font-medium leading-none text-[var(--accent,#1d4ed8)]">
                   Pinned
                 </span>
               ) : null}
-              <span>
+              <span className="min-w-0 truncate">
                 <strong className="font-medium text-[var(--ink-primary,#18181b)]">
                   {paramMeta(names[active.i]).full}
                 </strong>{" "}
@@ -259,21 +259,24 @@ export function CorrelationHeatmap({
                 </strong>
               </span>
               {activeIsStrong ? (
-                <span className="font-medium text-[#b84b00]">
+                <span className="shrink-0 font-medium text-[#b84b00]">
                   Strong degeneracy (|r| ≥ 0.5)
                 </span>
               ) : null}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex h-6 shrink-0 items-center gap-2 whitespace-nowrap">
               <span className="font-semibold text-[var(--ink-primary,#18181b)]">
                 r = {formatSignedR(activeVal, 3)}
               </span>
               {isPinnedActive ? (
                 <button
                   type="button"
-                  onClick={() => setPinned(null)}
+                  onClick={() => {
+                    setPinned(null);
+                    setHovered(null);
+                  }}
                   aria-label="Unpin selected correlation cell"
-                  className="inline-flex items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+                  className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 text-[11px] font-medium leading-none text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                   <span>Unpin</span>
@@ -282,15 +285,15 @@ export function CorrelationHeatmap({
             </div>
           </div>
         ) : highlightStrong ? (
-          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)] sm:flex-nowrap sm:overflow-hidden">
             {strongPairs.length > 0 ? (
               <>
-                <span className="font-medium text-[var(--ink-primary,#18181b)]">
+                <span className="shrink-0 font-medium text-[var(--ink-primary,#18181b)]">
                   {strongPairs.length} off-diagonal{" "}
                   {strongPairs.length === 1 ? "pair" : "pairs"} with |r| ≥ 0.5:
                 </span>
                 {strongPairs.slice(0, 3).map((pair) => (
-                  <span key={`${pair.i}-${pair.j}`}>
+                  <span key={`${pair.i}-${pair.j}`} className="shrink-0">
                     {paramMeta(names[pair.i]).symbol} × {paramMeta(names[pair.j]).symbol} ={" "}
                     <strong className="font-medium text-[var(--ink-primary,#18181b)]">
                       {formatSignedR(pair.r, 2)}
@@ -299,13 +302,13 @@ export function CorrelationHeatmap({
                 ))}
               </>
             ) : (
-              <span className="text-[var(--ink-muted,#71717a)]">
+              <span className="min-w-0 truncate text-[var(--ink-muted,#71717a)]">
                 No off-diagonal parameter pairs exceed |r| ≥ 0.5 in this posterior matrix.
               </span>
             )}
           </div>
         ) : (
-          <span className="text-[var(--ink-muted,#71717a)]">
+          <span className="text-[var(--ink-muted,#71717a)] sm:truncate">
             Hover or tap any matrix cell to inspect the exact Pearson correlation r; toggle
             Highlight |r| ≥ 0.5 to isolate strong parameter degeneracies.
           </span>
@@ -320,7 +323,7 @@ export function CorrelationHeatmap({
           role="img"
           aria-label={`${title}. ${n} by ${n} symmetric Pearson correlation matrix using a diverging blue to vermilion scale.`}
           onMouseLeave={() => setHovered(null)}
-          className="mx-auto block h-auto w-full min-w-[460px] max-w-[660px] tnum"
+          className="mx-auto block h-auto w-full min-w-[460px] max-w-[660px] select-none tnum"
         >
           {/* Top column axis ticks and labels */}
           {names.map((name, j) => {
@@ -341,7 +344,7 @@ export function CorrelationHeatmap({
                   y={labelTop - 13}
                   textAnchor="middle"
                   fontSize="12"
-                  fontWeight={isColActive ? "700" : "500"}
+                  fontWeight="500"
                   fill={isColActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
                 >
                   {paramMeta(name).symbol}
@@ -369,7 +372,7 @@ export function CorrelationHeatmap({
                   y={cy + 4}
                   textAnchor="end"
                   fontSize="12"
-                  fontWeight={isRowActive ? "700" : "500"}
+                  fontWeight="500"
                   fill={isRowActive ? DV_COLORS.accent : DV_COLORS.inkSecondary}
                 >
                   {paramMeta(name).symbol}
@@ -460,7 +463,7 @@ export function CorrelationHeatmap({
                     y={y + cellSize / 2 + 4}
                     textAnchor="middle"
                     fontSize="11.2"
-                    fontWeight={isHover || (highlightStrong && isStrongCell) ? "700" : "500"}
+                    fontWeight="500"
                     fill={colorPair.textColor}
                     opacity={isDimmed ? 0.24 : 1}
                   >

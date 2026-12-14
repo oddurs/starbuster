@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
 import type {
@@ -10,10 +10,10 @@ import type {
 import { RESEARCH_BLOG_COPY } from "@/lib/copy";
 import { fmtNum } from "@/lib/format";
 import {
-  readEnumParam,
-  readStringParam,
-  readUrlParams,
+  DEFAULT_RESEARCH_FILTERS,
   syncUrlParams,
+  type ResearchCategoryFilter,
+  type ResearchFeedFilters,
 } from "@/lib/url-state";
 import {
   Badge,
@@ -26,7 +26,7 @@ import {
   type TabItem,
 } from "@/components/ui";
 
-type CategoryFilter = "All" | ResearchPostKind;
+type CategoryFilter = ResearchCategoryFilter;
 
 function kindTone(kind: ResearchPostKind): BadgeTone {
   switch (kind) {
@@ -67,42 +67,59 @@ function matchesSearch(post: ResearchPostMeta, normalizedQuery: string): boolean
 export interface ResearchFeedProps {
   posts: ResearchPostMeta[];
   kinds: readonly ResearchPostKind[];
+  initialFilters?: ResearchFeedFilters;
 }
 
-export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
-  const [category, setCategory] = useState<CategoryFilter>("All");
-  const [query, setQuery] = useState("");
-  const [urlHydrated, setUrlHydrated] = useState(false);
+function serializeResearchSyncState(filters: ResearchFeedFilters): string {
+  return JSON.stringify({
+    kind: filters.kind,
+    q: filters.q.trim(),
+  });
+}
 
-  const validCategories = useMemo<readonly CategoryFilter[]>(
-    () => ["All", ...kinds],
-    [kinds]
-  );
+export function ResearchFeed({
+  posts,
+  kinds,
+  initialFilters = DEFAULT_RESEARCH_FILTERS,
+}: ResearchFeedProps) {
+  const [category, setCategory] = useState<CategoryFilter>(initialFilters.kind);
+  const [query, setQuery] = useState(initialFilters.q);
+  const deferredQuery = useDeferredValue(query);
+
+  const incomingInitialKey = serializeResearchSyncState(initialFilters);
+  const prevInitialKeyRef = useRef<string>(incomingInitialKey);
+  const lastSyncedKeyRef = useRef<string>(incomingInitialKey);
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setCategory(readEnumParam(params, "kind", validCategories, "All"));
-      setQuery(readStringParam(params, "q", ""));
+    if (prevInitialKeyRef.current !== incomingInitialKey) {
+      prevInitialKeyRef.current = incomingInitialKey;
+      lastSyncedKeyRef.current = incomingInitialKey;
+      setCategory(initialFilters.kind);
+      setQuery(initialFilters.q);
     }
-    setUrlHydrated(true);
-  }, [validCategories]);
+  }, [incomingInitialKey, initialFilters]);
+
+  const currentSyncKey = serializeResearchSyncState({
+    kind: category,
+    q: deferredQuery,
+  });
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (currentSyncKey === lastSyncedKeyRef.current) return;
+    lastSyncedKeyRef.current = currentSyncKey;
     syncUrlParams(
       {
         kind: category,
-        q: query.trim(),
+        q: deferredQuery.trim(),
       },
       {
         kind: "All",
         q: "",
       }
     );
-  }, [urlHydrated, category, query]);
+  }, [currentSyncKey, category, deferredQuery]);
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = deferredQuery.trim().toLowerCase();
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryFilter, number> = {
@@ -139,9 +156,10 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
     [posts, category, normalizedQuery]
   );
 
-  const isFiltered = category !== "All" || normalizedQuery.length > 0;
+  const isDeferredFiltered = category !== "All" || normalizedQuery.length > 0;
+  const isFiltered = isDeferredFiltered || query.trim().length > 0;
   const leadPost =
-    !isFiltered && filteredPosts.length > 0 ? filteredPosts[0] : null;
+    !isDeferredFiltered && filteredPosts.length > 0 ? filteredPosts[0] : null;
   const listPosts = leadPost ? filteredPosts.slice(1) : filteredPosts;
 
   const clearFilters = () => {

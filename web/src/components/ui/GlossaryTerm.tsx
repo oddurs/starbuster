@@ -36,6 +36,9 @@ const VERTICAL_GAP = 8;
 const MAX_POPOVER_WIDTH = 352;
 const ESTIMATED_POPOVER_HEIGHT = 230;
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function GlossaryTerm({
   term,
   children,
@@ -48,6 +51,11 @@ export function GlossaryTerm({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
+
+  const closePopover = useCallback(() => {
+    setOpen(false);
+    setCoords(null);
+  }, []);
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -69,22 +77,41 @@ export function GlossaryTerm({
       placement === "bottom"
         ? rect.bottom + VERTICAL_GAP
         : rect.top - panelHeight - VERTICAL_GAP;
-    const top = Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(rawTop, vh - panelHeight - VIEWPORT_MARGIN)
+    const top = Math.round(
+      Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(rawTop, vh - panelHeight - VIEWPORT_MARGIN)
+      )
     );
 
     const centeredLeft = rect.left + rect.width / 2 - panelWidth / 2;
-    const left = Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(centeredLeft, vw - panelWidth - VIEWPORT_MARGIN)
+    const left = Math.round(
+      Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(centeredLeft, vw - panelWidth - VIEWPORT_MARGIN)
+      )
     );
+    const width = Math.round(panelWidth);
 
-    setCoords({ top, left, width: panelWidth, placement });
+    setCoords((prev) => {
+      if (
+        prev &&
+        prev.top === top &&
+        prev.left === left &&
+        prev.width === width &&
+        prev.placement === placement
+      ) {
+        return prev;
+      }
+      return { top, left, width, placement };
+    });
   }, []);
 
-  useLayoutEffect(() => {
-    if (!open) return;
+  useIsomorphicLayoutEffect(() => {
+    if (!open) {
+      setCoords(null);
+      return;
+    }
     updatePosition();
   }, [open, updatePosition]);
 
@@ -92,15 +119,15 @@ export function GlossaryTerm({
     if (!open) return;
 
     const focusFrame = window.requestAnimationFrame(() => {
-      closeButtonRef.current?.focus();
+      closeButtonRef.current?.focus({ preventScroll: true });
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        setOpen(false);
-        triggerRef.current?.focus();
+        closePopover();
+        triggerRef.current?.focus({ preventScroll: true });
         return;
       }
       if (event.key === "Tab") {
@@ -108,8 +135,8 @@ export function GlossaryTerm({
         const activeEl = document.activeElement;
         if (panel && activeEl && panel.contains(activeEl)) {
           event.preventDefault();
-          setOpen(false);
-          triggerRef.current?.focus();
+          closePopover();
+          triggerRef.current?.focus({ preventScroll: true });
         }
       }
     };
@@ -123,7 +150,7 @@ export function GlossaryTerm({
       ) {
         return;
       }
-      setOpen(false);
+      closePopover();
     };
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -135,10 +162,17 @@ export function GlossaryTerm({
       ) {
         return;
       }
-      setOpen(false);
+      closePopover();
     };
 
-    const handleReposition = () => updatePosition();
+    let rafId: number | null = null;
+    const handleReposition = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updatePosition();
+      });
+    };
 
     window.addEventListener("keydown", handleKeyDown);
     document.addEventListener("focusin", handleFocusIn);
@@ -148,17 +182,25 @@ export function GlossaryTerm({
 
     return () => {
       window.cancelAnimationFrame(focusFrame);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
       window.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("focusin", handleFocusIn);
       window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("resize", handleReposition);
       window.removeEventListener("scroll", handleReposition, true);
     };
-  }, [open, updatePosition]);
+  }, [open, updatePosition, closePopover]);
 
   if (!entry) {
     return <span>{children ?? term}</span>;
   }
+
+  const initialWidth =
+    typeof window !== "undefined"
+      ? Math.min(MAX_POPOVER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2)
+      : MAX_POPOVER_WIDTH;
 
   return (
     <>
@@ -167,7 +209,14 @@ export function GlossaryTerm({
         type="button"
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          if (open) {
+            closePopover();
+          } else {
+            setCoords(null);
+            setOpen(true);
+          }
+        }}
         className={[
           "inline cursor-pointer rounded-[2px] p-0 text-left text-inherit",
           "underline decoration-dotted decoration-[var(--border-strong)] decoration-1 underline-offset-3",
@@ -190,9 +239,10 @@ export function GlossaryTerm({
               aria-label={entry.term}
               style={{
                 position: "fixed",
-                top: coords ? `${coords.top}px` : "-9999px",
-                left: coords ? `${coords.left}px` : "-9999px",
-                width: coords ? `${coords.width}px` : `${MAX_POPOVER_WIDTH}px`,
+                top: coords ? `${coords.top}px` : `${VIEWPORT_MARGIN}px`,
+                left: coords ? `${coords.left}px` : `${VIEWPORT_MARGIN}px`,
+                width: `${coords ? coords.width : initialWidth}px`,
+                visibility: coords ? "visible" : "hidden",
               }}
               className="popover-elevation z-50 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 text-left text-xs text-[var(--ink-primary)]"
             >
@@ -214,8 +264,8 @@ export function GlossaryTerm({
                   ref={closeButtonRef}
                   type="button"
                   onClick={() => {
-                    setOpen(false);
-                    triggerRef.current?.focus();
+                    closePopover();
+                    triggerRef.current?.focus({ preventScroll: true });
                   }}
                   aria-label={`Close ${entry.symbol} definition`}
                   className="-mr-1 -mt-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"

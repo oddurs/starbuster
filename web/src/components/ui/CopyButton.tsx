@@ -119,28 +119,48 @@ export function CopyButton({
           <Check
             strokeWidth={1.85}
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-[var(--tone-pass-ink)]"
+            className="h-3.5 w-3.5 shrink-0 text-[var(--tone-pass-ink)]"
           />
         ) : state === "error" ? (
           <AlertCircle
             strokeWidth={1.85}
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-[var(--tone-fail-ink)]"
+            className="h-3.5 w-3.5 shrink-0 text-[var(--tone-fail-ink)]"
           />
         ) : (
           <Copy
             strokeWidth={1.65}
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+            className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]"
           />
         )}
         {!iconOnly ? (
-          <span>
-            {state === "copied"
-              ? copiedLabel
-              : state === "error"
-                ? "Copy failed"
-                : label}
+          <span className="inline-grid place-items-center">
+            <span
+              aria-hidden={state !== "idle" ? true : undefined}
+              className={[
+                "col-start-1 row-start-1",
+                state === "idle" ? "" : "invisible",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              {label}
+            </span>
+            <span
+              aria-hidden={state !== "copied" ? true : undefined}
+              className={[
+                "col-start-1 row-start-1",
+                state === "copied" ? "" : "invisible",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              {copiedLabel}
+            </span>
+            {state === "error" ? (
+              <span className="col-start-1 row-start-1">Copy failed</span>
+            ) : null}
           </span>
         ) : null}
       </Button>

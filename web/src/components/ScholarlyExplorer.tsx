@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import {
-  readEnumParam,
-  readStringParam,
-  readUrlParams,
+  DEFAULT_SCHOLARLY_FILTERS,
   syncUrlParams,
+  type ScholarlyExplorerFilters,
 } from "@/lib/url-state";
 import {
   Badge,
@@ -98,48 +97,58 @@ function coverageTone(status: string): BadgeTone {
   return "neutral";
 }
 
+function serializeScholarlySyncState(
+  filters: ScholarlyExplorerFilters
+): string {
+  return JSON.stringify({
+    q: filters.q.trim(),
+    prior: filters.prior,
+    novelty: filters.novelty,
+    claim: filters.claim,
+  });
+}
+
 export function ScholarlyExplorer({
   rows,
+  initialFilters = DEFAULT_SCHOLARLY_FILTERS,
 }: {
   rows: readonly ScholarlyOverviewRow[];
+  initialFilters?: ScholarlyExplorerFilters;
 }) {
-  const [query, setQuery] = useState("");
-  const [priorFilter, setPriorFilter] = useState("ALL");
-  const [noveltyFilter, setNoveltyFilter] = useState("ALL");
-  const [claimFilter, setClaimFilter] = useState("ALL");
-  const [urlHydrated, setUrlHydrated] = useState(false);
+  const [query, setQuery] = useState(initialFilters.q);
+  const deferredQuery = useDeferredValue(query);
+  const [priorFilter, setPriorFilter] = useState(initialFilters.prior);
+  const [noveltyFilter, setNoveltyFilter] = useState(initialFilters.novelty);
+  const [claimFilter, setClaimFilter] = useState(initialFilters.claim);
 
-  const validPriorValues = useMemo(
-    () => ["ALL", ...Array.from(new Set(rows.map((r) => r.prior_status)))],
-    [rows]
-  );
-  const validNoveltyValues = useMemo(
-    () => ["ALL", ...Array.from(new Set(rows.map((r) => r.novelty_status)))],
-    [rows]
-  );
-  const validClaimValues = useMemo(
-    () => ["ALL", ...Array.from(new Set(rows.map((r) => r.claim_kind)))],
-    [rows]
-  );
+  const incomingInitialKey = serializeScholarlySyncState(initialFilters);
+  const prevInitialKeyRef = useRef<string>(incomingInitialKey);
+  const lastSyncedKeyRef = useRef<string>(incomingInitialKey);
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setQuery(readStringParam(params, "q", ""));
-      setPriorFilter(readEnumParam(params, "prior", validPriorValues, "ALL"));
-      setNoveltyFilter(
-        readEnumParam(params, "novelty", validNoveltyValues, "ALL")
-      );
-      setClaimFilter(readEnumParam(params, "claim", validClaimValues, "ALL"));
+    if (prevInitialKeyRef.current !== incomingInitialKey) {
+      prevInitialKeyRef.current = incomingInitialKey;
+      lastSyncedKeyRef.current = incomingInitialKey;
+      setQuery(initialFilters.q);
+      setPriorFilter(initialFilters.prior);
+      setNoveltyFilter(initialFilters.novelty);
+      setClaimFilter(initialFilters.claim);
     }
-    setUrlHydrated(true);
-  }, [validPriorValues, validNoveltyValues, validClaimValues]);
+  }, [incomingInitialKey, initialFilters]);
+
+  const currentSyncKey = serializeScholarlySyncState({
+    q: deferredQuery,
+    prior: priorFilter,
+    novelty: noveltyFilter,
+    claim: claimFilter,
+  });
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (currentSyncKey === lastSyncedKeyRef.current) return;
+    lastSyncedKeyRef.current = currentSyncKey;
     syncUrlParams(
       {
-        q: query.trim(),
+        q: deferredQuery.trim(),
         prior: priorFilter,
         novelty: noveltyFilter,
         claim: claimFilter,
@@ -151,7 +160,7 @@ export function ScholarlyExplorer({
         claim: "ALL",
       }
     );
-  }, [urlHydrated, query, priorFilter, noveltyFilter, claimFilter]);
+  }, [currentSyncKey, deferredQuery, priorFilter, noveltyFilter, claimFilter]);
 
   const priorOptions = useMemo<SelectOption[]>(() => {
     const counts = new Map<string, number>();
@@ -216,7 +225,7 @@ export function ScholarlyExplorer({
   }, [rows]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return rows.filter((row) => {
       if (priorFilter !== "ALL" && row.prior_status !== priorFilter) {
         return false;
@@ -233,7 +242,7 @@ export function ScholarlyExplorer({
       }
       return true;
     });
-  }, [rows, query, priorFilter, noveltyFilter, claimFilter]);
+  }, [rows, deferredQuery, priorFilter, noveltyFilter, claimFilter]);
 
   const hasFilters =
     query.trim().length > 0 ||
@@ -376,17 +385,29 @@ export function ScholarlyExplorer({
           <div className="hidden md:block">
             <DataTable
               caption="Scholarly prior-work and release-readiness audit for passing Gaia DR4 candidates"
-              minWidthClassName="min-w-[820px]"
-              className="text-xs tnum"
+              minWidthClassName="min-w-[880px]"
+              className="table-fixed text-xs tnum"
             >
               <DataTableHead>
                 <tr>
-                  <DataTableHeaderCell>Gaia DR4 source</DataTableHeaderCell>
-                  <DataTableHeaderCell>Prior work</DataTableHeaderCell>
-                  <DataTableHeaderCell>Claim and novelty</DataTableHeaderCell>
-                  <DataTableHeaderCell>Search coverage</DataTableHeaderCell>
-                  <DataTableHeaderCell>Author review</DataTableHeaderCell>
-                  <DataTableHeaderCell align="right">Audit</DataTableHeaderCell>
+                  <DataTableHeaderCell className="w-[26%]">
+                    Gaia DR4 source
+                  </DataTableHeaderCell>
+                  <DataTableHeaderCell className="w-[15%]">
+                    Prior work
+                  </DataTableHeaderCell>
+                  <DataTableHeaderCell className="w-[23%]">
+                    Claim and novelty
+                  </DataTableHeaderCell>
+                  <DataTableHeaderCell className="w-[13%]">
+                    Search coverage
+                  </DataTableHeaderCell>
+                  <DataTableHeaderCell className="w-[14%]">
+                    Author review
+                  </DataTableHeaderCell>
+                  <DataTableHeaderCell align="right" className="w-[9%]">
+                    Audit
+                  </DataTableHeaderCell>
                 </tr>
               </DataTableHead>
               <DataTableBody>
@@ -482,6 +503,7 @@ export function ScholarlyHitsList({
     associatedCount > 0 ? "associated" : "all"
   );
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [visibleCount, setVisibleCount] = useState(HITS_PAGE_SIZE);
 
   const tabs: TabItem<HitBucket>[] = useMemo(
@@ -502,7 +524,7 @@ export function ScholarlyHitsList({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return hits.filter((hit) => {
       if (bucket === "associated" && hit.identity_status === "NONE") {
         return false;
@@ -523,7 +545,7 @@ export function ScholarlyHitsList({
       }
       return true;
     });
-  }, [hits, bucket, query]);
+  }, [hits, bucket, deferredQuery]);
 
   const handleBucketChange = (next: HitBucket) => {
     setBucket(next);

@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum, formatNicheLabel } from "@/lib/format";
 import { WORKBENCH_COPY } from "@/lib/copy";
 import {
-  readEnumParam,
-  readStringParam,
-  readUrlParams,
+  DEFAULT_VELOCITY_FILTERS,
   syncUrlParams,
+  type AmbiguityFilter,
+  type ModeCountFilter,
+  type VelocityExplorerFilters,
 } from "@/lib/url-state";
 import type { VelocityExplorerData } from "@/lib/results";
 import { RVModeComparison } from "@/components/RVModeComparison";
@@ -26,21 +27,6 @@ import {
   type SelectOption,
 } from "@/components/ui";
 
-type AmbiguityFilter = "ALL" | "AMBIGUOUS" | "DECISIVE";
-type ModeCountFilter = "ALL" | "MULTI" | "SINGLE" | "ERROR";
-
-const AMBIGUITY_VALUES: readonly AmbiguityFilter[] = [
-  "ALL",
-  "AMBIGUOUS",
-  "DECISIVE",
-];
-const MODE_COUNT_VALUES: readonly ModeCountFilter[] = [
-  "ALL",
-  "MULTI",
-  "SINGLE",
-  "ERROR",
-];
-
 const AMBIGUITY_OPTIONS: readonly SelectOption[] = [
   { value: "ALL", label: "All ΔBIC gaps" },
   { value: "AMBIGUOUS", label: "Ambiguous (ΔBIC < 10)" },
@@ -54,35 +40,60 @@ const MODE_COUNT_OPTIONS: readonly SelectOption[] = [
   { value: "ERROR", label: "Search errors (0)" },
 ];
 
-export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
-  const [query, setQuery] = useState("");
-  const [ambiguityFilter, setAmbiguityFilter] =
-    useState<AmbiguityFilter>("ALL");
-  const [modeCountFilter, setModeCountFilter] =
-    useState<ModeCountFilter>("ALL");
+function serializeVelocitySyncState(
+  filters: VelocityExplorerFilters
+): string {
+  return JSON.stringify({
+    q: filters.q.trim(),
+    ambiguity: filters.ambiguity,
+    modes: filters.modes,
+  });
+}
+
+export function VelocityExplorer({
+  data,
+  initialFilters = DEFAULT_VELOCITY_FILTERS,
+}: {
+  data: VelocityExplorerData;
+  initialFilters?: VelocityExplorerFilters;
+}) {
+  const [query, setQuery] = useState(initialFilters.q);
+  const deferredQuery = useDeferredValue(query);
+  const [ambiguityFilter, setAmbiguityFilter] = useState<AmbiguityFilter>(
+    initialFilters.ambiguity
+  );
+  const [modeCountFilter, setModeCountFilter] = useState<ModeCountFilter>(
+    initialFilters.modes
+  );
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [visibleCount, setVisibleCount] = useState<number>(20);
-  const [urlHydrated, setUrlHydrated] = useState(false);
+
+  const incomingInitialKey = serializeVelocitySyncState(initialFilters);
+  const prevInitialKeyRef = useRef<string>(incomingInitialKey);
+  const lastSyncedKeyRef = useRef<string>(incomingInitialKey);
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setQuery(readStringParam(params, "q", ""));
-      setAmbiguityFilter(
-        readEnumParam(params, "ambiguity", AMBIGUITY_VALUES, "ALL")
-      );
-      setModeCountFilter(
-        readEnumParam(params, "modes", MODE_COUNT_VALUES, "ALL")
-      );
+    if (prevInitialKeyRef.current !== incomingInitialKey) {
+      prevInitialKeyRef.current = incomingInitialKey;
+      lastSyncedKeyRef.current = incomingInitialKey;
+      setQuery(initialFilters.q);
+      setAmbiguityFilter(initialFilters.ambiguity);
+      setModeCountFilter(initialFilters.modes);
     }
-    setUrlHydrated(true);
-  }, []);
+  }, [incomingInitialKey, initialFilters]);
+
+  const currentSyncKey = serializeVelocitySyncState({
+    q: deferredQuery,
+    ambiguity: ambiguityFilter,
+    modes: modeCountFilter,
+  });
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (currentSyncKey === lastSyncedKeyRef.current) return;
+    lastSyncedKeyRef.current = currentSyncKey;
     syncUrlParams(
       {
-        q: query.trim(),
+        q: deferredQuery.trim(),
         ambiguity: ambiguityFilter,
         modes: modeCountFilter,
       },
@@ -92,10 +103,10 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
         modes: "ALL",
       }
     );
-  }, [urlHydrated, query, ambiguityFilter, modeCountFilter]);
+  }, [currentSyncKey, deferredQuery, ambiguityFilter, modeCountFilter]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return data.rows.filter((row) => {
       if (ambiguityFilter === "AMBIGUOUS") {
         if (
@@ -136,7 +147,7 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
       }
       return true;
     });
-  }, [data.rows, query, ambiguityFilter, modeCountFilter]);
+  }, [data.rows, deferredQuery, ambiguityFilter, modeCountFilter]);
 
   const toggleRow = (sourceId: string) => {
     setExpandedIds((prev) => {
@@ -169,7 +180,13 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
 
       window.requestAnimationFrame(() => {
         const el = document.getElementById(hash);
-        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const prefersReducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        el?.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
       });
     };
 
@@ -178,10 +195,12 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
     return () => window.removeEventListener("hashchange", syncHashTarget);
   }, [data.rows]);
 
-  const hasFilters =
-    query.trim().length > 0 ||
+  const hasDeferredFilters =
+    deferredQuery.trim().length > 0 ||
     ambiguityFilter !== "ALL" ||
     modeCountFilter !== "ALL";
+
+  const hasFilters = hasDeferredFilters || query.trim().length > 0;
 
   const resetFilters = () => {
     setQuery("");
@@ -190,7 +209,9 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
     setVisibleCount(20);
   };
 
-  const displayed = hasFilters ? filtered : filtered.slice(0, visibleCount);
+  const displayed = hasDeferredFilters
+    ? filtered
+    : filtered.slice(0, visibleCount);
   const remainingCount = filtered.length - displayed.length;
 
   const metrics: MetricStripItem[] = [

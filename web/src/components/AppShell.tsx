@@ -404,7 +404,7 @@ export function AppShell({
 
       <nav
         aria-label="Workbench navigation"
-        className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+        className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4"
       >
         {groups.map((group) => (
           <div key={group.label}>
@@ -422,9 +422,9 @@ export function AppShell({
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={[
-                        "flex items-center justify-between rounded-[var(--radius-md)] px-2.5 py-1.5 text-sm transition-colors",
+                        "flex items-center justify-between rounded-[var(--radius-md)] px-2.5 py-1.5 text-sm font-medium transition-colors",
                         active
-                          ? "bg-[var(--accent-subtle)] font-medium text-[var(--ink-primary)]"
+                          ? "bg-[var(--accent-subtle)] text-[var(--ink-primary)]"
                           : "text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]",
                       ].join(" ")}
                     >
@@ -552,7 +552,7 @@ export function AppShell({
           <aside
             ref={mobileDrawerRef}
             tabIndex={-1}
-            className="relative z-10 w-64 max-w-[82vw] border-r border-[var(--border-default)] bg-[var(--bg-sidebar)]"
+            className="relative z-10 w-64 max-w-[82vw] overscroll-contain border-r border-[var(--border-default)] bg-[var(--bg-sidebar)]"
           >
             {renderNavContent(true)}
           </aside>

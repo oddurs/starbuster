@@ -270,72 +270,81 @@ export function BenchmarkPullChart({
       {/* Fixed-layout Interactive Readout Bar */}
       <div
         aria-live="polite"
-        className="flex min-h-[38px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:px-5"
+        className="flex min-h-[58px] items-center border-y border-[var(--border-default,#e4e4e7)] bg-[var(--bg-subtle,#fafafa)] px-4 py-2 text-xs leading-5 tnum sm:h-[58px] sm:overflow-hidden sm:px-5 sm:py-0"
       >
         {active ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink-secondary,#52525b)]">
-              {isPinnedActive ? (
-                <span className="inline-flex items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 py-0.25 text-[11px] font-medium text-[var(--accent,#1d4ed8)]">
-                  Pinned
+          <div className="flex w-full flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0 flex-1 space-y-0.5 text-[var(--ink-secondary,#52525b)]">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:flex-nowrap sm:overflow-hidden">
+                {isPinnedActive ? (
+                  <span className="inline-flex h-5 shrink-0 items-center rounded border border-[var(--accent-border,#bfdbfe)] bg-[var(--accent-subtle,#eff6ff)] px-1.5 text-[11px] font-medium leading-none text-[var(--accent,#1d4ed8)]">
+                    Pinned
+                  </span>
+                ) : null}
+                <span className="shrink-0 font-semibold text-[var(--ink-primary,#18181b)]">
+                  {active.name}
                 </span>
-              ) : null}
-              <span className="font-semibold text-[var(--ink-primary,#18181b)]">
-                {active.name}
-              </span>
-              <code className="font-code text-[11px] text-[var(--ink-muted,#71717a)]">
-                {active.source_id}
-              </code>
-              <span>
-                z(P) ={" "}
-                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                  {formatSignedSigma(active.pulls?.period)}
-                </strong>
-              </span>
-              <span>
-                z(e) ={" "}
-                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                  {formatSignedSigma(active.pulls?.eccentricity)}
-                </strong>
-              </span>
-              <span>
-                z(a₀) ={" "}
-                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                  {formatSignedSigma(active.pulls?.semi_major_axis)}
-                </strong>
-              </span>
-              <span>
-                z(i) ={" "}
-                <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                  {formatSignedSigma(active.pulls?.inclination)}
-                </strong>
-              </span>
-              {typeof active.rms_mas === "number" ? (
-                <span>RMS = {fmtNum(active.rms_mas, 3)} mas</span>
-              ) : null}
-              {activeStatus ? (
-                <span>
-                  Verification:{" "}
+                <code className="font-code shrink-0 text-[11px] text-[var(--ink-muted,#71717a)]">
+                  {active.source_id}
+                </code>
+                {typeof active.rms_mas === "number" ? (
+                  <span className="shrink-0">RMS = {fmtNum(active.rms_mas, 3)} mas</span>
+                ) : null}
+                {activeStatus ? (
+                  <span className="min-w-0 truncate">
+                    Verification:{" "}
+                    <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                      {activeStatus}
+                    </strong>
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 sm:flex-nowrap sm:overflow-hidden">
+                <span className="shrink-0">
+                  z(P) ={" "}
                   <strong className="font-medium text-[var(--ink-primary,#18181b)]">
-                    {activeStatus}
+                    {formatSignedSigma(active.pulls?.period)}
                   </strong>
                 </span>
+                <span className="shrink-0">
+                  z(e) ={" "}
+                  <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                    {formatSignedSigma(active.pulls?.eccentricity)}
+                  </strong>
+                </span>
+                <span className="shrink-0">
+                  z(a₀) ={" "}
+                  <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                    {formatSignedSigma(active.pulls?.semi_major_axis)}
+                  </strong>
+                </span>
+                <span className="shrink-0">
+                  z(i) ={" "}
+                  <strong className="font-medium text-[var(--ink-primary,#18181b)]">
+                    {formatSignedSigma(active.pulls?.inclination)}
+                  </strong>
+                </span>
+              </div>
+            </div>
+            <div className="flex h-6 shrink-0 items-center gap-2 whitespace-nowrap">
+              {isPinnedActive ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinned(null);
+                    setHovered(null);
+                  }}
+                  aria-label="Unpin selected benchmark row"
+                  className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 text-[11px] font-medium leading-none text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Unpin</span>
+                </button>
               ) : null}
             </div>
-            {isPinnedActive ? (
-              <button
-                type="button"
-                onClick={() => setPinned(null)}
-                aria-label="Unpin selected benchmark row"
-                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary,#52525b)] hover:text-[var(--ink-primary,#18181b)]"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-                <span>Unpin</span>
-              </button>
-            ) : null}
           </div>
         ) : (
-          <span className="text-[var(--ink-muted,#71717a)]">
+          <span className="text-[var(--ink-muted,#71717a)] sm:line-clamp-2">
             Hover or tap a benchmark row to inspect individual orbital pull z-scores and fit RMS.
           </span>
         )}
@@ -349,7 +358,7 @@ export function BenchmarkPullChart({
           role="img"
           aria-label={`${title}. Symmetric pull residual forest plot from minus ${zoomLimit} sigma to plus ${zoomLimit} sigma for ${benchmarks.length} Gaia DR4 NSS orbits.`}
           onMouseLeave={() => setHovered(null)}
-          className="block h-auto w-full min-w-[540px] tnum"
+          className="block h-auto w-full min-w-[540px] select-none tnum"
         >
           {/* Headers */}
           <text
@@ -496,8 +505,8 @@ export function BenchmarkPullChart({
                   y={rowCy - 2}
                   textAnchor="end"
                   fontSize="11.5"
-                  fontWeight={isActive ? "600" : "500"}
-                  fill={DV_COLORS.inkPrimary}
+                  fontWeight="500"
+                  fill={isActive ? DV_COLORS.accent : DV_COLORS.inkPrimary}
                 >
                   {b.name}
                 </text>

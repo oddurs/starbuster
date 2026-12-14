@@ -4,6 +4,11 @@ import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { formatScientificReason } from "@/lib/format";
 import { readScholarly, type Review } from "@/lib/scholarly";
 import {
+  parseScholarlyFilters,
+  searchParamsRecordToUrlParams,
+  type SearchParamsRecord,
+} from "@/lib/url-state";
+import {
   Badge,
   Breadcrumbs,
   ButtonLink,
@@ -80,7 +85,7 @@ function statusTone(status: string): BadgeTone {
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ source_id?: string | string[] }>;
+  searchParams: Promise<SearchParamsRecord>;
 }): Promise<Metadata> {
   const { source_id: sid } = await searchParams;
   if (typeof sid === "string" && sid.trim().length > 0) {
@@ -625,9 +630,10 @@ function Detail({ row, scoreScope }: { row: Review; scoreScope: string }) {
 export default async function ScholarlyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ source_id?: string | string[] }>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  const { source_id: sid } = await searchParams;
+  const resolvedSearchParams = await searchParams;
+  const sid = resolvedSearchParams.source_id;
   const state = readScholarly();
 
   if (state.status !== "current") {
@@ -687,6 +693,27 @@ export default async function ScholarlyPage({
           hit_count: row.search.hits.length,
         }))
       : [];
+
+  const initialFilters =
+    !isMultiSourceParam && !singleSourceId
+      ? parseScholarlyFilters(
+          searchParamsRecordToUrlParams(resolvedSearchParams),
+          {
+            validPriors: [
+              "ALL",
+              ...Array.from(new Set(overviewRows.map((r) => r.prior_status))),
+            ],
+            validNovelties: [
+              "ALL",
+              ...Array.from(new Set(overviewRows.map((r) => r.novelty_status))),
+            ],
+            validClaims: [
+              "ALL",
+              ...Array.from(new Set(overviewRows.map((r) => r.claim_kind))),
+            ],
+          }
+        )
+      : undefined;
 
   const overviewMetrics: MetricStripItem[] = [
     {
@@ -840,7 +867,10 @@ export default async function ScholarlyPage({
             Missing catalog matches or empty searches do not establish novelty.
           </Callout>
 
-          <ScholarlyExplorer rows={overviewRows} />
+          <ScholarlyExplorer
+            rows={overviewRows}
+            initialFilters={initialFilters}
+          />
         </>
       ) : isMultiSourceParam ? (
         <EmptyState

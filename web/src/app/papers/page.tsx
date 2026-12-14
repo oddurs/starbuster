@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { listResearchDocuments } from "@/lib/documents";
+import {
+  parsePapersFilters,
+  searchParamsRecordToUrlParams,
+  type SearchParamsRecord,
+} from "@/lib/url-state";
 import { PapersBrowser } from "@/components/PapersBrowser";
 import {
   ButtonLink,
@@ -18,7 +23,13 @@ export const metadata: Metadata = {
     "Tracked repository archive of verification-qualified candidate drafts, dated discovery run dossiers, calibration reports, and engineering standards.",
 };
 
-export default function PapersIndexPage() {
+export default async function PapersIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamsRecord>;
+}) {
+  const urlParams = searchParamsRecordToUrlParams(await searchParams);
+  const initialFilters = parsePapersFilters(urlParams);
   const documents = listResearchDocuments();
   const draftCount = documents.filter((d) => d.category === "draft").length;
   const runCount = documents.filter((d) => d.category === "run").length;
@@ -98,7 +109,7 @@ export default function PapersIndexPage() {
           description="No tracked Markdown reports or verification-qualified drafts are available in the local archive."
         />
       ) : (
-        <PapersBrowser documents={documents} />
+        <PapersBrowser documents={documents} initialFilters={initialFilters} />
       )}
     </div>
   );

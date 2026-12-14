@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type {
@@ -8,11 +8,10 @@ import type {
   ResearchDocumentMeta,
 } from "@/lib/documents";
 import {
-  readBoolParam,
-  readEnumParam,
-  readStringParam,
-  readUrlParams,
+  DEFAULT_PAPERS_FILTERS,
   syncUrlParams,
+  type PapersBrowserFilters,
+  type PapersCategoryFilter,
 } from "@/lib/url-state";
 import {
   Badge,
@@ -23,14 +22,7 @@ import {
   type TabItem,
 } from "@/components/ui";
 
-type CategoryFilter = "all" | DocumentCategory;
-
-const CATEGORY_VALUES: readonly CategoryFilter[] = [
-  "all",
-  "draft",
-  "run",
-  "strategy",
-];
+type CategoryFilter = PapersCategoryFilter;
 
 const CATEGORY_SECTIONS: Array<{
   key: DocumentCategory;
@@ -57,32 +49,53 @@ const CATEGORY_SECTIONS: Array<{
   },
 ];
 
+function serializePapersSyncState(filters: PapersBrowserFilters): string {
+  return JSON.stringify({
+    cat: filters.cat,
+    q: filters.q.trim(),
+    sub: filters.sub ? "1" : "",
+  });
+}
+
 export function PapersBrowser({
   documents,
+  initialFilters = DEFAULT_PAPERS_FILTERS,
 }: {
   documents: ResearchDocumentMeta[];
+  initialFilters?: PapersBrowserFilters;
 }) {
-  const [filter, setFilter] = useState<CategoryFilter>("all");
-  const [query, setQuery] = useState("");
-  const [showSubreports, setShowSubreports] = useState(false);
-  const [urlHydrated, setUrlHydrated] = useState(false);
+  const [filter, setFilter] = useState<CategoryFilter>(initialFilters.cat);
+  const [query, setQuery] = useState(initialFilters.q);
+  const deferredQuery = useDeferredValue(query);
+  const [showSubreports, setShowSubreports] = useState(initialFilters.sub);
+
+  const incomingInitialKey = serializePapersSyncState(initialFilters);
+  const prevInitialKeyRef = useRef<string>(incomingInitialKey);
+  const lastSyncedKeyRef = useRef<string>(incomingInitialKey);
 
   useEffect(() => {
-    const params = readUrlParams();
-    if (params) {
-      setFilter(readEnumParam(params, "cat", CATEGORY_VALUES, "all"));
-      setQuery(readStringParam(params, "q", ""));
-      setShowSubreports(readBoolParam(params, "sub", false));
+    if (prevInitialKeyRef.current !== incomingInitialKey) {
+      prevInitialKeyRef.current = incomingInitialKey;
+      lastSyncedKeyRef.current = incomingInitialKey;
+      setFilter(initialFilters.cat);
+      setQuery(initialFilters.q);
+      setShowSubreports(initialFilters.sub);
     }
-    setUrlHydrated(true);
-  }, []);
+  }, [incomingInitialKey, initialFilters]);
+
+  const currentSyncKey = serializePapersSyncState({
+    cat: filter,
+    q: deferredQuery,
+    sub: showSubreports,
+  });
 
   useEffect(() => {
-    if (!urlHydrated) return;
+    if (currentSyncKey === lastSyncedKeyRef.current) return;
+    lastSyncedKeyRef.current = currentSyncKey;
     syncUrlParams(
       {
         cat: filter,
-        q: query.trim(),
+        q: deferredQuery.trim(),
         sub: showSubreports ? "1" : "",
       },
       {
@@ -91,7 +104,7 @@ export function PapersBrowser({
         sub: "",
       }
     );
-  }, [urlHydrated, filter, query, showSubreports]);
+  }, [currentSyncKey, filter, deferredQuery, showSubreports]);
 
   const counts = useMemo(() => {
     const c = { all: documents.length, draft: 0, run: 0, strategy: 0 };
@@ -112,7 +125,7 @@ export function PapersBrowser({
   }, [documents]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return documents.filter((doc) => {
       if (filter !== "all" && doc.category !== filter) return false;
       if (!q && !showSubreports && doc.parentSlug) return false;
@@ -123,7 +136,7 @@ export function PapersBrowser({
       }
       return true;
     });
-  }, [documents, filter, query, showSubreports]);
+  }, [documents, filter, deferredQuery, showSubreports]);
 
   const tabs: TabItem<CategoryFilter>[] = useMemo(
     () => [
@@ -246,7 +259,9 @@ export function PapersBrowser({
                               ) : null}
                             </div>
 
-                            {!showSubreports && !query && subdocs.length > 0 ? (
+                            {!showSubreports &&
+                            !deferredQuery.trim() &&
+                            subdocs.length > 0 ? (
                               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                                 <span className="text-[var(--ink-muted)]">
                                   Sub-reports:

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { METRIC_GLOSSARY, type MetricGlossaryEntry } from "@/lib/copy";
 import { Button, EmptyState, SearchInput } from "@/components/ui";
@@ -22,10 +22,11 @@ export function MetricGlossary({
 }: MetricGlossaryProps) {
   const [open, setOpen] = useState(!collapsible || defaultOpen);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     if (!q) return entries;
     return entries.filter((entry) => {
       const haystack = [
@@ -40,7 +41,7 @@ export function MetricGlossary({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [entries, query]);
+  }, [entries, deferredQuery]);
 
   const panelId = `${id}-panel`;
 

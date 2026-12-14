@@ -170,7 +170,12 @@ export function CompanionFigureGallery({
                 <img
                   src={fig.formats.svg.inlineHref}
                   alt={`Figure ${figNum}. ${fig.title}`}
-                  loading="lazy"
+                  width={Math.round(fig.widthInches * 96)}
+                  height={Math.round(fig.heightInches * 96)}
+                  style={{
+                    aspectRatio: `${fig.widthInches} / ${fig.heightInches}`,
+                  }}
+                  loading={idx < 2 ? undefined : "lazy"}
                   className="mx-auto block h-auto w-full max-w-full"
                 />
               </button>
@@ -305,11 +310,16 @@ export function CompanionFigureGallery({
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-auto bg-[var(--bg-canvas)] p-4 sm:p-8">
+                <div className="flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] p-4 sm:p-8">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={activeFigure.formats.svg.inlineHref}
                     alt={`Full-size Figure ${activeNumber}. ${activeFigure.title}`}
+                    width={Math.round(activeFigure.widthInches * 96)}
+                    height={Math.round(activeFigure.heightInches * 96)}
+                    style={{
+                      aspectRatio: `${activeFigure.widthInches} / ${activeFigure.heightInches}`,
+                    }}
                     className="mx-auto block h-auto w-full max-w-[1220px]"
                   />
                 </div>

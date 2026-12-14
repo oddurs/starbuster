@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -10,6 +11,9 @@ import {
 } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export type TabsVariant = "segmented" | "underline";
 
@@ -49,7 +53,7 @@ function UnderlineScrollContainer({
     setCanScrollRight(maxScroll > 2 && el.scrollLeft < maxScroll - 2);
   }, []);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     updateScrollCue();
@@ -70,7 +74,10 @@ function UnderlineScrollContainer({
   const scrollByDelta = (delta: number) => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollBy({ left: delta, behavior: "smooth" });
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: delta, behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   return (
@@ -188,10 +195,10 @@ export function Tabs<T extends string = string>({
                 disabled={item.disabled}
                 onClick={() => onChange(item.value)}
                 className={[
-                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors",
                   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
                   active
-                    ? "border-[var(--accent)] font-medium text-[var(--ink-primary)]"
+                    ? "border-[var(--accent)] text-[var(--ink-primary)]"
                     : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
                 ].join(" ")}
               >
@@ -320,9 +327,9 @@ export function NavTabs({
             href={item.href}
             aria-current={item.active ? "page" : undefined}
             className={[
-              "inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
+              "inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors",
               item.active
-                ? "border-[var(--accent)] font-medium text-[var(--ink-primary)]"
+                ? "border-[var(--accent)] text-[var(--ink-primary)]"
                 : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]",
             ].join(" ")}
           >
