@@ -1,15 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
 import { memoizeRegularFile, validateRegularFileInDir } from "./cache";
+import {
+  isValidSourceId,
+  parsePythonJson,
+  resolveResultsDir,
+} from "./results-io";
+import { readScholarly, type Review as ScholarlyReview } from "./scholarly";
+import { readVerification, type Decision as VerificationDecision } from "./verification";
 import type {
   CatalogPayload,
   Discovery,
   NicheBreakdown,
+  NumericOrSpecial,
   PosteriorSummary,
   RejectedCandidate,
   SourceMetadata,
   VerificationReport,
 } from "./types";
+
+export {
+  isValidSourceId,
+  parsePythonJson,
+  resolveResultsDir,
+} from "./results-io";
 
 const NICHE_ORDER = [
   "dec12_fresh",
@@ -25,38 +39,6 @@ const NICHE_ORDER = [
   "hunt_halo_bh",
   "hunt_dark",
 ];
-
-const SOURCE_ID_REGEX = /^\d+$/;
-
-export function resolveResultsDir(): string {
-  const candidates = [
-    path.resolve(process.cwd(), "..", "results"),
-    path.resolve(process.cwd(), "results"),
-  ];
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, "discoveries.json"))) {
-      return dir;
-    }
-  }
-  return candidates[0];
-}
-
-export function isValidSourceId(sourceId: string): boolean {
-  return SOURCE_ID_REGEX.test(sourceId);
-}
-
-export function parsePythonJson(rawText: string): Record<string, unknown> {
-  // Preserve 64-bit Gaia DR4 source_id integers without IEEE-754 precision loss.
-  let sanitized = rawText.replace(/"source_id"\s*:\s*(\d+)/g, '"source_id": "$1"');
-  // Convert Python's non-standard JSON Infinity/NaN literals into explicit strings.
-  if (sanitized.includes("Infinity") || sanitized.includes("NaN")) {
-    sanitized = sanitized.replace(
-      /:\s*(-?Infinity|NaN)\b/g,
-      (_, token: string) => `: "${token}"`
-    );
-  }
-  return JSON.parse(sanitized) as Record<string, unknown>;
-}
 
 function buildCatalogPayload(parsed: Record<string, unknown>): CatalogPayload {
   const rawDiscoveries = Array.isArray(parsed.discoveries)
@@ -602,4 +584,437 @@ export function readLivePlotSvg(
     return null;
   }
   return fs.readFileSync(checked.absPath, "utf8");
+}
+
+export const MAX_COMPARISON_CANDIDATES = 4;
+
+export interface SelectableComparisonCandidate {
+  source_id: string;
+  designation: string | null;
+  simbad_id: string | null;
+  tier: Discovery["tier"];
+  mode: string;
+  classification: string;
+  period: number;
+  eccentricity: number;
+  m2: number | null;
+  verification_status: string | null;
+}
+
+export interface ComparisonCandidate {
+  source_id: string;
+  designation: string | null;
+  custom_name: string | null;
+  simbad_id: string | null;
+  simbad_otype: string | null;
+  simbad_sp_type: string | null;
+  simbad_known_binary: boolean;
+  star_href: string;
+  plot_url: string;
+  niche: string;
+  tier: Discovery["tier"];
+  mode: string;
+  classification: string;
+  period: number;
+  period_error: number;
+  eccentricity: number;
+  eccentricity_error: number;
+  semi_major_axis: number;
+  semi_major_axis_error: number;
+  inclination: number;
+  inclination_error: number;
+  arg_periastron: number;
+  pos_ascending_node: number;
+  mass_function: number;
+  mass_function_error: number;
+  m1: number | null;
+  m2: number | null;
+  m2_error: number | null;
+  ra: number | null;
+  dec: number | null;
+  parallax: number;
+  parallax_error: number;
+  phot_g_mean_mag: number | null;
+  bp_rp: number | null;
+  ruwe: number | null;
+  n_transits: number;
+  n_ccd_kept: number;
+  n_ccd_total: number;
+  n_cycles: number;
+  max_phase_gap: number;
+  rms_mas: number;
+  single_star_rms_mas: number;
+  jitter: number;
+  tuwe_single: number;
+  tuwe_orbit: number;
+  significance: number;
+  dbic_vs_single: number;
+  dbic_vs_accel: number;
+  dbic_vs_jerk: number;
+  alias_dbic: NumericOrSpecial;
+  loto_max_sigma: number | null;
+  loto_max_dp_rel: number | null;
+  posterior_ess: number | null;
+  rv_confirmed: boolean;
+  n_rv: number | null;
+  semi_amplitude_kms: number | null;
+  rv_rms_kms: number | null;
+  rv_modes: {
+    status: "scored" | "excluded" | "error" | "unavailable";
+    n_rv: number | null;
+    n_modes: number;
+    converged_trials: number;
+    total_trials: number;
+    top_period_days: number | null;
+    second_period_days: number | null;
+    top_two_delta_bic: number | null;
+    largest_gap_kms: number | null;
+  };
+  verification: {
+    overall_status: string | null;
+    coverage_status: string | null;
+    n_pass: number;
+    n_warn: number;
+    n_fail: number;
+    n_unavailable: number;
+    n_error: number;
+    nss_publication_status: string | null;
+    nss_coverage_status: string | null;
+    blend_risk: string | null;
+    companion_class: string | null;
+    checks: Array<{
+      name: string;
+      label: string;
+      status: string;
+      value: string;
+    }>;
+  };
+  qualification: {
+    status: "READY" | "BLOCKED" | "UNAVAILABLE";
+    current: boolean;
+    provenance_status: string | null;
+    validation_status: string | null;
+    validation_orbit_rms_mas: number | null;
+    validation_null_rms_mas: number | null;
+    validation_delta_log_score: number | null;
+    validation_worst_block_delta_log_score: number | null;
+    reasons: string[];
+  };
+  scholarly: {
+    available: boolean;
+    identity_status: string | null;
+    prior_status: string | null;
+    novelty_status: string | null;
+    release_status: string | null;
+    ready_for_author_review: boolean;
+    search_coverage_status: string | null;
+    venue_status: string | null;
+    prior_orbit_count: number;
+    prior_signal_count: number;
+    prior_observation_count: number;
+  };
+}
+
+export interface ComparisonPayload {
+  candidates: ComparisonCandidate[];
+  selectable: SelectableComparisonCandidate[];
+  unmatchedIds: string[];
+  truncated: boolean;
+  maxCandidates: number;
+}
+
+const TIER_RANK: Record<string, number> = {
+  GOLD: 0,
+  VERIFIED: 1,
+  PROVISIONAL: 2,
+};
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function cleanSimbadLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const cleaned = value.replace(/\s+/g, " ").trim();
+  return cleaned || null;
+}
+
+function buildComparisonCandidate(
+  d: Discovery,
+  decision: VerificationDecision | null,
+  scholarlyRow: ScholarlyReview | null,
+  scholarlyAvailable: boolean
+): ComparisonCandidate {
+  const rv = d.rv_modes ?? null;
+  const rvTrials = Array.isArray(rv?.trials) ? rv.trials : [];
+  const rvConverged = rvTrials.filter((t) => t.status === "converged").length;
+  const rvModes = Array.isArray(rv?.modes) ? rv.modes : [];
+  const rvPredictions = Array.isArray(rv?.predictions) ? rv.predictions : [];
+  let largestGapKms: number | null = null;
+  for (const pt of rvPredictions) {
+    const gap = finiteOrNull(pt?.top_two_gap_kms);
+    if (gap !== null && (largestGapKms === null || gap > largestGapKms)) {
+      largestGapKms = gap;
+    }
+  }
+
+  const ver = d.verification ?? null;
+  const checks = Array.isArray(ver?.checks)
+    ? ver.checks.map((c) => ({
+        name: c.name,
+        label: c.label,
+        status: c.status,
+        value: c.value,
+      }))
+    : [];
+
+  const posteriorEss =
+    finiteOrNull(d.posterior?.ess_min) ?? finiteOrNull(d.posterior?.ess);
+
+  const pooled = decision?.validation?.pooled ?? null;
+
+  return {
+    source_id: d.source_id,
+    designation: d.designation ?? null,
+    custom_name: d.custom_name ?? null,
+    simbad_id: cleanSimbadLabel(d.simbad_id),
+    simbad_otype: d.simbad_otype ?? null,
+    simbad_sp_type: d.simbad_sp_type ?? null,
+    simbad_known_binary: Boolean(d.simbad_known_binary),
+    star_href: `/star/${d.source_id}`,
+    plot_url: d.plot_url,
+    niche: d.niche,
+    tier: d.tier,
+    mode: d.mode,
+    classification: d.classification,
+    period: d.period,
+    period_error: d.period_error,
+    eccentricity: d.eccentricity,
+    eccentricity_error: d.eccentricity_error,
+    semi_major_axis: d.semi_major_axis,
+    semi_major_axis_error: d.semi_major_axis_error,
+    inclination: d.inclination,
+    inclination_error: d.inclination_error,
+    arg_periastron: d.arg_periastron,
+    pos_ascending_node: d.pos_ascending_node,
+    mass_function: d.mass_function,
+    mass_function_error: d.mass_function_error,
+    m1: finiteOrNull(d.m1),
+    m2: finiteOrNull(d.m2),
+    m2_error: finiteOrNull(d.m2_error),
+    ra: finiteOrNull(d.metadata?.ra),
+    dec: finiteOrNull(d.metadata?.dec),
+    parallax: d.parallax,
+    parallax_error: d.parallax_error,
+    phot_g_mean_mag: finiteOrNull(d.metadata?.phot_g_mean_mag),
+    bp_rp: finiteOrNull(d.metadata?.bp_rp),
+    ruwe: finiteOrNull(d.metadata?.ruwe),
+    n_transits: d.n_transits,
+    n_ccd_kept: d.n_ccd_kept,
+    n_ccd_total: d.n_ccd_total,
+    n_cycles: d.n_cycles,
+    max_phase_gap: d.max_phase_gap,
+    rms_mas: d.rms_mas,
+    single_star_rms_mas: d.single_star_rms_mas,
+    jitter: d.jitter,
+    tuwe_single: d.tuwe_single,
+    tuwe_orbit: d.tuwe_orbit,
+    significance: d.significance,
+    dbic_vs_single: d.dbic_vs_single,
+    dbic_vs_accel: d.dbic_vs_accel,
+    dbic_vs_jerk: d.dbic_vs_jerk,
+    alias_dbic: d.alias_dbic,
+    loto_max_sigma: finiteOrNull(d.loto_max_sigma),
+    loto_max_dp_rel: finiteOrNull(d.loto_max_dp_rel),
+    posterior_ess: posteriorEss,
+    rv_confirmed: Boolean(d.rv_confirmed),
+    n_rv: finiteOrNull(d.n_rv),
+    semi_amplitude_kms: finiteOrNull(d.semi_amplitude_kms),
+    rv_rms_kms: finiteOrNull(d.rv_rms_kms),
+    rv_modes: {
+      status: rv?.status ?? "unavailable",
+      n_rv: finiteOrNull(rv?.n_rv),
+      n_modes: rvModes.length,
+      converged_trials: rvConverged,
+      total_trials: rvTrials.length,
+      top_period_days: finiteOrNull(rvModes[0]?.period_days),
+      second_period_days: finiteOrNull(rvModes[1]?.period_days),
+      top_two_delta_bic: finiteOrNull(rvModes[1]?.delta_bic),
+      largest_gap_kms: largestGapKms,
+    },
+    verification: {
+      overall_status: ver?.overall_status ?? null,
+      coverage_status: ver?.coverage_status ?? null,
+      n_pass: ver?.n_pass ?? 0,
+      n_warn: ver?.n_warn ?? 0,
+      n_fail: ver?.n_fail ?? 0,
+      n_unavailable: ver?.n_unavailable ?? 0,
+      n_error: ver?.n_error ?? 0,
+      nss_publication_status: ver?.nss_status?.publication_status ?? null,
+      nss_coverage_status: ver?.nss_status?.coverage_status ?? null,
+      blend_risk: ver?.neighbor_blend?.blend_risk ?? null,
+      companion_class: ver?.companion_class ?? null,
+      checks,
+    },
+    qualification: decision
+      ? {
+          status: decision.qualification.status,
+          current: decision.current,
+          provenance_status: decision.provenance.status,
+          validation_status: decision.validation.status,
+          validation_orbit_rms_mas: finiteOrNull(pooled?.orbit_rms_mas),
+          validation_null_rms_mas: finiteOrNull(pooled?.null_rms_mas),
+          validation_delta_log_score: finiteOrNull(pooled?.delta_log_score),
+          validation_worst_block_delta_log_score: finiteOrNull(
+            pooled?.worst_block_delta_log_score
+          ),
+          reasons: decision.qualification.reasons,
+        }
+      : {
+          status: "UNAVAILABLE",
+          current: false,
+          provenance_status: null,
+          validation_status: null,
+          validation_orbit_rms_mas: null,
+          validation_null_rms_mas: null,
+          validation_delta_log_score: null,
+          validation_worst_block_delta_log_score: null,
+          reasons: [],
+        },
+    scholarly:
+      scholarlyAvailable && scholarlyRow
+        ? {
+            available: true,
+            identity_status: scholarlyRow.identity_status,
+            prior_status: scholarlyRow.prior_status,
+            novelty_status: scholarlyRow.novelty_status,
+            release_status: scholarlyRow.release.status,
+            ready_for_author_review: scholarlyRow.release.ready_for_author_review,
+            search_coverage_status: scholarlyRow.search.coverage_status,
+            venue_status: scholarlyRow.venue.status,
+            prior_orbit_count: scholarlyRow.prior_evidence.orbits.length,
+            prior_signal_count: scholarlyRow.prior_evidence.signals.length,
+            prior_observation_count:
+              scholarlyRow.prior_evidence.observations.length,
+          }
+        : {
+            available: false,
+            identity_status: null,
+            prior_status: null,
+            novelty_status: null,
+            release_status: null,
+            ready_for_author_review: false,
+            search_coverage_status: null,
+            venue_status: null,
+            prior_orbit_count: 0,
+            prior_signal_count: 0,
+            prior_observation_count: 0,
+          },
+  };
+}
+
+/**
+ * Load up to 4 candidates side by side by Gaia DR4 source_id or BH-xxx
+ * designation, joining live catalog fits, ten-pillar verification, pipeline
+ * qualification/holdout checks, RV mode searches, and fail-closed scholarly
+ * review summaries, plus a compact list of all 48 selectable candidates.
+ */
+export function loadComparisonCandidates(
+  ids: readonly string[],
+  resultsDirOverride?: string
+): ComparisonPayload {
+  const catalog = loadLiveCatalog(resultsDirOverride);
+
+  const bySourceId = new Map<string, Discovery>();
+  const byDesignation = new Map<string, Discovery>();
+  for (const d of catalog.discoveries) {
+    bySourceId.set(d.source_id, d);
+    if (d.designation) {
+      byDesignation.set(d.designation.trim().toUpperCase(), d);
+    }
+  }
+
+  const selectable: SelectableComparisonCandidate[] = [...catalog.discoveries]
+    .sort((a, b) => {
+      const tierDiff =
+        (TIER_RANK[a.tier] ?? 9) - (TIER_RANK[b.tier] ?? 9);
+      if (tierDiff !== 0) return tierDiff;
+      const aBic = Number.isFinite(a.dbic_vs_jerk) ? a.dbic_vs_jerk : -Infinity;
+      const bBic = Number.isFinite(b.dbic_vs_jerk) ? b.dbic_vs_jerk : -Infinity;
+      if (aBic !== bBic) return bBic - aBic;
+      return a.source_id.localeCompare(b.source_id);
+    })
+    .map((d) => ({
+      source_id: d.source_id,
+      designation: d.designation ?? null,
+      simbad_id: cleanSimbadLabel(d.simbad_id),
+      tier: d.tier,
+      mode: d.mode,
+      classification: d.classification,
+      period: d.period,
+      eccentricity: d.eccentricity,
+      m2: finiteOrNull(d.m2),
+      verification_status: d.verification?.overall_status ?? null,
+    }));
+
+  const matchedDiscoveries: Discovery[] = [];
+  const seenSourceIds = new Set<string>();
+  const unmatchedIds: string[] = [];
+  let truncated = false;
+
+  for (const rawToken of ids) {
+    const token = typeof rawToken === "string" ? rawToken.trim() : "";
+    if (!token) continue;
+    const matched =
+      (isValidSourceId(token) ? bySourceId.get(token) : undefined) ??
+      byDesignation.get(token.toUpperCase());
+
+    if (!matched) {
+      if (unmatchedIds.length < 10) {
+        unmatchedIds.push(token.slice(0, 64));
+      }
+      continue;
+    }
+    if (seenSourceIds.has(matched.source_id)) continue;
+    seenSourceIds.add(matched.source_id);
+    if (matchedDiscoveries.length >= MAX_COMPARISON_CANDIDATES) {
+      truncated = true;
+      continue;
+    }
+    matchedDiscoveries.push(matched);
+  }
+
+  const verificationReport = readVerification(resultsDirOverride);
+  const decisionBySourceId = new Map<string, VerificationDecision>();
+  if (typeof verificationReport !== "string") {
+    for (const row of verificationReport.rows) {
+      decisionBySourceId.set(row.source_id, row);
+    }
+  }
+
+  const scholarlyResult = readScholarly(resultsDirOverride);
+  const scholarlyAvailable = scholarlyResult.status === "current";
+  const scholarlyBySourceId = new Map<string, ScholarlyReview>();
+  if (scholarlyResult.status === "current") {
+    for (const row of scholarlyResult.report.rows) {
+      scholarlyBySourceId.set(row.source_id, row);
+    }
+  }
+
+  const candidates = matchedDiscoveries.map((d) =>
+    buildComparisonCandidate(
+      d,
+      decisionBySourceId.get(d.source_id) ?? null,
+      scholarlyBySourceId.get(d.source_id) ?? null,
+      scholarlyAvailable
+    )
+  );
+
+  return {
+    candidates,
+    selectable,
+    unmatchedIds,
+    truncated,
+    maxCandidates: MAX_COMPARISON_CANDIDATES,
+  };
 }
