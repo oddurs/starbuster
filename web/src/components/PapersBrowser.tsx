@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type {
@@ -65,7 +65,7 @@ export function PapersBrowser({
   const [filter, setFilter] = useState<CategoryFilter>("all");
   const [query, setQuery] = useState("");
   const [showSubreports, setShowSubreports] = useState(false);
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   useEffect(() => {
     const params = readUrlParams();
@@ -74,11 +74,11 @@ export function PapersBrowser({
       setQuery(readStringParam(params, "q", ""));
       setShowSubreports(readBoolParam(params, "sub", false));
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams(
       {
         cat: filter,
@@ -91,7 +91,7 @@ export function PapersBrowser({
         sub: "",
       }
     );
-  }, [filter, query, showSubreports]);
+  }, [urlHydrated, filter, query, showSubreports]);
 
   const counts = useMemo(() => {
     const c = { all: documents.length, draft: 0, run: 0, strategy: 0 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum, formatScientificReason } from "@/lib/format";
@@ -395,7 +395,7 @@ export function VerificationExplorer({
   const [showHistoryJobs, setShowHistoryJobs] = useState(false);
   const [showRejected, setShowRejected] = useState(false);
   const [rejectedQuery, setRejectedQuery] = useState("");
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   useEffect(() => {
     const params = readUrlParams();
@@ -406,11 +406,11 @@ export function VerificationExplorer({
       );
       setQualFilter(readEnumParam(params, "qual", QUAL_VALUES, "ALL"));
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams(
       {
         q: query.trim(),
@@ -423,7 +423,7 @@ export function VerificationExplorer({
         qual: "ALL",
       }
     );
-  }, [query, verdictFilter, qualFilter]);
+  }, [urlHydrated, query, verdictFilter, qualFilter]);
 
   const { draftHrefByHash, pubHrefByHash } = useMemo(() => {
     const draftMap = new Map<string, string>();

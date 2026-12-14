@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownWideNarrow,
@@ -216,7 +216,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(10);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   const validModes = useMemo(
     () => ["ALL", ...Array.from(new Set(discoveries.map((d) => d.mode)))],
@@ -246,11 +246,11 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
       setSortKey(readEnumParam(params, "sort", SORT_VALUES, "default"));
       setSortDir(readEnumParam(params, "dir", DIR_VALUES, "desc"));
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, [validModes, validNiches, validClasses]);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams(
       {
         tier: tierFilter,
@@ -274,6 +274,7 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
       }
     );
   }, [
+    urlHydrated,
     tierFilter,
     modeFilter,
     nicheFilter,
@@ -688,8 +689,12 @@ export function DiscoveryExplorer({ discoveries }: DiscoveryExplorerProps) {
           {/* Unified Responsive Candidate Table/Cards (single DOM for 390px and 1280px) */}
           <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-canvas)]">
             <div className="hidden items-center gap-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-medium text-[var(--ink-secondary)] md:grid md:grid-cols-[20px_24px_minmax(170px,2.1fr)_minmax(135px,1.5fr)_72px_66px_66px_66px_70px_104px_60px]">
-              <span className="sr-only">Compare</span>
-              <span className="sr-only">Expand</span>
+              <span>
+                <span className="sr-only">Compare</span>
+              </span>
+              <span>
+                <span className="sr-only">Expand</span>
+              </span>
               <span>Candidate</span>
               <span>Mode and class</span>
               <span className="text-right">Period (d)</span>

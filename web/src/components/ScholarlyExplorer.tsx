@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import {
@@ -107,7 +107,7 @@ export function ScholarlyExplorer({
   const [priorFilter, setPriorFilter] = useState("ALL");
   const [noveltyFilter, setNoveltyFilter] = useState("ALL");
   const [claimFilter, setClaimFilter] = useState("ALL");
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   const validPriorValues = useMemo(
     () => ["ALL", ...Array.from(new Set(rows.map((r) => r.prior_status)))],
@@ -132,11 +132,11 @@ export function ScholarlyExplorer({
       );
       setClaimFilter(readEnumParam(params, "claim", validClaimValues, "ALL"));
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, [validPriorValues, validNoveltyValues, validClaimValues]);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams(
       {
         q: query.trim(),
@@ -151,7 +151,7 @@ export function ScholarlyExplorer({
         claim: "ALL",
       }
     );
-  }, [query, priorFilter, noveltyFilter, claimFilter]);
+  }, [urlHydrated, query, priorFilter, noveltyFilter, claimFilter]);
 
   const priorOptions = useMemo<SelectOption[]>(() => {
     const counts = new Map<string, number>();

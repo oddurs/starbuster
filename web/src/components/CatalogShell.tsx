@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import type { CatalogPayload } from "@/lib/types";
@@ -106,7 +106,7 @@ export function CatalogShell({
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [activeFigure, setActiveFigure] =
     useState<PopulationFigureKey>("period-ecc");
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   useEffect(() => {
     const params = readUrlParams();
@@ -115,13 +115,13 @@ export function CatalogShell({
         readEnumParam(params, "fig", POPULATION_FIGURE_KEYS, "period-ecc")
       );
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams({ fig: activeFigure }, { fig: "period-ecc" });
-  }, [activeFigure]);
+  }, [urlHydrated, activeFigure]);
 
   const handleRefresh = async () => {
     setRefreshing(true);

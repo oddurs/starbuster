@@ -853,7 +853,9 @@ export function CandidateComparison({
                   {candidates.map((c) => (
                     <DataTableCell key={c.source_id} muted>
                       {formatEnum(c.verification.blend_risk)} ·{" "}
-                      {formatEnum(c.verification.companion_class)}
+                      {c.verification.companion_class
+                        ? formatClassification(c.verification.companion_class)
+                        : "—"}
                     </DataTableCell>
                   ))}
                 </DataTableRow>

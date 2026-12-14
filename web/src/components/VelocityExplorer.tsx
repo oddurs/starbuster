@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum, formatNicheLabel } from "@/lib/format";
@@ -62,7 +62,7 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
     useState<ModeCountFilter>("ALL");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [visibleCount, setVisibleCount] = useState<number>(20);
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   useEffect(() => {
     const params = readUrlParams();
@@ -75,11 +75,11 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
         readEnumParam(params, "modes", MODE_COUNT_VALUES, "ALL")
       );
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams(
       {
         q: query.trim(),
@@ -92,7 +92,7 @@ export function VelocityExplorer({ data }: { data: VelocityExplorerData }) {
         modes: "ALL",
       }
     );
-  }, [query, ambiguityFilter, modeCountFilter]);
+  }, [urlHydrated, query, ambiguityFilter, modeCountFilter]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

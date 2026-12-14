@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
 import type {
@@ -72,7 +72,7 @@ export interface ResearchFeedProps {
 export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
   const [category, setCategory] = useState<CategoryFilter>("All");
   const [query, setQuery] = useState("");
-  const hydratedRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   const validCategories = useMemo<readonly CategoryFilter[]>(
     () => ["All", ...kinds],
@@ -85,11 +85,11 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
       setCategory(readEnumParam(params, "kind", validCategories, "All"));
       setQuery(readStringParam(params, "q", ""));
     }
-    hydratedRef.current = true;
+    setUrlHydrated(true);
   }, [validCategories]);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlHydrated) return;
     syncUrlParams(
       {
         kind: category,
@@ -100,7 +100,7 @@ export function ResearchFeed({ posts, kinds }: ResearchFeedProps) {
         q: "",
       }
     );
-  }, [category, query]);
+  }, [urlHydrated, category, query]);
 
   const normalizedQuery = query.trim().toLowerCase();
 
