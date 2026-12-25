@@ -41,11 +41,18 @@ case "$cmd" in
       python3 "$ROOT/scripts/validate_papers.py"
     fi
     ;;
-  test:fast|test)
+  test:fast)
     require_tool "$PY"
-    suite=tests
-    if [ "$cmd" = test:fast ]; then suite=tests/unit; fi
-    (cd "$ROOT" && "$PY" -W error::ResourceWarning -m unittest discover -s "$suite" "$@")
+    if [ "$#" -gt 0 ]; then
+      (cd "$ROOT" && "$PY" -W error::ResourceWarning -m unittest discover -s tests/unit "$@")
+    else
+      # Workers share the processor. One thread each keeps the numeric libraries from competing.
+      (cd "$ROOT" && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$PY" -W error::ResourceWarning -m tests.run_parallel)
+    fi
+    ;;
+  test)
+    require_tool "$PY"
+    (cd "$ROOT" && "$PY" -W error::ResourceWarning -m unittest discover -s tests "$@")
     ;;
   test:ci|test:release)
     require_tool "$PY"

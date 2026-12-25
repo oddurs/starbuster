@@ -42,7 +42,7 @@ MULTIWAVELENGTH_CATALOGS: dict[str, VizierCatalogSpec] = {
     "tess_eb": VizierCatalogSpec("tess_eb", "J/ApJS/258/16/tess-ebs", "variability", 5.0, "TESS EBs"),
     "asassn": VizierCatalogSpec("asassn", "II/366/catv2021", "variability", 5.0, "ASAS-SN"),
     "sb9": VizierCatalogSpec("sb9", "B/sb9/main", "spectroscopy", 10.0, "SB9"),
-    "apogee": VizierCatalogSpec("apogee", "III/286/allstar", "spectroscopy", 5.0, "APOGEE DR17"),
+    "apogee": VizierCatalogSpec("apogee", "III/286/catalog", "spectroscopy", 5.0, "APOGEE DR17"),
     "lamost": VizierCatalogSpec("lamost", "V/156/dr7lrs", "spectroscopy", 5.0, "LAMOST DR7"),
 }
 

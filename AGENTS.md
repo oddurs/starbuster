@@ -19,7 +19,7 @@ Local development, `.githooks/pre-commit`, and `.github/workflows/ci.yml` share 
 - `./scripts/task fmt` — sort imports and format `starnoodle/` and `tests/`
 - `./scripts/task fmt:check` — verify formatting without editing files
 - `./scripts/task lint` — run `compileall`, strict `ruff check`, and `mypy starnoodle`
-- `./scripts/task test:fast` — run unit tests under `tests/unit/` with `-W error::ResourceWarning`
+- `./scripts/task test:fast` — run unit tests under `tests/unit/` in four worker processes with `-W error::ResourceWarning`
 - `./scripts/task test` — run full unit and local-data integration suite
 - `./scripts/task build` — run `web/` sync, TypeScript typecheck, and Next.js production build
 - `./scripts/task check` — run `fmt:check`, `lint`, `test`, and `build`

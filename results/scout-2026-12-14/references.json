@@ -1,0 +1,406 @@
+{
+  "SELECT b.oid, b.main_id,b.ra,b.dec,b.sp_type,b.otype_txt,b.nbref, i.id FROM basic b JOIN ident i ON i.oidref=b.oid WHERE b.main_id IN ('HD 338428','HD 337066','HD 167986')": [
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "TIC 89143853"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "HIP 89830"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "Gaia DR3 6707785747158010112"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "CD-46 12294"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "CPC  0 17260"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "CPD-46  9245"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "GSC 08358-01720"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "HD 167986"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "HIC  89830"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "PPM 323957"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "SAO 228908"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "TYC 8358-1720-1"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "2MASS J18195268-4626270"
+    },
+    {
+      "oid": 3527433,
+      "main_id": "HD 167986",
+      "ra": 274.9695166289,
+      "dec": -46.4408489009,
+      "sp_type": "F3IV/V",
+      "otype_txt": "*",
+      "nbref": 11,
+      "id": "Gaia DR2 6707785747158010112"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "TIC 358304799"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "Gaia DR3 4538180715478814336"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "BD+27  3143"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "GSC 02117-01141"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "HD 337066"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "TYC 2117-1141-1"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "2MASS J18520639+2726421"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "Gaia DR1 4538180711175394432"
+    },
+    {
+      "oid": 2802467,
+      "main_id": "HD 337066",
+      "ra": 283.0266865114,
+      "dec": 27.445055373,
+      "sp_type": "A3",
+      "otype_txt": "*",
+      "nbref": 3,
+      "id": "Gaia DR2 4538180715478814336"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "TIC 111558249"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "Gaia DR3 2022873697473798016"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "BD+24  3756"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "HD 338428"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "2MASS J19280543+2433428"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "TYC 2129-388-1"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "Gaia DR1 2022873693121712000"
+    },
+    {
+      "oid": 2804523,
+      "main_id": "HD 338428",
+      "ra": 292.0226269606,
+      "dec": 24.5619114648,
+      "sp_type": "G0",
+      "otype_txt": "*",
+      "nbref": 4,
+      "id": "Gaia DR2 2022873697473798016"
+    }
+  ],
+  "SELECT b.main_id,r.bibcode,r.title FROM basic b JOIN has_ref h ON h.oidref=b.oid JOIN ref r ON h.oidbibref=r.oidbib WHERE b.main_id IN ('HD 338428','HD 337066','HD 167986')": [
+    {
+      "main_id": "HD 167986",
+      "bibcode": "1993yCat.3135....0C",
+      "title": "VizieR Online Data Catalog: Henry Draper Catalogue and Extension, published in Ann. Harvard Obs. 91-100 (1918-1925)"
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2019MNRAS.490.3158C",
+      "title": "A catalogue of stellar diameters and fluxes for mid-infrared interferometry."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2020ApJS..247...11R",
+      "title": "Radial velocity photon limits for the dwarf stars of spectral classes F-M."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2021ApJS..254...42B",
+      "title": "The Hipparcos-Gaia Catalog of Accelerations: Gaia EDR3 edition."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2019A&A...623A..72K",
+      "title": "Stellar and substellar companions of nearby stars from Gaia DR2. Binarity from proper motion anomaly."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "1997A&A...323L..49P",
+      "title": "The Hipparcos Catalogue."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2007A&A...474..653V",
+      "title": "Validation of the new Hipparcos reduction."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2014ASPC..485..223B",
+      "title": "The JMMC stellar diameters catalog v2 (JSDC): a new release based on SearchCal improvements"
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "1993A&AS..102...79S",
+      "title": "Long-term photometry of variables at ESO. II. The second data catalogue (1986-1990)"
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "2012MNRAS.427..343M",
+      "title": "Fundamental parameters and infrared excesses of Hipparcos stars."
+    },
+    {
+      "main_id": "HD 167986",
+      "bibcode": "1978MSS...C02....0H",
+      "title": "Catalogue of two dimentional spectral types for the HD stars, Vol. 2"
+    },
+    {
+      "main_id": "HD 337066",
+      "bibcode": "2019MNRAS.490.3158C",
+      "title": "A catalogue of stellar diameters and fluxes for mid-infrared interferometry."
+    },
+    {
+      "main_id": "HD 337066",
+      "bibcode": "2014ASPC..485..223B",
+      "title": "The JMMC stellar diameters catalog v2 (JSDC): a new release based on SearchCal improvements"
+    },
+    {
+      "main_id": "HD 337066",
+      "bibcode": "1995A&AS..110..367N",
+      "title": "The Henry Draper Extension Charts: A catalogue of accurate positions, proper motions, magnitudes and spectral types of 86933 stars."
+    },
+    {
+      "main_id": "HD 338428",
+      "bibcode": "2019MNRAS.490.3158C",
+      "title": "A catalogue of stellar diameters and fluxes for mid-infrared interferometry."
+    },
+    {
+      "main_id": "HD 338428",
+      "bibcode": "2014ASPC..485..223B",
+      "title": "The JMMC stellar diameters catalog v2 (JSDC): a new release based on SearchCal improvements"
+    },
+    {
+      "main_id": "HD 338428",
+      "bibcode": "1995A&AS..110..367N",
+      "title": "The Henry Draper Extension Charts: A catalogue of accurate positions, proper motions, magnitudes and spectral types of 86933 stars."
+    },
+    {
+      "main_id": "HD 338428",
+      "bibcode": "2018A&A...615A..49C",
+      "title": "Characterising open clusters in the solar neighbourhood with the Tycho-Gaia Astrometric Solution."
+    }
+  ]
+}
