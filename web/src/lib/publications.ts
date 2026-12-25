@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "dilution-run-2026-12-25",
+    relPath: "results/dilution-2026-12-25/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "dilution-2026-12-25",
+    summary:
+      "Companion light for 104 Gaia DR4 stars, the inclination and light limit of the white dwarf binary J1111+5515, and the white dwarf candidate HD 54621.",
+    fallbackDate: "2026-12-25",
+  },
+  {
     slug: "broadening-run-2026-12-12",
     relPath: "results/broadening-2026-12-12/README.md",
     documentType: "Release report",
