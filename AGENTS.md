@@ -39,9 +39,12 @@ Local development, `.githooks/pre-commit`, and `.github/workflows/ci.yml` share 
    ```bash
    ./scripts/agent pr --auto
    ```
-4. Wait for the `Format, Lint, Unit Tests, and Web Build` check to pass and auto-merge.
-5. Sync `main` and remove the finished worktree:
-   ```bash
-   ./scripts/agent done <type>/<slug>
-   ./scripts/agent prune
-   ```
+4. Run `./scripts/agent land` from the worktree. The command waits for the check, the auto-merge and the production deployment, confirms that the live site serves the merged commit, updates `main`, and removes the worktree and branch.
+
+## Deployment
+
+- A merge to `main` deploys to production through the Vercel Git connection. Do not deploy by hand.
+- Each pull request gets a preview deployment.
+- `/api/version` returns the commit that the site was built from.
+- `.github/workflows/smoke.yml` requests the main pages after each production deployment and fails if one does not load.
+- To undo a release, revert its commit in a pull request.

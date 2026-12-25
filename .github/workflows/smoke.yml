@@ -1,0 +1,29 @@
+name: Production smoke test
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Load the main pages
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE: https://starbuster.vercel.app
+    steps:
+      - name: Request each page
+        run: |
+          status=0
+          for path in / /research /catalog /publications /methods /sitemap.xml /api/version; do
+            if curl -fsS -o /dev/null --retry 5 --retry-delay 5 --retry-all-errors -m 30 "$SITE$path"; then
+              echo "ok   $path"
+            else
+              echo "FAIL $path"
+              status=1
+            fi
+          done
+          exit "$status"

@@ -5,6 +5,7 @@ set -euo pipefail
 FORBIDDEN_RE='(\bcl''aude\b|\banth''ropic\b|co-auth''ored-by:|gener''ated (with|by) (an )?(a''i|llm|assi''stant))'
 BRANCH_RE='^(feat|fix|chore|docs|perf|refactor|test)/[a-z0-9][a-z0-9._-]*$'
 CONVENTIONAL_RE='^(feat|fix|chore|docs|perf|refactor|test)(\([a-z0-9._-]+\))?: [^[:space:]].*$'
+SITE_URL="${STARBUSTER_SITE_URL:-https://starbuster.vercel.app}"
 SHARED_SYMLINKS=(".venv" "web/node_modules" "data")
 
 die() {
@@ -431,10 +432,89 @@ cmd_done() {
   if git -C "$common" show-ref --verify --quiet "refs/heads/$branch"; then
     if [ "$force" -eq 1 ]; then
       git -C "$common" branch -D "$branch"
+    elif [ "$(merged_head "$branch")" = "$(git -C "$common" rev-parse "refs/heads/$branch")" ]; then
+      # A squash merge leaves no ancestry, so git -d refuses. The merged PR holds this exact commit.
+      git -C "$common" branch -D "$branch"
     else
       git -C "$common" branch -d "$branch"
     fi
   fi
+}
+
+# Print the head commit of the branch's merged pull request, or nothing.
+merged_head() {
+  command -v gh >/dev/null 2>&1 || return 0
+  (cd "$(common_root)" && gh pr list --head "$1" --state merged --limit 1 \
+    --json headRefOid --jq '.[0].headRefOid // ""' 2>/dev/null) || return 0
+}
+
+# Poll until the command prints "done". It prints "wait" to continue; anything else is a failure.
+poll_until_done() {
+  local label="$1" deadline state
+  shift
+  deadline=$((SECONDS + ${AGENT_LAND_TIMEOUT:-1200}))
+  while :; do
+    state="$("$@")" || state="wait"
+    case "$state" in
+      done) echo "[ok] $label"; return 0 ;;
+      wait) ;;
+      *) die "$label: $state" ;;
+    esac
+    [ "$SECONDS" -lt "$deadline" ] || die "$label: no result before the time limit"
+    sleep "${AGENT_LAND_INTERVAL:-10}"
+  done
+}
+
+merge_state() {
+  gh pr view "$1" --json state,mergeStateStatus,statusCheckRollup --jq '
+    if .state == "MERGED" then "done"
+    elif .state == "CLOSED" then "the pull request was closed"
+    elif .mergeStateStatus == "DIRTY" then "conflicts with main; run scripts/agent sync"
+    elif any(.statusCheckRollup[]?; .conclusion == "FAILURE") then "a check failed"
+    else "wait" end'
+}
+
+deploy_state() {
+  local id
+  id="$(gh api "repos/{owner}/{repo}/deployments?sha=$1&environment=Production" --jq '.[0].id // ""')"
+  if [ -z "$id" ]; then
+    echo "wait"
+    return
+  fi
+  gh api "repos/{owner}/{repo}/deployments/$id/statuses" --jq '
+    (.[0].state // "pending") as $s
+    | if $s == "success" then "done"
+      elif ($s == "failure" or $s == "error") then "the deployment failed"
+      else "wait" end'
+}
+
+# A later merge may already be live, so accept any served commit that contains this one.
+live_state() {
+  local served
+  served="$(curl -fsS -m 20 "$SITE_URL/api/version" 2>/dev/null)" || { echo "wait"; return; }
+  git fetch origin --quiet
+  if git merge-base --is-ancestor "$1" "$served" 2>/dev/null; then echo "done"; else echo "wait"; fi
+}
+
+cmd_land() {
+  local branch="${1:-}" common sha
+  [ -n "$branch" ] || branch="$(current_branch)"
+  [ -n "$branch" ] || die "usage: scripts/agent land [<branch>]"
+  check_not_default_branch "$branch"
+  common="$(common_root)"
+  cd "$common"
+
+  poll_until_done "pull request merged" merge_state "$branch"
+  sha="$(gh pr view "$branch" --json mergeCommit --jq .mergeCommit.oid)"
+  poll_until_done "production deployment of ${sha:0:7}" deploy_state "$sha"
+  poll_until_done "$SITE_URL serves ${sha:0:7}" live_state "$sha"
+
+  git fetch origin --prune --quiet
+  if [ "$(current_branch)" = "main" ]; then
+    git merge --ff-only --quiet origin/main
+    echo "[ok] main is at $(git rev-parse --short HEAD)"
+  fi
+  cmd_done "$branch"
 }
 
 usage() {
@@ -448,6 +528,7 @@ Commands:
   commit <subject> [body]         Validate Conventional Commit and commit on a feature branch
   pr [--auto] [--title ...] ...   Push feature branch, open PR, and optionally enable auto-merge
   sync                            Fetch origin and rebase current feature branch onto origin/main
+  land [<branch>]                 Wait for the merge and the live deployment, update main, then run done
   done [--force] [<branch>]       Remove worktree symlinks, worktree checkout, and local branch
   prune                           Prune stale worktree metadata and list merged local branches
   status                          Show branch, worktree path, dirty files, and open PR status
@@ -465,6 +546,7 @@ case "$cmd" in
   commit) cmd_commit "$@" ;;
   pr) cmd_pr "$@" ;;
   sync) cmd_sync "$@" ;;
+  land) cmd_land "$@" ;;
   done) cmd_done "$@" ;;
   prune) cmd_prune "$@" ;;
   status) cmd_status "$@" ;;
