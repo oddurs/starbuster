@@ -99,6 +99,8 @@
 
   /* Typography */
   --font-sans-stack:
+    var(--font-inter-greek),
+    var(--font-inter-latin-ext),
     var(--font-inter),
     Inter,
     "StjarnaSolar",

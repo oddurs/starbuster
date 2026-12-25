@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { AppShell, type NavTelemetry } from "@/components/AppShell";
 import { loadLiveCatalog } from "@/lib/results";
 import { listResearchDocuments } from "@/lib/documents";
@@ -8,11 +8,36 @@ import { loadPublicationsCatalog } from "@/lib/publications";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Google Fonts sometimes returns font URLs without a file extension, and next/font then fails the build.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "400 700",
   variable: "--font-inter",
   display: "swap",
+});
+const interGreek = localFont({
+  src: "./fonts/inter-greek.woff2",
+  weight: "400 700",
+  variable: "--font-inter-greek",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF" }],
+});
+const interLatinExt = localFont({
+  src: "./fonts/inter-latin-ext.woff2",
+  weight: "400 700",
+  variable: "--font-inter-latin-ext",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    },
+  ],
 });
 
 const SITE_DESCRIPTION =
@@ -105,7 +130,7 @@ export default function RootLayout({
   const telemetry = readNavTelemetry();
 
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${interGreek.variable} ${interLatinExt.variable}`}>
       <head>
         <link
           rel="alternate"
