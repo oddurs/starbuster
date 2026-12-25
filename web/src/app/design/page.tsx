@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: "Design system",
   description:
-    "Semantic surface and ink tokens, typography scale, Okabe-Ito data-visualization palette, and interactive component primitives shared across Stjarna.",
+    "Semantic surface and ink tokens, typography scale, Okabe-Ito data-visualization palette, and interactive component primitives shared across Starbuster.",
 };
 
 function loadSpecimenData(): {
@@ -132,7 +132,7 @@ export default function DesignSystemPage() {
       <SectionHeader
         as="h1"
         title="Design system"
-        description="Semantic tokens, typography rules, colorblind-safe Okabe-Ito chart encodings, and reusable interface primitives shared across Stjarna's public editorial pages and observatory workbench."
+        description="Semantic tokens, typography rules, colorblind-safe Okabe-Ito chart encodings, and reusable interface primitives shared across Starbuster's public editorial pages and observatory workbench."
       />
 
       <DesignSpecimen

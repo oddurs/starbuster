@@ -481,8 +481,8 @@ export function DiscoveryExplorer({
     const link = document.createElement("a");
     link.href = url;
     link.download = hasFilters
-      ? `stjarna-catalog-filtered-${filtered.length}.csv`
-      : `stjarna-catalog-${filtered.length}.csv`;
+      ? `starbuster-catalog-filtered-${filtered.length}.csv`
+      : `starbuster-catalog-${filtered.length}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

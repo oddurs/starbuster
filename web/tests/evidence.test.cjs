@@ -14,7 +14,7 @@ const id = "1864682733293254016";
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 
 function scratch(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stjarna-check-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "starbuster-check-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

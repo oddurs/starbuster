@@ -305,7 +305,7 @@ export function CompletenessMatrixPlot({
             <button
               type="button"
               onClick={() =>
-                downloadSvgElement(svgRef.current, "stjarna-completeness-matrix.svg")
+                downloadSvgElement(svgRef.current, "starbuster-completeness-matrix.svg")
               }
               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
             >

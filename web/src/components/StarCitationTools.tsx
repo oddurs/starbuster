@@ -15,7 +15,7 @@ export function StarCitationTools({
 }: StarCitationToolsProps) {
   const resolvedBibtex =
     bibtexText ??
-    `@misc{starnoodle_${sourceId},\n  title = {Gaia DR4 Orbital Solution for Source ${sourceId}},\n  note = {starnoodle Gaia DR4 Discovery Catalog}\n}\n`;
+    `@misc{starbuster_${sourceId},\n  title = {Gaia DR4 Orbital Solution for Source ${sourceId}},\n  note = {Starbuster Gaia DR4 Discovery Catalog}\n}\n`;
 
   return (
     <>

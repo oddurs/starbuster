@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-title: "Stjarna"
-message: "If you use Stjarna or its Gaia DR4 orbit catalog, cite this software using the metadata below."
+title: "Starbuster"
+message: "If you use Starbuster or its Gaia DR4 orbit catalog, cite this software using the metadata below."
 type: software
 version: "0.1.0"
 date-released: "2026-12-14"
@@ -9,10 +9,10 @@ authors:
     given-names: "Oddur"
     affiliation: "Serre AI"
 license: MIT
-repository-code: "https://github.com/oddurs/stjarna"
-url: "https://stjarna.dookie.cc"
+repository-code: "https://github.com/oddurs/starbuster"
+url: "https://starbuster.oddurs.com"
 abstract: >-
-  Stjarna searches Gaia DR4 epoch astrometry and radial velocities for candidate
+  Starbuster searches Gaia DR4 epoch astrometry and radial velocities for candidate
   orbital systems. The pipeline implements variable-projection astrometric, joint
   astrometry+RV, and hierarchical triple solvers, local posterior interval
   estimation, competing radial-velocity mode retention, eclipse-motion model

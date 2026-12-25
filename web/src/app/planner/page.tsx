@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     canonical: canonicalUrl("/planner"),
   },
   openGraph: {
-    title: `${PAGE_TITLE} — Stjarna`,
+    title: `${PAGE_TITLE} — Starbuster`,
     description: PAGE_DESCRIPTION,
     url: canonicalUrl("/planner"),
   },

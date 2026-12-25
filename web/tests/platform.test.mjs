@@ -80,7 +80,7 @@ import { clearFileCache } from "../out/checks/lib/cache.js";
 const REPO_ROOT = path.resolve(process.cwd(), "..");
 
 function scratchDir(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stjarna-platform-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "starbuster-platform-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -1400,13 +1400,13 @@ test("root Open-Science release metadata files exist, parse cleanly, and contain
 
   const citationText = fs.readFileSync(citationPath, "utf8");
   assert.match(citationText, /^cff-version:\s*1\.2\.0/m);
-  assert.match(citationText, /title:\s*"Stjarna"/);
+  assert.match(citationText, /title:\s*"Starbuster"/);
   assert.match(citationText, /family-names:\s*"Sigurdsson"/);
   assert.match(citationText, /given-names:\s*"Oddur"/);
   assert.match(citationText, /affiliation:\s*"Serre AI"/);
   assert.match(citationText, /license:\s*MIT/);
-  assert.match(citationText, /https:\/\/github\.com\/oddurs\/stjarna/);
-  assert.match(citationText, /https:\/\/stjarna\.dookie\.cc/);
+  assert.match(citationText, /https:\/\/github\.com\/oddurs\/starbuster/);
+  assert.match(citationText, /https:\/\/starbuster\.oddurs\.com/);
   assert.doesNotMatch(citationText, /orcid/i, "No empty or placeholder ORCID fields");
 
   const zenodo = JSON.parse(fs.readFileSync(zenodoPath, "utf8"));

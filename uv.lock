@@ -986,7 +986,7 @@ wheels = [
 ]
 
 [[package]]
-name = "stjarna"
+name = "starbuster"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

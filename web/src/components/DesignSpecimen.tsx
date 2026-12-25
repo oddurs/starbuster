@@ -486,7 +486,7 @@ export function DesignSpecimen({
             </div>
             <div className="md:col-span-8">
               <p className="type-body">
-                Stjarna fits astrometric, joint radial-velocity, and
+                Starbuster fits astrometric, joint radial-velocity, and
                 eclipse-motion orbits from Gaia DR4 epoch data, audits every
                 candidate across ten independent checks, and records explicit
                 coverage limits.
@@ -1210,7 +1210,7 @@ export function DesignSpecimen({
           id="adaptation-heading"
           as="h2"
           title="Public editorial vs observatory workbench adaptation"
-          description="Stjarna adapts one shared token and component grammar across two surface modes without drifting into separate visual languages."
+          description="Starbuster adapts one shared token and component grammar across two surface modes without drifting into separate visual languages."
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

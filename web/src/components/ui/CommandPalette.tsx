@@ -25,7 +25,7 @@ import { useFocusTrap } from "./useFocusTrap";
 
 export type { SearchIndexItem, SearchItemGroup };
 
-const OPEN_PALETTE_EVENT = "stjarna:open-command-palette";
+const OPEN_PALETTE_EVENT = "starbuster:open-command-palette";
 
 let cachedSearchItems: SearchIndexItem[] | null = null;
 let searchIndexPromise: Promise<SearchIndexItem[]> | null = null;

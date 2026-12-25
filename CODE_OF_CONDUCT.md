@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-Contributors and maintainers pledge to keep participation in Stjarna welcoming, respectful, and harassment-free for everyone, regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.
+Contributors and maintainers pledge to keep participation in Starbuster welcoming, respectful, and harassment-free for everyone, regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.
 
 We commit to rigorous, open, and constructive scientific collaboration.
 
@@ -30,7 +30,7 @@ This Code of Conduct applies across all project spaces, including the GitHub rep
 
 Project maintainers are responsible for clarifying and enforcing these standards. Maintainers may edit, reject, or remove comments, commits, issues, and pull requests that violate this Code of Conduct, and may restrict participation for repeated or severe violations.
 
-To report a conduct concern privately, open a confidential GitHub Security Advisory on `oddurs/stjarna` or contact the repository maintainer directly through their GitHub profile. All reports are reviewed fairly and kept confidential to protect the reporter.
+To report a conduct concern privately, open a confidential GitHub Security Advisory on `oddurs/starbuster` or contact the repository maintainer directly through their GitHub profile. All reports are reviewed fairly and kept confidential to protect the reporter.
 
 ## Attribution
 

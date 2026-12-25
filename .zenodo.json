@@ -1,5 +1,5 @@
 {
-  "title": "Stjarna: Gaia DR4 Astrometric and Radial-Velocity Orbit Discovery and Verification",
+  "title": "Starbuster: Gaia DR4 Astrometric and Radial-Velocity Orbit Discovery and Verification",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
@@ -11,7 +11,7 @@
       "affiliation": "Serre AI"
     }
   ],
-  "description": "Stjarna searches Gaia DR4 epoch astrometry and radial velocities for candidate orbital systems. The repository includes variable-projection Keplerian and hierarchical triple solvers, local posterior sampling, competing radial-velocity mode tracking, eclipse-motion model comparison, ten-pillar verification checks, chronological holdout validation, scholarly prior-work auditing, checked research manuscripts, and an interactive Next.js observatory portal. Candidate orbits remain provisional until confirmed by independent follow-up observations.",
+  "description": "Starbuster searches Gaia DR4 epoch astrometry and radial velocities for candidate orbital systems. The repository includes variable-projection Keplerian and hierarchical triple solvers, local posterior sampling, competing radial-velocity mode tracking, eclipse-motion model comparison, ten-pillar verification checks, chronological holdout validation, scholarly prior-work auditing, checked research manuscripts, and an interactive Next.js observatory portal. Candidate orbits remain provisional until confirmed by independent follow-up observations.",
   "keywords": [
     "Gaia DR4",
     "astrometry",
@@ -25,12 +25,12 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "https://stjarna.dookie.cc",
+      "identifier": "https://starbuster.oddurs.com",
       "relation": "isSupplementedBy",
       "scheme": "url"
     },
     {
-      "identifier": "https://github.com/oddurs/stjarna",
+      "identifier": "https://github.com/oddurs/starbuster",
       "relation": "isIdenticalTo",
       "scheme": "url"
     }

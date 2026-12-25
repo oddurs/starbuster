@@ -21,8 +21,8 @@ const SITE_DESCRIPTION =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Stjarna — Gaia DR4 orbital discovery platform",
-    template: "%s — Stjarna",
+    default: "Starbuster — Gaia DR4 orbital discovery platform",
+    template: "%s — Starbuster",
   },
   description: SITE_DESCRIPTION,
   alternates: {
@@ -30,15 +30,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "Stjarna",
+    siteName: "Starbuster",
     locale: "en_US",
-    title: "Stjarna — Gaia DR4 orbital discovery platform",
+    title: "Starbuster — Gaia DR4 orbital discovery platform",
     description: SITE_DESCRIPTION,
     url: SITE_URL,
   },
   twitter: {
     card: "summary",
-    title: "Stjarna — Gaia DR4 orbital discovery platform",
+    title: "Starbuster — Gaia DR4 orbital discovery platform",
     description: SITE_DESCRIPTION,
   },
 };
@@ -110,7 +110,7 @@ export default function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title="Stjarna research releases"
+          title="Starbuster research releases"
           href="/research/feed.xml"
         />
       </head>
