@@ -1423,3 +1423,14 @@ test("root Open-Science release metadata files exist, parse cleanly, and contain
   const changelogText = fs.readFileSync(changelogPath, "utf8");
   assert.match(changelogText, /## \[0\.1\.0\]/);
 });
+
+test("the build reads fonts from the repository", () => {
+  const appDir = path.join(REPO_ROOT, "web", "src", "app");
+  const layout = fs.readFileSync(path.join(appDir, "layout.tsx"), "utf8");
+  assert.doesNotMatch(layout, /next\/font\/google/);
+  const files = [...layout.matchAll(/src: "(\.\/fonts\/[^"]+)"/g)].map((match) => match[1]);
+  assert.equal(files.length, 3);
+  for (const file of files) {
+    assert.equal(fs.readFileSync(path.join(appDir, file)).subarray(0, 4).toString("latin1"), "wOF2");
+  }
+});
