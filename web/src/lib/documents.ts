@@ -202,6 +202,7 @@ function walkMarkdownFiles(dir: string, repoRoot: string, out: string[]): void {
 }
 
 const RUN_PRIORITY: Record<string, number> = {
+  "results/orbit-census-2026-12-25/README.md": 1,
   "results/sb1-light-2026-12-25/README.md": 2,
   "results/dilution-2026-12-25/README.md": 3,
   "results/academic-2026-12-13/README.md": 5,

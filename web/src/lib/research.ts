@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "orbit-census-2026-12-25",
+    relPath: "results/orbit-census-2026-12-25/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: 1,
+    summary:
+      "Measures companion light for all 334,802 Gaia DR4 stars with a photocentre orbit and a velocity orbit. 863 heavy companions emit light but are too faint to be one star. They are candidate hidden close pairs.",
+    keyTakeaways: [
+      "86 of the 863 hidden-pair candidates contain a known eclipsing binary. Only 1 of 12,000 control stars does.",
+      "19 companions of 1.2 to 1.5 Msun are dark after every test. Other authors had already listed all 19.",
+      "Eight luminous companions are too faint for two main-sequence stars. A white dwarf with a faint star, or three stars, can explain them.",
+      "Gaia-BHOI-065 gives eta = 0.273 ± 0.029, where a single black hole gives 1. This confirms an earlier refutation.",
+    ],
+    tags: ["hidden triples", "white dwarf", "photocentre", "radial velocity", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "3686039034776012672", role: "Luminous companion of 1.6 to 1.7 Msun, too faint for two stars" },
+      { sourceId: "2922533968571295488", role: "Gaia-BHOI-065: black hole candidate with a luminous companion" },
+    ],
+  },
+  {
     slug: "sb1-light-2026-12-25",
     relPath: "results/sb1-light-2026-12-25/README.md",
     kind: "Discovery release",
@@ -107,7 +127,7 @@ const CURATED_POSTS: readonly CuratedPostSpec[] = [
     keyTakeaways: [
       "15 of 16 judged open candidates emit companion light above 3 standard errors. The other one is undecided.",
       "J0107-2827 gives eta = 0.675 ± 0.038. A dark companion gives 1 and an equal main-sequence pair gives 0.65.",
-      "J2034-5037 is dark. Its companion mass is 1.42 ± 0.03 Msun, where only a minimum mass was known.",
+      "J2034-5037 is dark. Its companion mass is 1.42 ± 0.03 Msun, in agreement with an earlier value from Mathur (2026).",
       "Eight of nine confirmed dark binaries return eta = 1 within 1.7 standard errors. The ninth has nine velocities and gives a false result.",
       "Gaia's own orbit table gives the same eta within 0.021 for the 14 open candidates with usable orbits.",
     ],

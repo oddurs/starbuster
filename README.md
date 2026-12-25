@@ -124,6 +124,8 @@ python scripts/paper_figures.py
 
 ## Discovery search records
 
+The [orbit census](results/orbit-census-2026-12-25/README.md) measures companion light for 334,802 Gaia DR4 orbits. 863 heavy companions emit light but are too faint to be one star. Of these candidate hidden pairs, 86 contain a known eclipsing binary.
+
 The [compact-object light test](results/sb1-light-2026-12-25/README.md) checks 151 published candidates. Of 16 open candidates that the data can judge, 15 have luminous companions and none is dark. The published white dwarf candidate J0107-2827 also has a luminous companion.
 
 The [photocentre dilution run](results/dilution-2026-12-25/README.md) measures companion light for 104 stars. It gives the first inclination that we know of for the published white dwarf binary J1111+5515, and one new white dwarf candidate, HD 54621.
