@@ -1,7 +1,13 @@
 name: Production smoke test
 
 on:
-  deployment_status:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -9,12 +15,24 @@ permissions:
 jobs:
   smoke:
     name: Load the main pages
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       SITE: https://starbuster.vercel.app
     steps:
+      - name: Wait until production serves this commit
+        run: |
+          for _ in $(seq 60); do
+            served="$(curl -fsS -m 20 "$SITE/api/version" || echo unreachable)"
+            if [ "$served" = "$GITHUB_SHA" ]; then
+              echo "Live: $served"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "Production still serves $served"
+          exit 1
+
       - name: Request each page
         run: |
           status=0

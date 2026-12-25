@@ -208,8 +208,7 @@ case "$*" in
   "pr list"*) echo "$FAKE_HEAD" ;;
   *mergeCommit*) echo "$FAKE_SQUASH" ;;
   *mergeStateStatus*) echo "$FAKE_STATE" ;;
-  *statuses*) echo done ;;
-  *deployments*) echo 7 ;;
+  *commits/"$FAKE_SQUASH"/status*) echo "$FAKE_DEPLOY" ;;
 esac
 """,
         encoding="utf-8",
@@ -222,6 +221,7 @@ esac
         "FAKE_HEAD": head,
         "FAKE_SQUASH": squash,
         "FAKE_STATE": "done",
+        "FAKE_DEPLOY": "done",
         "AGENT_LAND_INTERVAL": "0",
         "AGENT_LAND_TIMEOUT": "2",
     }
@@ -244,6 +244,15 @@ class TestAgentLand(unittest.TestCase):
             res = _run([str(AGENT_SCRIPT), "land"], cwd=worktree, env={**env, "FAKE_STATE": "a check failed"})
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("a check failed", res.stderr)
+            self.assertTrue(worktree.is_dir())
+
+    def test_land_stops_when_the_deployment_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, worktree, env, _ = _squash_merged_repo(Path(tmp))
+            failed = {**env, "FAKE_DEPLOY": "the deployment failed"}
+            res = _run([str(AGENT_SCRIPT), "land"], cwd=worktree, env=failed)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("the deployment failed", res.stderr)
             self.assertTrue(worktree.is_dir())
 
     def test_done_keeps_a_branch_with_commits_after_the_merge(self):

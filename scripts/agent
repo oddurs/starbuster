@@ -474,15 +474,10 @@ merge_state() {
     else "wait" end'
 }
 
+# Vercel reports each production build as a status on the merged commit.
 deploy_state() {
-  local id
-  id="$(gh api "repos/{owner}/{repo}/deployments?sha=$1&environment=Production" --jq '.[0].id // ""')"
-  if [ -z "$id" ]; then
-    echo "wait"
-    return
-  fi
-  gh api "repos/{owner}/{repo}/deployments/$id/statuses" --jq '
-    (.[0].state // "pending") as $s
+  gh api "repos/{owner}/{repo}/commits/$1/status" --jq '
+    ([.statuses[] | select(.context == "Vercel")][0].state // "pending") as $s
     | if $s == "success" then "done"
       elif ($s == "failure" or $s == "error") then "the deployment failed"
       else "wait" end'
