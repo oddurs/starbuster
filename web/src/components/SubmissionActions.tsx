@@ -76,7 +76,7 @@ export function SubmissionActions({
 
       <ButtonLink
         href="/api/export/zenodo"
-        download="stjarna_zenodo.json"
+        download="starbuster_zenodo.json"
         size="sm"
         variant="secondary"
       >

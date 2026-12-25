@@ -1,6 +1,6 @@
-# Contributing to Stjarna
+# Contributing to Starbuster
 
-Stjarna uses an isolated worktree workflow so parallel contributors and automated workers never share a checkout or commit directly to `main`.
+Starbuster uses an isolated worktree workflow so parallel contributors and automated workers never share a checkout or commit directly to `main`.
 
 ## Core Rules
 

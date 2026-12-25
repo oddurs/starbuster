@@ -473,7 +473,7 @@ def export_paper_bundle(
 
     prov = build_provenance_record(
         extra={
-            "software": "stjarna",
+            "software": "starbuster",
             "catalog_db": Path(catalog.db_path).name,
             "scope": "Primary screening passes only. No submission or discovery claim.",
             "input_hashes": {
@@ -664,7 +664,7 @@ def render_rnaas_manuscript(
         r"a hierarchical system or the nature of any companion.",
         r"\end{abstract}",
         "",
-        r"I used \texttt{stjarna} to assess Gaia DR4 orbital solutions \citep{gaia_dr4}. "
+        r"I used \texttt{starbuster} to assess Gaia DR4 orbital solutions \citep{gaia_dr4}. "
         "The local selection requires a current written dossier, complete verification, "
         "matching observation and posterior records, and a chronological prediction test. "
         "Each held-out block must favor the orbit over acceleration alone in log score. "
@@ -713,7 +713,7 @@ def build_zenodo_metadata(
 ) -> dict[str, Any]:
     """Prepare local metadata for author review before any deposit."""
     return {
-        "title": "Stjarna: Gaia DR4 Astrometric and Joint Orbit Candidates",
+        "title": "Starbuster: Gaia DR4 Astrometric and Joint Orbit Candidates",
         "upload_type": "dataset",
         "version": version,
         "description": (
@@ -796,7 +796,7 @@ def export_submission_bundle(
             for row in publishable
         ],
         "generated_at_utc": utc_now_iso(),
-        "software": "stjarna",
+        "software": "starbuster",
         "n_total_vetted": len(discoveries),
         "n_publishable": len(publishable),
         "n_excluded": len(excluded),

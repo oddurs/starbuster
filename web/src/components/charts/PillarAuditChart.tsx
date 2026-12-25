@@ -210,7 +210,7 @@ export function PillarAuditChart({
         {showDownload ? (
           <button
             type="button"
-            onClick={() => downloadSvgElement(svgRef.current, "stjarna-pillar-audit.svg")}
+            onClick={() => downloadSvgElement(svgRef.current, "starbuster-pillar-audit.svg")}
             className="no-print inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-[var(--border-default,#e4e4e7)] bg-[var(--bg-canvas,#ffffff)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary,#52525b)] hover:bg-[var(--bg-subtle,#fafafa)] hover:text-[var(--ink-primary,#18181b)]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />

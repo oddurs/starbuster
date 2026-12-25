@@ -164,7 +164,7 @@ export function ExportBar({
 
         <ButtonLink
           href="/api/export/ecsv"
-          download="starnoodle_discoveries.ecsv"
+          download="starbuster_discoveries.ecsv"
           size="sm"
           variant="secondary"
         >
@@ -177,7 +177,7 @@ export function ExportBar({
 
         <ButtonLink
           href="/api/export/votable"
-          download="starnoodle_discoveries.vot"
+          download="starbuster_discoveries.vot"
           size="sm"
           variant="secondary"
         >
@@ -190,7 +190,7 @@ export function ExportBar({
 
         <ButtonLink
           href="/api/export/provenance"
-          download="starnoodle_provenance.json"
+          download="starbuster_provenance.json"
           size="sm"
           variant="secondary"
         >

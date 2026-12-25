@@ -200,7 +200,7 @@ export const AUDIENCE_PATHWAYS: readonly AudiencePathway[] = [
 export const LANDING_COPY = {
   title: "Gaia DR4 orbit discovery and verification",
   subtitle:
-    "Stjarna fits astrometric, joint radial-velocity, and eclipse-motion orbits from Gaia DR4 epoch data, audits every candidate across ten evidence checks, and publishes machine-readable catalogs with explicit caveats.",
+    "Starbuster fits astrometric, joint radial-velocity, and eclipse-motion orbits from Gaia DR4 epoch data, audits every candidate across ten evidence checks, and publishes machine-readable catalogs with explicit caveats.",
   primaryActionLabel: "Explore candidate catalog",
   primaryActionHref: "/catalog",
   secondaryActionLabel: "Read research releases",
@@ -223,7 +223,7 @@ export const LANDING_COPY = {
       "Unsubmitted RNAAS manuscript bundle, verification-qualified per-source drafts with claim ledgers, and machine-readable tables with SHA-256 checksums.",
     glossaryHeading: "Key pipeline metrics",
     glossaryLead:
-      "Exact definitions, vetting thresholds, and known limits for the diagnostic quantities reported across Stjarna tables and star dossiers.",
+      "Exact definitions, vetting thresholds, and known limits for the diagnostic quantities reported across Starbuster tables and star dossiers.",
   },
 } as const;
 
@@ -329,7 +329,7 @@ export const WORKBENCH_COPY: Record<
 };
 
 export const SCIENTIFIC_DISCLAIMER =
-  "Orbit solutions in Stjarna derive from Gaia DR4 epoch astrometry, Gaia radial velocities, and archival multi-wavelength catalogs. Compact-object, hierarchical-triple, and substellar candidates are provisional until confirmed by independent high-resolution spectroscopy, multi-epoch radial-velocity monitoring, and photometric follow-up. All manuscripts and candidate dossiers remain unsubmitted drafts.";
+  "Orbit solutions in Starbuster derive from Gaia DR4 epoch astrometry, Gaia radial velocities, and archival multi-wavelength catalogs. Compact-object, hierarchical-triple, and substellar candidates are provisional until confirmed by independent high-resolution spectroscopy, multi-epoch radial-velocity monitoring, and photometric follow-up. All manuscripts and candidate dossiers remain unsubmitted drafts.";
 
 export const ARCHIVE_ACKNOWLEDGMENTS = {
   summary:

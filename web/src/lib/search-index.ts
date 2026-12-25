@@ -24,7 +24,7 @@ const STATIC_ROUTES: readonly SearchIndexItem[] = [
     title: "Overview",
     subtitle: "Public home, Gaia DR4 orbit discovery and verification",
     href: "/",
-    keywords: "home landing overview gaia dr4 stjarna",
+    keywords: "home landing overview gaia dr4 starbuster",
     meta: "Public",
     surface: "public",
   },

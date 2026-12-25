@@ -1,6 +1,6 @@
-# Stjarna
+# Starbuster
 
-Stjarna searches Gaia DR4 astrometry and radial velocities for candidate orbits. It retains exact fit observations, estimates local posterior intervals, retains competing RV periods, compares eclipse-motion models, and checks candidates against physical and archival evidence. Catalogs and manuscript bundles remain drafts until the scientific evidence supports publication.
+Starbuster searches Gaia DR4 astrometry and radial velocities for candidate orbits. It retains exact fit observations, estimates local posterior intervals, retains competing RV periods, compares eclipse-motion models, and checks candidates against physical and archival evidence. Catalogs and manuscript bundles remain drafts until the scientific evidence supports publication.
 
 ## Architecture
 
@@ -66,7 +66,7 @@ chronological holdouts refit each orbit and an acceleration null on training dat
 Every required check must pass before a source enters the durable writer queue.
 
 ```bash
-stjarna --db data/discoveries.db --verify-and-write results/writer \
+starbuster --db data/discoveries.db --verify-and-write results/writer \
   --verify-catalogs data/raw/verification_catalogs.json \
   --multiwavelength data/raw/multiwavelength.json --no-live-metadata --workers 4
 ```
@@ -99,7 +99,7 @@ run this final stage automatically. Run a standalone review with `--scholarly-re
 and pass `--search-literature` for fresh queries:
 
 ```bash
-stjarna --db data/discoveries.db --scholarly-review results/scholarly-review.json
+starbuster --db data/discoveries.db --scholarly-review results/scholarly-review.json
 ```
 
 The portal's `/scholarly` view shows prior work, independent rubric dimensions,
@@ -116,7 +116,7 @@ exact JSON-pointer claim ledgers, deterministic figures, and OpenTeX field-test 
 python3 scripts/validate_papers.py
 
 # Rebuild PDFs, bibliographies, and source archives through OpenTeX and pdfLaTeX
-python3 scripts/build_papers.py --out /tmp/stjarna-paper-build
+python3 scripts/build_papers.py --out /tmp/starbuster-paper-build
 
 # Regenerate deterministic figures from frozen snapshots (requires Matplotlib)
 python scripts/paper_figures.py
@@ -142,37 +142,37 @@ The [11 December search report](results/search-2026-12-11.md) records 17 newly s
 
 ## CLI Usage
 
-The package installs the `stjarna` command (and retains `starnoodle` as an alias).
+The package installs the `starbuster` command (and keeps `stjarna` and `starnoodle` as aliases). The Python module keeps the name `starnoodle` because recorded evidence hashes refer to its paths.
 Catalog subcommands require `--db`:
 
 ```bash
 # Inspect catalog summary and queue state
-stjarna --db data/discoveries.db --status
+starbuster --db data/discoveries.db --status
 
 # Run the continuous discovery and verification daemon
-stjarna --db data/discoveries.db --daemon
+starbuster --db data/discoveries.db --daemon
 
 # Retain RV alternatives without changing primary screening
-stjarna --db data/discoveries.db --score-rv-modes
+starbuster --db data/discoveries.db --score-rv-modes
 
 # Re-run the ten evidence checks across catalog entries
-stjarna --db data/discoveries.db --verify-all
+starbuster --db data/discoveries.db --verify-all
 
 # Run the standalone scholarly novelty and release-readiness review
-stjarna --db data/discoveries.db --scholarly-review results/scholarly-review.json
+starbuster --db data/discoveries.db --scholarly-review results/scholarly-review.json
 
 # Export paper tables, VOTable, ECSV, and BibTeX to results/paper/
-stjarna --db data/discoveries.db --export-paper
+starbuster --db data/discoveries.db --export-paper
 
 # Export the filtered RNAAS manuscript, Zenodo metadata, ECSV/VOTable, and SHA256SUMS
-stjarna --db data/discoveries.db --export-submission
+starbuster --db data/discoveries.db --export-submission
 ```
 
 ## Live Portal
 
 The interactive catalog, verification pipeline, `/scholarly` review, publications hub,
 `/design` system reference, and submission bundle viewer are served at
-[https://starnoodle.dookie.cc](https://starnoodle.dookie.cc).
+[https://starbuster.oddurs.com](https://starbuster.oddurs.com).
 
 To run the portal locally:
 

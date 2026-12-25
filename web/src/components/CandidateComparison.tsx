@@ -127,7 +127,7 @@ function CandidateColumnHeaders({
 
 export function CandidateComparison({
   payload,
-  siteOrigin = "https://stjarna.dookie.cc",
+  siteOrigin = "https://starbuster.oddurs.com",
 }: {
   payload: ComparisonPayload;
   siteOrigin?: string;

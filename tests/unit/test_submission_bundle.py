@@ -399,7 +399,7 @@ class TestSubmissionBundle(unittest.TestCase):
 
             # 6. Check author/software branding across generated submission bundle
             self.assertEqual(zenodo["creators"][0]["name"], "Oddur Sigurdsson")
-            self.assertIn("stjarna", tex)
+            self.assertIn("starbuster", tex)
 
 
 if __name__ == "__main__":

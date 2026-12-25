@@ -53,7 +53,7 @@ export function SiteHeader({ telemetry, onOpenSearch }: SiteHeaderProps) {
           className="flex min-w-0 items-baseline gap-2 text-[var(--ink-primary)] transition-colors hover:text-[var(--ink-secondary)]"
         >
           <span className="text-base font-semibold text-[var(--ink-primary)]">
-            Stjarna
+            Starbuster
           </span>
           <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
         </Link>

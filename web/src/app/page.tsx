@@ -32,7 +32,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Stjarna — Gaia DR4 orbit discovery and verification",
+    absolute: "Starbuster — Gaia DR4 orbit discovery and verification",
   },
   description: LANDING_COPY.subtitle,
 };

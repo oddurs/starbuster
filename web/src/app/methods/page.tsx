@@ -301,7 +301,7 @@ export default function MethodsPage() {
             </ButtonLink>
             <ButtonLink
               href="/api/export/provenance"
-              download="starnoodle_provenance.json"
+              download="starbuster_provenance.json"
               size="sm"
               variant="secondary"
             >

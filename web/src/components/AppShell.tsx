@@ -79,12 +79,12 @@ function PublicFooter({ telemetry }: { telemetry: NavTelemetry }) {
           <div className="space-y-3 md:col-span-6">
             <div className="flex items-baseline gap-2">
               <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                Stjarna
+                Starbuster
               </span>
               <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
             </div>
             <p className="max-w-lg text-xs leading-5 text-[var(--ink-secondary)]">
-              Stjarna processes epoch astrometry, radial velocities, and
+              Starbuster processes epoch astrometry, radial velocities, and
               photometry from the European Space Agency (ESA) mission Gaia
               (DR4), produced by the Gaia Data Processing and Analysis
               Consortium (DPAC). All candidate orbits remain provisional until
@@ -391,7 +391,7 @@ export function AppShell({
           onClick={() => setMobileOpen(false)}
           className="flex items-baseline gap-2 text-[var(--ink-primary)] transition-colors hover:text-[var(--ink-secondary)]"
         >
-          <span className="text-[15px] font-semibold">Stjarna</span>
+          <span className="text-[15px] font-semibold">Starbuster</span>
           <span className="text-xs text-[var(--ink-muted)]">Gaia DR4</span>
         </Link>
         {isMobileDrawer ? (
@@ -536,7 +536,7 @@ export function AppShell({
             href="/"
             className="flex min-w-0 items-baseline gap-2 text-[var(--ink-primary)]"
           >
-            <span className="text-[15px] font-semibold">Stjarna</span>
+            <span className="text-[15px] font-semibold">Starbuster</span>
             <span className="text-xs text-[var(--ink-muted)]">Workbench</span>
           </Link>
         </div>

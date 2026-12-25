@@ -80,7 +80,7 @@ export function OrbitFigureFrame({
       const slug = designation
         ? `${designation.toLowerCase()}-${sourceId}`
         : `gaia-dr4-${sourceId}`;
-      await downloadSvgUrl(resolvedUrl, `stjarna-orbit-${slug}.svg`);
+      await downloadSvgUrl(resolvedUrl, `starbuster-orbit-${slug}.svg`);
     } catch {
       setDownloadError("Could not download SVG plot.");
     } finally {

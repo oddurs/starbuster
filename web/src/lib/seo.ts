@@ -3,7 +3,7 @@ import { loadPublicationsCatalog } from "./publications";
 import { listResearchPosts } from "./research";
 import { loadLiveCatalog } from "./results";
 
-export const SITE_URL = "https://stjarna.dookie.cc";
+export const SITE_URL = "https://starbuster.oddurs.com";
 
 export type SitemapChangeFrequency =
   | "always"
@@ -188,7 +188,7 @@ interface FeedItemSpec {
 }
 
 /**
- * Generate a valid RSS 2.0 XML feed publishing Stjarna research releases and
+ * Generate a valid RSS 2.0 XML feed publishing Starbuster research releases and
  * checked unsubmitted companion reports with canonical URLs.
  */
 export function buildResearchFeedXml(): string {
@@ -273,9 +273,9 @@ export function buildResearchFeedXml(): string {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     "  <channel>",
-    `    <title>${escapeXml("Stjarna — Gaia DR4 Research Releases & Companion Reports")}</title>`,
+    `    <title>${escapeXml("Starbuster — Gaia DR4 Research Releases & Companion Reports")}</title>`,
     `    <link>${escapeXml(researchHomeUrl)}</link>`,
-    `    <description>${escapeXml("Chronological Gaia DR4 orbital discovery releases, validation audits, null yields, and checked unsubmitted companion reports from Stjarna.")}</description>`,
+    `    <description>${escapeXml("Chronological Gaia DR4 orbital discovery releases, validation audits, null yields, and checked unsubmitted companion reports from Starbuster.")}</description>`,
     "    <language>en-us</language>",
     `    <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>`,
     `    <atom:link href="${escapeXml(feedSelfUrl)}" rel="self" type="application/rss+xml" />`,

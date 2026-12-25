@@ -1,6 +1,6 @@
 # Engineering Contract (`AGENTS.md`)
 
-This document defines the mandatory git, worktree, verification, and pull-request contract for all contributors and parallel workers in `stjarna`.
+This document defines the mandatory git, worktree, verification, and pull-request contract for all contributors and parallel workers in `starbuster`.
 
 ## Branch and Worktree Rules
 

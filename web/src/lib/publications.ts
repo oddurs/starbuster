@@ -570,8 +570,8 @@ function formatBibtexAuthor(name: string): string {
 
 function extractBibtexSurname(name: string): string {
   const parts = name.trim().split(/\s+/);
-  const raw = parts.length > 0 ? parts[parts.length - 1] : "stjarna";
-  return raw.toLowerCase().replace(/[^a-z0-9]/g, "") || "stjarna";
+  const raw = parts.length > 0 ? parts[parts.length - 1] : "starbuster";
+  return raw.toLowerCase().replace(/[^a-z0-9]/g, "") || "starbuster";
 }
 
 function extractBalancedArgs(input: string, command: string): string[] {
@@ -1023,7 +1023,7 @@ function loadCatalogPreprint(repoRoot: string): CatalogPreprintPublication | nul
   const primaryAuthor = authors[0]?.name ?? "Oddur Sigurdsson";
   const primaryAffiliation = authors[0]?.affiliation ?? "Serre AI";
   const bibAuthors = authors.map((a) => formatBibtexAuthor(a.name)).join(" and ");
-  const bibKey = `${extractBibtexSurname(primaryAuthor)}${year}_stjarna_dr4_catalog`;
+  const bibKey = `${extractBibtexSurname(primaryAuthor)}${year}_starbuster_dr4_catalog`;
 
   const bibtexCitation = [
     `@misc{${bibKey},`,
@@ -1341,7 +1341,7 @@ function loadTechnicalReports(
       `  title = {{${title}}},`,
       `  institution = {${primaryAffiliation}},`,
       `  year = {${year}},`,
-      `  note = {Stjarna ${spec.documentType.toLowerCase()} (${spec.relPath})},`,
+      `  note = {Starbuster ${spec.documentType.toLowerCase()} (${spec.relPath})},`,
       `}`,
     ].join("\n");
 
