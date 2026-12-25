@@ -97,6 +97,27 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "sb1-light-2026-12-25",
+    relPath: "results/sb1-light-2026-12-25/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: 2,
+    summary:
+      "Tests 151 published compact-object candidates for companion light. Of 16 open candidates that the data can judge, 15 have luminous companions and none is dark. J0107-2827, a published white dwarf candidate, also has a luminous companion.",
+    keyTakeaways: [
+      "15 of 16 judged open candidates emit companion light above 3 standard errors. The other one is undecided.",
+      "J0107-2827 gives eta = 0.675 ± 0.038. A dark companion gives 1 and an equal main-sequence pair gives 0.65.",
+      "J2034-5037 is dark. Its companion mass is 1.42 ± 0.03 Msun, where only a minimum mass was known.",
+      "Eight of nine confirmed dark binaries return eta = 1 within 1.7 standard errors. The ninth has nine velocities and gives a false result.",
+      "Gaia's own orbit table gives the same eta within 0.021 for the 14 open candidates with usable orbits.",
+    ],
+    tags: ["hidden triples", "white dwarf", "photocentre", "radial velocity", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "5033197892724532736", role: "J0107-2827: published white dwarf candidate with a luminous companion" },
+      { sourceId: "6475655404885617920", role: "J2034-5037: dark companion of 1.42 Msun" },
+    ],
+  },
+  {
     slug: "dilution-2026-12-25",
     relPath: "results/dilution-2026-12-25/README.md",
     kind: "Discovery release",
