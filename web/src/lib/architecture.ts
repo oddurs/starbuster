@@ -371,9 +371,11 @@ export function buildArchitectureSnapshot(): ArchitectureSnapshot {
       rules: [
         "RV alternatives retain distinct local optima on identical observations, including failed starts and top-two velocity divergence dates.",
         "Eclipse motion compares five models (orbit, variable light, static blend, drifting blend, scan-angle bias) on chronological holdout blocks.",
+        "The dilution fit frees the velocity amplitude from the photocentre orbit and measures companion light. It does not change catalog decisions.",
         "Residual scans preserve original-position scan-angle diagnostics beside residual alerts to expose subtraction artifacts.",
       ],
       modulePaths: [
+        "starnoodle/solvers/dilution.py",
         "starnoodle/solvers/rv_modes.py",
         "starnoodle/solvers/eclipse.py",
         "starnoodle/residual_calibration.py",

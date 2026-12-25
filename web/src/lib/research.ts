@@ -97,6 +97,37 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "dilution-2026-12-25",
+    relPath: "results/dilution-2026-12-25/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: 3,
+    summary:
+      "Measures companion light for 104 stars by fitting the velocity amplitude separately from the photocentre orbit. Gives an inclination for the published white dwarf binary J1111+5515 and one new white dwarf candidate, HD 54621.",
+    keyTakeaways: [
+      "J1111+5515 had a published minimum companion mass of 1.367 Msun. The Gaia positions give an inclination of 93.0 ± 1.0 degrees, so the companion mass is 1.37 ± 0.03 Msun.",
+      "The companion of J1111+5515 adds no measurable light (eta = 1.006 ± 0.013). A close pair of main-sequence stars would give 0.90 to 0.95.",
+      "HD 54621 has a 0.88 Msun companion and no orbit in the checked catalogs. One main-sequence star is disfavoured. A pair of M dwarfs remains possible.",
+      "The earlier joint fit assumed dark companions. That assumption gave wrong masses for four stars, including BH-048 (0.79 to 1.21 Msun).",
+      "A search for lensing by J1111+5515 in TESS sector 75 is inconclusive.",
+    ],
+    tags: ["photocentre", "white dwarf", "epoch astrometry", "radial velocity", "Gaia DR4"],
+    relatedSources: [
+      {
+        sourceId: "843829411442724864",
+        role: "J1111+5515 (BH-011): published white dwarf binary, inclination and light limit measured here",
+      },
+      {
+        sourceId: "3044496711763420288",
+        role: "HD 54621 (BH-042): new white dwarf candidate, unconfirmed",
+      },
+      {
+        sourceId: "2572477297664367360",
+        role: "TYC 622-1301-1 (BH-048): the companion emits light, mass corrected",
+      },
+    ],
+  },
+  {
     slug: "academic-scholarly-papers-2026-12-13",
     relPath: "results/academic-2026-12-13/README.md",
     kind: "Methods & validation",

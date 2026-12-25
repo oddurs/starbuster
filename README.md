@@ -124,6 +124,8 @@ python scripts/paper_figures.py
 
 ## Discovery search records
 
+The [photocentre dilution run](results/dilution-2026-12-25/README.md) measures companion light for 104 stars. It gives the first inclination that we know of for the published white dwarf binary J1111+5515, and one new white dwarf candidate, HD 54621.
+
 The [broadening discovery run](results/broadening-2026-12-12/README.md) fixes all four broadened Gaia DR4 TAP queries, harvests 66 fresh targets via ESA's DR4 CDN VOParquet repository, and adds 12 screened orbits (`BH-039`–`BH-050`, six DR3 NSS recoveries/upgrades and six new orbital leads) alongside honest null yields in the bright white-dwarf and nearby M-dwarf niches.
 
 The [RV alternatives run](results/rv-modes-2026-12-12/README.md) retains 222 fits across 22 sources, checks 90 paired simulations, and exposes ambiguous periods in the portal. The branch keeps primary decisions unchanged and reports incomplete searches.
