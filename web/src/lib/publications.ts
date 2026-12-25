@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "sb1-light-run-2026-12-25",
+    relPath: "results/sb1-light-2026-12-25/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "sb1-light-2026-12-25",
+    summary:
+      "Companion light in 151 published Gaia compact-object candidates, with a dark control sample and new inclinations for published white dwarf binaries.",
+    fallbackDate: "2026-12-25",
+  },
+  {
     slug: "dilution-run-2026-12-25",
     relPath: "results/dilution-2026-12-25/README.md",
     documentType: "Release report",

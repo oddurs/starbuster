@@ -124,6 +124,8 @@ python scripts/paper_figures.py
 
 ## Discovery search records
 
+The [compact-object light test](results/sb1-light-2026-12-25/README.md) checks 151 published candidates. Of 16 open candidates that the data can judge, 15 have luminous companions and none is dark. The published white dwarf candidate J0107-2827 also has a luminous companion.
+
 The [photocentre dilution run](results/dilution-2026-12-25/README.md) measures companion light for 104 stars. It gives the first inclination that we know of for the published white dwarf binary J1111+5515, and one new white dwarf candidate, HD 54621.
 ||||||| parent of c0d9201 (feat: rank fresh Gaia orbit targets and test 49 candidates)
 
