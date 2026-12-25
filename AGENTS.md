@@ -46,5 +46,5 @@ Local development, `.githooks/pre-commit`, and `.github/workflows/ci.yml` share 
 - A merge to `main` deploys to production through the Vercel Git connection. Do not deploy by hand.
 - Each pull request gets a preview deployment.
 - `/api/version` returns the commit that the site was built from.
-- `.github/workflows/smoke.yml` requests the main pages after each production deployment and fails if one does not load.
+- `.github/workflows/smoke.yml` waits for each merged commit to go live, requests the main pages, and fails if one does not load.
 - To undo a release, revert its commit in a pull request.
