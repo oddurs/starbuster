@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "orbit-census-run-2026-12-25",
+    relPath: "results/orbit-census-2026-12-25/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "orbit-census-2026-12-25",
+    summary:
+      "Companion light in 334,802 Gaia DR4 orbits, with 863 hidden close-pair candidates, 19 dark companions and an eclipse check.",
+    fallbackDate: "2026-12-25",
+  },
+  {
     slug: "sb1-light-run-2026-12-25",
     relPath: "results/sb1-light-2026-12-25/README.md",
     documentType: "Release report",

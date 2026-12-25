@@ -16,7 +16,8 @@ test. The method is in the [dilution report](../dilution-2026-12-25/README.md): 
    standard errors away. Two equal main-sequence stars give 0.65.
 3. **J2034-5037 (`6475655404885617920`) is dark.** The inclination is 92.0° ± 0.7° and the companion mass is
    1.42 ± 0.03 Msun. The published value was a minimum mass, 1.418 ± 0.033 Msun. `eta = 0.993 ± 0.024`. A main-sequence
-   pair gives at most 0.53.
+   pair gives at most 0.53. [Mathur (2026)](https://zenodo.org/records/25365190) gave a true mass of 1.43 (1.39 to 1.47)
+   Msun earlier, on 17 December 2026.
 
 ## The five published ultramassive white dwarf candidates
 
