@@ -177,5 +177,83 @@ class TestAgentWorkflow(unittest.TestCase):
             self.assertNotEqual(attr.returncode, 0)
 
 
+def _squash_merged_repo(root: Path) -> tuple[Path, Path, dict[str, str], str]:
+    """Build a clone whose feature branch was squash-merged, with stand-ins for gh and curl."""
+    seed = _init_temp_repo(root)
+    remote = root / "remote.git"
+    _run(["git", "clone", "--bare", str(seed), str(remote)], cwd=root)
+    _run(["git", "remote", "add", "origin", str(remote)], cwd=seed)
+    env = {"STJARNA_WORKTREE_ROOT": str(root / "worktrees")}
+    started = _run([str(AGENT_SCRIPT), "start", "feat/squashed"], cwd=seed, env=env)
+    worktree = Path(started.stdout.strip())
+    (worktree / "feature.txt").write_text("ok\n", encoding="utf-8")
+    _run(["git", "add", "feature.txt"], cwd=worktree)
+    _run(["git", "commit", "-m", "feat: add feature"], cwd=worktree)
+    head = _run(["git", "rev-parse", "HEAD"], cwd=worktree).stdout.strip()
+
+    other = root / "other"
+    _run(["git", "clone", str(remote), str(other)], cwd=root)
+    (other / "feature.txt").write_text("ok\n", encoding="utf-8")
+    _run(["git", "add", "feature.txt"], cwd=other)
+    identity = ["-c", "user.name=Test User", "-c", "user.email=test@example.com"]
+    _run(["git", *identity, "commit", "-m", "feat: add feature (#1)"], cwd=other)
+    _run(["git", "push", "origin", "main"], cwd=other)
+    squash = _run(["git", "rev-parse", "HEAD"], cwd=other).stdout.strip()
+
+    fake = root / "bin"
+    fake.mkdir()
+    (fake / "gh").write_text(
+        """#!/usr/bin/env bash
+case "$*" in
+  "pr list"*) echo "$FAKE_HEAD" ;;
+  *mergeCommit*) echo "$FAKE_SQUASH" ;;
+  *mergeStateStatus*) echo "$FAKE_STATE" ;;
+  *statuses*) echo done ;;
+  *deployments*) echo 7 ;;
+esac
+""",
+        encoding="utf-8",
+    )
+    (fake / "curl").write_text('#!/usr/bin/env bash\necho "$FAKE_SQUASH"\n', encoding="utf-8")
+    for tool in fake.iterdir():
+        tool.chmod(0o755)
+    env |= {
+        "PATH": f"{fake}:{os.environ['PATH']}",
+        "FAKE_HEAD": head,
+        "FAKE_SQUASH": squash,
+        "FAKE_STATE": "done",
+        "AGENT_LAND_INTERVAL": "0",
+        "AGENT_LAND_TIMEOUT": "2",
+    }
+    return seed, worktree, env, squash
+
+
+class TestAgentLand(unittest.TestCase):
+    def test_land_updates_main_and_removes_a_squash_merged_branch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, worktree, env, squash = _squash_merged_repo(Path(tmp))
+            res = _run([str(AGENT_SCRIPT), "land"], cwd=worktree, env=env)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(_run(["git", "rev-parse", "main"], cwd=repo).stdout.strip(), squash)
+            self.assertFalse(worktree.exists())
+            self.assertNotEqual(_run(["git", "show-ref", "refs/heads/feat/squashed"], cwd=repo).returncode, 0)
+
+    def test_land_stops_and_keeps_the_worktree_when_a_check_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, worktree, env, _ = _squash_merged_repo(Path(tmp))
+            res = _run([str(AGENT_SCRIPT), "land"], cwd=worktree, env={**env, "FAKE_STATE": "a check failed"})
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("a check failed", res.stderr)
+            self.assertTrue(worktree.is_dir())
+
+    def test_done_keeps_a_branch_with_commits_after_the_merge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, worktree, env, _ = _squash_merged_repo(Path(tmp))
+            _run(["git", "commit", "--allow-empty", "-m", "feat: add more"], cwd=worktree)
+            res = _run([str(AGENT_SCRIPT), "done", "feat/squashed"], cwd=repo, env=env)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertEqual(_run(["git", "show-ref", "refs/heads/feat/squashed"], cwd=repo).returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -42,8 +42,8 @@ git add -A
 # 6. Push branch, open PR, and optionally enable auto-merge
 ./scripts/agent pr --auto
 
-# 7. After merge, remove the worktree and local branch
-./scripts/agent done feat/my-change
+# 7. Wait for the merge and the live deployment, update main, and remove the worktree
+./scripts/agent land
 ```
 
 Use `./scripts/agent list` to inspect all active worktrees, `./scripts/agent status` to inspect the current worktree and open PR, and `./scripts/agent prune` to prune stale worktree metadata and list merged local branches. See [AGENTS.md](AGENTS.md) for the concise engineering contract.
