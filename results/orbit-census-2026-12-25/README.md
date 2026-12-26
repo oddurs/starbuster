@@ -63,8 +63,12 @@ eclipse. At equal host brightness the hidden-pair list has 86 against 73 expecte
 rejects many real pairs. The list is not complete.
 
 46 of the 86 are in the
-[catalogue of 339 candidate compact triples by Doos (2026)](https://zenodo.org/records/25327250). We did not check the
-other 40 against every variable star catalogue.
+[catalogue of 339 candidate compact triples by Doos (2026)](https://zenodo.org/records/25327250). A later search found 85 of
+the 86 in public timing records, 71 of them in the
+[eclipse timing catalogue of 24 December 2026](https://zenodo.org/records/25597508). We do not claim these systems as new.
+
+The [timing run](../pair-clock-2026-12-25/README.md) tests all companions of this census for a signal that follows the orbit.
+It confirms 14 candidates of this list that have no eclipsing binary in Gaia.
 
 ### Check with epoch data
 

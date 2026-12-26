@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "pair-clock-run-2026-12-25",
+    relPath: "results/pair-clock-2026-12-25/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "pair-clock-2026-12-25",
+    summary:
+      "TESS timing of 11,108 heavy companions against their Gaia DR4 orbits, with 101 confirmed companion signals and their arrival times.",
+    fallbackDate: "2026-12-25",
+  },
+  {
     slug: "orbit-census-run-2026-12-25",
     relPath: "results/orbit-census-2026-12-25/README.md",
     documentType: "Release report",

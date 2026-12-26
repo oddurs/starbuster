@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "pair-clock-2026-12-25",
+    relPath: "results/pair-clock-2026-12-25/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: 0,
+    summary:
+      "Times the flicker of 11,108 heavy companions with TESS. In 101 systems the signal arrives early and late as the Gaia orbit of the companion requires. The test needs no eclipse.",
+    keyTakeaways: [
+      "101 signals come from the companion and not from the visible star. 4 stars pass when the orbit is reversed.",
+      "60 of the 101 have no earlier timing record and no entry in the variable star index in our search.",
+      "56 are pairs of stars. 21 look like pulsating stars beside red giants, with periods of 1.8 to 2.9 hours.",
+      "In six stars the visible star flickers. The method must give -1 there and gives -0.97 ± 0.07.",
+    ],
+    tags: ["hidden triples", "delta Scuti", "light travel time", "TESS", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "5437474574366697088", role: "HD 81919: a hidden pair at magnitude 6.6" },
+      { sourceId: "2283713727094226944", role: "Pulsator-like companion of a red giant, weighed by timing" },
+    ],
+  },
+  {
     slug: "orbit-census-2026-12-25",
     relPath: "results/orbit-census-2026-12-25/README.md",
     kind: "Discovery release",

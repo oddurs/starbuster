@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 640" width="1040" height="640">
+<title>Arrival times of six companion signals against the delay predicted from light</title>
+<desc>Each point is one TESS sector. The line is a prediction and is not fitted to the points.</desc>
+<rect width="1040" height="640" fill="white"/>
+<g fill="#203447" font-family="Arial, sans-serif">
+<circle cx="62" cy="24" r="4"/><text x="74" y="29" font-size="13">How late the signal arrives in one TESS sector, in seconds</text><path d="M480 24h26" stroke="#2a78d6" stroke-width="2"/><text x="514" y="29" font-size="13">Delay predicted from the Gaia orbit and the two masses</text>
+<text x="62" y="70" font-size="15" font-weight="600">HD 81919</text>
+<text x="62" y="88" font-size="12" fill="#5b6b7a">Signal 4.5 h, orbit 689 d</text>
+<path d="M62 266.0H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="270.0" font-size="12" text-anchor="end" fill="#5b6b7a">-1000</text>
+<path d="M62 225.5H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="229.5" font-size="12" text-anchor="end" fill="#5b6b7a">-500</text>
+<path d="M62 185.0H332.0" stroke="#5b6b7a" stroke-width="1"/>
+<text x="54" y="189.0" font-size="12" text-anchor="end" fill="#5b6b7a">0</text>
+<path d="M62 144.5H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="148.5" font-size="12" text-anchor="end" fill="#5b6b7a">+500</text>
+<path d="M62 104.0H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="108.0" font-size="12" text-anchor="end" fill="#5b6b7a">+1000</text>
+<text x="62.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<text x="197.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<text x="332.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M62.0 192.0 L64.2 188.1 L66.5 184.1 L68.8 180.1 L71.0 176.3 L73.2 172.7 L75.5 169.4 L77.8 166.3 L80.0 163.4 L82.2 160.9 L84.5 158.5 L86.8 156.4 L89.0 154.4 L91.2 152.7 L93.5 151.1 L95.8 149.7 L98.0 148.4 L100.2 147.2 L102.5 146.2 L104.8 145.3 L107.0 144.5 L109.2 143.8 L111.5 143.2 L113.8 142.6 L116.0 142.2 L118.2 141.8 L120.5 141.5 L122.8 141.3 L125.0 141.2 L127.2 141.1 L129.5 141.0 L131.8 141.1 L134.0 141.1 L136.2 141.3 L138.5 141.4 L140.8 141.7 L143.0 141.9 L145.2 142.3 L147.5 142.6 L149.8 143.0 L152.0 143.4 L154.2 143.9 L156.5 144.4 L158.8 145.0 L161.0 145.5 L163.2 146.1 L165.5 146.8 L167.8 147.4 L170.0 148.1 L172.2 148.9 L174.5 149.6 L176.8 150.4 L179.0 151.2 L181.2 152.0 L183.5 152.9 L185.8 153.7 L188.0 154.6 L190.2 155.5 L192.5 156.5 L194.8 157.4 L197.0 158.4 L199.2 159.4 L201.5 160.4 L203.8 161.4 L206.0 162.5 L208.2 163.5 L210.5 164.6 L212.8 165.7 L215.0 166.8 L217.2 167.9 L219.5 169.0 L221.8 170.1 L224.0 171.3 L226.2 172.5 L228.5 173.6 L230.8 174.8 L233.0 176.0 L235.2 177.2 L237.5 178.4 L239.8 179.6 L242.0 180.8 L244.2 182.0 L246.5 183.2 L248.8 184.4 L251.0 185.7 L253.2 186.9 L255.5 188.1 L257.8 189.3 L260.0 190.5 L262.2 191.7 L264.5 192.9 L266.8 194.1 L269.0 195.2 L271.2 196.4 L273.5 197.5 L275.8 198.7 L278.0 199.8 L280.2 200.8 L282.5 201.9 L284.8 202.9 L287.0 203.8 L289.2 204.7 L291.5 205.6 L293.8 206.4 L296.0 207.1 L298.2 207.8 L300.5 208.3 L302.8 208.8 L305.0 209.1 L307.2 209.3 L309.5 209.3 L311.8 209.1 L314.0 208.7 L316.2 208.0 L318.5 207.0 L320.8 205.6 L323.0 203.8 L325.2 201.5 L327.5 198.8 L329.8 195.6 L332.0 192.0" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M117.2 154.4V136.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="117.2" cy="145.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M128.6 151.6V135.1" stroke="#203447" stroke-width="1.5"/>
+<circle cx="128.6" cy="143.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M138.1 149.4V134.0" stroke="#203447" stroke-width="1.5"/>
+<circle cx="138.1" cy="141.7" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M155.1 144.3V135.9" stroke="#203447" stroke-width="1.5"/>
+<circle cx="155.1" cy="140.1" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M171.2 154.1V146.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="171.2" cy="150.3" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M299.1 212.4V204.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="299.1" cy="208.5" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="398" y="70" font-size="15" font-weight="600">TYC 8571-1090-1</text>
+<text x="398" y="88" font-size="12" fill="#5b6b7a">Signal 8.0 h, orbit 2289 d</text>
+<path d="M398 266.0H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="270.0" font-size="12" text-anchor="end" fill="#5b6b7a">-2000</text>
+<path d="M398 225.5H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="229.5" font-size="12" text-anchor="end" fill="#5b6b7a">-1000</text>
+<path d="M398 185.0H668.0" stroke="#5b6b7a" stroke-width="1"/>
+<text x="390" y="189.0" font-size="12" text-anchor="end" fill="#5b6b7a">0</text>
+<path d="M398 144.5H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="148.5" font-size="12" text-anchor="end" fill="#5b6b7a">+1000</text>
+<path d="M398 104.0H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="108.0" font-size="12" text-anchor="end" fill="#5b6b7a">+2000</text>
+<text x="398.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<text x="533.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<text x="668.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M398.0 170.3 L400.2 173.1 L402.5 176.2 L404.8 179.6 L407.0 183.0 L409.2 186.5 L411.5 189.9 L413.8 193.3 L416.0 196.5 L418.2 199.7 L420.5 202.7 L422.8 205.6 L425.0 208.3 L427.2 210.9 L429.5 213.3 L431.8 215.6 L434.0 217.8 L436.2 219.8 L438.5 221.7 L440.8 223.5 L443.0 225.2 L445.2 226.7 L447.5 228.1 L449.8 229.5 L452.0 230.7 L454.2 231.9 L456.5 232.9 L458.8 233.9 L461.0 234.8 L463.2 235.6 L465.5 236.3 L467.8 236.9 L470.0 237.5 L472.2 238.0 L474.5 238.4 L476.8 238.8 L479.0 239.1 L481.2 239.3 L483.5 239.5 L485.8 239.6 L488.0 239.6 L490.2 239.6 L492.5 239.6 L494.8 239.4 L497.0 239.3 L499.2 239.1 L501.5 238.8 L503.8 238.5 L506.0 238.1 L508.2 237.7 L510.5 237.3 L512.8 236.8 L515.0 236.3 L517.2 235.7 L519.5 235.1 L521.8 234.4 L524.0 233.7 L526.2 232.9 L528.5 232.2 L530.8 231.3 L533.0 230.5 L535.2 229.6 L537.5 228.7 L539.8 227.7 L542.0 226.7 L544.2 225.7 L546.5 224.6 L548.8 223.5 L551.0 222.4 L553.2 221.3 L555.5 220.1 L557.8 218.9 L560.0 217.6 L562.2 216.3 L564.5 215.0 L566.8 213.7 L569.0 212.4 L571.2 211.0 L573.5 209.6 L575.8 208.1 L578.0 206.7 L580.2 205.2 L582.5 203.7 L584.8 202.2 L587.0 200.7 L589.2 199.1 L591.5 197.5 L593.8 196.0 L596.0 194.4 L598.2 192.7 L600.5 191.1 L602.8 189.5 L605.0 187.8 L607.2 186.2 L609.5 184.6 L611.8 182.9 L614.0 181.3 L616.2 179.6 L618.5 178.0 L620.8 176.4 L623.0 174.8 L625.2 173.3 L627.5 171.7 L629.8 170.3 L632.0 168.9 L634.2 167.5 L636.5 166.2 L638.8 165.0 L641.0 164.0 L643.2 163.0 L645.5 162.2 L647.8 161.6 L650.0 161.3 L652.2 161.1 L654.5 161.3 L656.8 161.8 L659.0 162.7 L661.2 163.9 L663.5 165.6 L665.8 167.8 L668.0 170.3" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M538.2 241.3V229.0" stroke="#203447" stroke-width="1.5"/>
+<circle cx="538.2" cy="235.1" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M541.6 241.6V230.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="541.6" cy="236.0" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M622.3 170.5V161.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="622.3" cy="166.0" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M625.3 174.7V164.6" stroke="#203447" stroke-width="1.5"/>
+<circle cx="625.3" cy="169.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M628.7 176.2V167.0" stroke="#203447" stroke-width="1.5"/>
+<circle cx="628.7" cy="171.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M439.0 222.2V213.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="439.0" cy="217.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M445.1 231.0V222.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="445.1" cy="226.7" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M525.0 238.6V230.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="525.0" cy="234.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M531.7 240.0V231.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="531.7" cy="235.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="734" y="70" font-size="15" font-weight="600">Gaia 5273607896848635136</text>
+<text x="734" y="88" font-size="12" fill="#5b6b7a">Signal 4.5 h, orbit 1089 d</text>
+<path d="M734 266.0H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="270.0" font-size="12" text-anchor="end" fill="#5b6b7a">-1000</text>
+<path d="M734 225.5H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="229.5" font-size="12" text-anchor="end" fill="#5b6b7a">-500</text>
+<path d="M734 185.0H1004.0" stroke="#5b6b7a" stroke-width="1"/>
+<text x="726" y="189.0" font-size="12" text-anchor="end" fill="#5b6b7a">0</text>
+<path d="M734 144.5H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="148.5" font-size="12" text-anchor="end" fill="#5b6b7a">+500</text>
+<path d="M734 104.0H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="108.0" font-size="12" text-anchor="end" fill="#5b6b7a">+1000</text>
+<text x="734.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<text x="869.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<text x="1004.0" y="288.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M734.0 168.7 L736.2 172.1 L738.5 175.5 L740.8 178.9 L743.0 182.3 L745.2 185.8 L747.5 189.3 L749.8 192.7 L752.0 196.1 L754.2 199.5 L756.5 202.8 L758.8 206.1 L761.0 209.2 L763.2 212.3 L765.5 215.3 L767.8 218.1 L770.0 220.8 L772.2 223.5 L774.5 225.9 L776.8 228.3 L779.0 230.5 L781.2 232.5 L783.5 234.4 L785.8 236.2 L788.0 237.7 L790.2 239.2 L792.5 240.5 L794.8 241.6 L797.0 242.5 L799.2 243.3 L801.5 244.0 L803.8 244.5 L806.0 244.9 L808.2 245.1 L810.5 245.1 L812.8 245.0 L815.0 244.8 L817.2 244.4 L819.5 243.9 L821.8 243.3 L824.0 242.5 L826.2 241.7 L828.5 240.6 L830.8 239.5 L833.0 238.3 L835.2 236.9 L837.5 235.5 L839.8 233.9 L842.0 232.3 L844.2 230.6 L846.5 228.7 L848.8 226.8 L851.0 224.8 L853.2 222.8 L855.5 220.6 L857.8 218.4 L860.0 216.1 L862.2 213.8 L864.5 211.4 L866.8 209.0 L869.0 206.5 L871.2 204.0 L873.5 201.5 L875.8 198.9 L878.0 196.3 L880.2 193.6 L882.5 191.0 L884.8 188.3 L887.0 185.7 L889.2 183.0 L891.5 180.4 L893.8 177.7 L896.0 175.1 L898.2 172.5 L900.5 169.9 L902.8 167.3 L905.0 164.8 L907.2 162.3 L909.5 159.9 L911.8 157.5 L914.0 155.1 L916.2 152.9 L918.5 150.7 L920.8 148.6 L923.0 146.5 L925.2 144.6 L927.5 142.8 L929.8 141.0 L932.0 139.4 L934.2 137.8 L936.5 136.4 L938.8 135.2 L941.0 134.0 L943.2 133.0 L945.5 132.1 L947.8 131.4 L950.0 130.8 L952.2 130.4 L954.5 130.2 L956.8 130.1 L959.0 130.2 L961.2 130.5 L963.5 131.0 L965.8 131.6 L968.0 132.5 L970.2 133.5 L972.5 134.7 L974.8 136.1 L977.0 137.6 L979.2 139.4 L981.5 141.3 L983.8 143.4 L986.0 145.7 L988.2 148.1 L990.5 150.7 L992.8 153.4 L995.0 156.2 L997.2 159.2 L999.5 162.3 L1001.8 165.5 L1004.0 168.7" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M747.0 195.1V174.7" stroke="#203447" stroke-width="1.5"/>
+<circle cx="747.0" cy="184.9" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M754.6 209.6V193.3" stroke="#203447" stroke-width="1.5"/>
+<circle cx="754.6" cy="201.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M761.4 225.1V208.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="761.4" cy="216.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M768.7 231.1V212.1" stroke="#203447" stroke-width="1.5"/>
+<circle cx="768.7" cy="221.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M931.0 145.1V124.8" stroke="#203447" stroke-width="1.5"/>
+<circle cx="931.0" cy="134.9" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M937.9 141.3V122.1" stroke="#203447" stroke-width="1.5"/>
+<circle cx="937.9" cy="131.7" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M944.5 132.5V114.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="944.5" cy="123.3" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M951.1 134.9V118.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="951.1" cy="126.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M843.1 245.9V229.7" stroke="#203447" stroke-width="1.5"/>
+<circle cx="843.1" cy="237.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M849.4 235.6V220.1" stroke="#203447" stroke-width="1.5"/>
+<circle cx="849.4" cy="227.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M856.2 231.2V215.3" stroke="#203447" stroke-width="1.5"/>
+<circle cx="856.2" cy="223.2" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M754.2 206.5V190.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="754.2" cy="198.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M761.4 217.4V199.9" stroke="#203447" stroke-width="1.5"/>
+<circle cx="761.4" cy="208.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="62" y="350" font-size="15" font-weight="600">HD 281342</text>
+<text x="62" y="368" font-size="12" fill="#5b6b7a">Signal 2.8 h, orbit 1507 d</text>
+<path d="M62 546.0H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="550.0" font-size="12" text-anchor="end" fill="#5b6b7a">-2000</text>
+<path d="M62 505.5H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="509.5" font-size="12" text-anchor="end" fill="#5b6b7a">-1000</text>
+<path d="M62 465.0H332.0" stroke="#5b6b7a" stroke-width="1"/>
+<text x="54" y="469.0" font-size="12" text-anchor="end" fill="#5b6b7a">0</text>
+<path d="M62 424.5H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="428.5" font-size="12" text-anchor="end" fill="#5b6b7a">+1000</text>
+<path d="M62 384.0H332.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="54" y="388.0" font-size="12" text-anchor="end" fill="#5b6b7a">+2000</text>
+<text x="62.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<text x="197.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<text x="332.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M62.0 446.0 L64.2 448.0 L66.5 450.1 L68.8 452.3 L71.0 454.6 L73.2 457.1 L75.5 459.6 L77.8 462.1 L80.0 464.6 L82.2 467.2 L84.5 469.7 L86.8 472.2 L89.0 474.7 L91.2 477.1 L93.5 479.4 L95.8 481.7 L98.0 483.9 L100.2 486.1 L102.5 488.1 L104.8 490.1 L107.0 491.9 L109.2 493.7 L111.5 495.4 L113.8 497.0 L116.0 498.5 L118.2 499.9 L120.5 501.2 L122.8 502.4 L125.0 503.5 L127.2 504.6 L129.5 505.5 L131.8 506.4 L134.0 507.2 L136.2 507.9 L138.5 508.5 L140.8 509.1 L143.0 509.6 L145.2 510.0 L147.5 510.3 L149.8 510.5 L152.0 510.7 L154.2 510.8 L156.5 510.8 L158.8 510.8 L161.0 510.7 L163.2 510.5 L165.5 510.3 L167.8 510.0 L170.0 509.7 L172.2 509.3 L174.5 508.8 L176.8 508.3 L179.0 507.7 L181.2 507.1 L183.5 506.4 L185.8 505.7 L188.0 504.9 L190.2 504.1 L192.5 503.2 L194.8 502.3 L197.0 501.3 L199.2 500.3 L201.5 499.2 L203.8 498.1 L206.0 497.0 L208.2 495.8 L210.5 494.6 L212.8 493.3 L215.0 492.0 L217.2 490.7 L219.5 489.4 L221.8 488.0 L224.0 486.6 L226.2 485.1 L228.5 483.6 L230.8 482.1 L233.0 480.6 L235.2 479.1 L237.5 477.5 L239.8 475.9 L242.0 474.3 L244.2 472.7 L246.5 471.1 L248.8 469.5 L251.0 467.8 L253.2 466.2 L255.5 464.5 L257.8 462.9 L260.0 461.2 L262.2 459.6 L264.5 458.0 L266.8 456.4 L269.0 454.8 L271.2 453.2 L273.5 451.7 L275.8 450.2 L278.0 448.7 L280.2 447.3 L282.5 445.9 L284.8 444.6 L287.0 443.3 L289.2 442.2 L291.5 441.1 L293.8 440.1 L296.0 439.2 L298.2 438.4 L300.5 437.7 L302.8 437.2 L305.0 436.8 L307.2 436.5 L309.5 436.4 L311.8 436.5 L314.0 436.8 L316.2 437.3 L318.5 437.9 L320.8 438.8 L323.0 439.8 L325.2 441.1 L327.5 442.5 L329.8 444.2 L332.0 446.0" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M318.6 452.0V431.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="318.6" cy="441.7" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M166.3 528.6V511.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="166.3" cy="520.0" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M171.1 509.4V493.6" stroke="#203447" stroke-width="1.5"/>
+<circle cx="171.1" cy="501.5" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M175.7 515.3V498.9" stroke="#203447" stroke-width="1.5"/>
+<circle cx="175.7" cy="507.1" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M302.7 438.2V422.4" stroke="#203447" stroke-width="1.5"/>
+<circle cx="302.7" cy="430.3" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M307.3 443.9V427.9" stroke="#203447" stroke-width="1.5"/>
+<circle cx="307.3" cy="435.9" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M109.8 513.9V494.1" stroke="#203447" stroke-width="1.5"/>
+<circle cx="109.8" cy="504.0" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="398" y="350" font-size="15" font-weight="600">Gaia 5797588542540516864</text>
+<text x="398" y="368" font-size="12" fill="#5b6b7a">Signal 4.3 h, orbit 2376 d</text>
+<path d="M398 546.0H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="550.0" font-size="12" text-anchor="end" fill="#5b6b7a">-2000</text>
+<path d="M398 505.5H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="509.5" font-size="12" text-anchor="end" fill="#5b6b7a">-1000</text>
+<path d="M398 465.0H668.0" stroke="#5b6b7a" stroke-width="1"/>
+<text x="390" y="469.0" font-size="12" text-anchor="end" fill="#5b6b7a">0</text>
+<path d="M398 424.5H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="428.5" font-size="12" text-anchor="end" fill="#5b6b7a">+1000</text>
+<path d="M398 384.0H668.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="390" y="388.0" font-size="12" text-anchor="end" fill="#5b6b7a">+2000</text>
+<text x="398.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<text x="533.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<text x="668.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M398.0 452.9 L400.2 450.9 L402.5 449.0 L404.8 447.2 L407.0 445.4 L409.2 443.8 L411.5 442.3 L413.8 440.9 L416.0 439.6 L418.2 438.5 L420.5 437.4 L422.8 436.6 L425.0 435.8 L427.2 435.2 L429.5 434.7 L431.8 434.3 L434.0 434.0 L436.2 433.9 L438.5 433.9 L440.8 434.0 L443.0 434.2 L445.2 434.5 L447.5 434.9 L449.8 435.4 L452.0 436.0 L454.2 436.6 L456.5 437.4 L458.8 438.2 L461.0 439.1 L463.2 440.1 L465.5 441.1 L467.8 442.2 L470.0 443.4 L472.2 444.6 L474.5 445.8 L476.8 447.1 L479.0 448.4 L481.2 449.7 L483.5 451.1 L485.8 452.5 L488.0 454.0 L490.2 455.4 L492.5 456.9 L494.8 458.4 L497.0 459.9 L499.2 461.4 L501.5 462.9 L503.8 464.4 L506.0 466.0 L508.2 467.5 L510.5 469.0 L512.8 470.5 L515.0 472.0 L517.2 473.5 L519.5 475.0 L521.8 476.4 L524.0 477.9 L526.2 479.3 L528.5 480.7 L530.8 482.0 L533.0 483.4 L535.2 484.7 L537.5 486.0 L539.8 487.3 L542.0 488.5 L544.2 489.7 L546.5 490.8 L548.8 491.9 L551.0 493.0 L553.2 494.0 L555.5 494.9 L557.8 495.9 L560.0 496.7 L562.2 497.6 L564.5 498.3 L566.8 499.0 L569.0 499.7 L571.2 500.2 L573.5 500.8 L575.8 501.2 L578.0 501.6 L580.2 501.9 L582.5 502.2 L584.8 502.3 L587.0 502.4 L589.2 502.5 L591.5 502.4 L593.8 502.3 L596.0 502.0 L598.2 501.7 L600.5 501.3 L602.8 500.8 L605.0 500.3 L607.2 499.6 L609.5 498.8 L611.8 498.0 L614.0 497.1 L616.2 496.0 L618.5 494.9 L620.8 493.7 L623.0 492.3 L625.2 490.9 L627.5 489.4 L629.8 487.9 L632.0 486.2 L634.2 484.4 L636.5 482.6 L638.8 480.7 L641.0 478.7 L643.2 476.7 L645.5 474.6 L647.8 472.4 L650.0 470.3 L652.2 468.1 L654.5 465.9 L656.8 463.7 L659.0 461.4 L661.2 459.3 L663.5 457.1 L665.8 455.0 L668.0 452.9" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M533.7 492.0V482.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="533.7" cy="487.1" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M537.1 497.0V487.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="537.1" cy="492.1" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M617.3 500.0V490.7" stroke="#203447" stroke-width="1.5"/>
+<circle cx="617.3" cy="495.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M620.2 496.2V486.6" stroke="#203447" stroke-width="1.5"/>
+<circle cx="620.2" cy="491.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M430.6 424.1V415.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="430.6" cy="419.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M541.6 490.1V480.8" stroke="#203447" stroke-width="1.5"/>
+<circle cx="541.6" cy="485.4" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M544.7 494.5V485.2" stroke="#203447" stroke-width="1.5"/>
+<circle cx="544.7" cy="489.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M547.9 502.3V493.5" stroke="#203447" stroke-width="1.5"/>
+<circle cx="547.9" cy="497.9" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M550.7 503.2V494.0" stroke="#203447" stroke-width="1.5"/>
+<circle cx="550.7" cy="498.6" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="734" y="350" font-size="15" font-weight="600">Gaia 5727420974631913344</text>
+<text x="734" y="368" font-size="12" fill="#5b6b7a">Signal 6.1 h, orbit 1427 d</text>
+<path d="M734 546.0H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="550.0" font-size="12" text-anchor="end" fill="#5b6b7a">-2000</text>
+<path d="M734 505.5H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="509.5" font-size="12" text-anchor="end" fill="#5b6b7a">-1000</text>
+<path d="M734 465.0H1004.0" stroke="#5b6b7a" stroke-width="1"/>
+<text x="726" y="469.0" font-size="12" text-anchor="end" fill="#5b6b7a">0</text>
+<path d="M734 424.5H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="428.5" font-size="12" text-anchor="end" fill="#5b6b7a">+1000</text>
+<path d="M734 384.0H1004.0" stroke="#e3e8ee" stroke-width="1"/>
+<text x="726" y="388.0" font-size="12" text-anchor="end" fill="#5b6b7a">+2000</text>
+<text x="734.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<text x="869.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<text x="1004.0" y="568.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M734.0 482.2 L736.2 481.6 L738.5 480.8 L740.8 479.7 L743.0 478.3 L745.2 476.8 L747.5 475.1 L749.8 473.2 L752.0 471.3 L754.2 469.3 L756.5 467.3 L758.8 465.2 L761.0 463.2 L763.2 461.2 L765.5 459.1 L767.8 457.1 L770.0 455.2 L772.2 453.3 L774.5 451.4 L776.8 449.6 L779.0 447.8 L781.2 446.1 L783.5 444.4 L785.8 442.8 L788.0 441.3 L790.2 439.8 L792.5 438.3 L794.8 436.9 L797.0 435.6 L799.2 434.3 L801.5 433.0 L803.8 431.8 L806.0 430.7 L808.2 429.6 L810.5 428.5 L812.8 427.5 L815.0 426.6 L817.2 425.7 L819.5 424.9 L821.8 424.1 L824.0 423.3 L826.2 422.6 L828.5 422.0 L830.8 421.3 L833.0 420.8 L835.2 420.3 L837.5 419.8 L839.8 419.3 L842.0 419.0 L844.2 418.6 L846.5 418.3 L848.8 418.1 L851.0 417.8 L853.2 417.7 L855.5 417.5 L857.8 417.4 L860.0 417.4 L862.2 417.4 L864.5 417.4 L866.8 417.5 L869.0 417.6 L871.2 417.8 L873.5 418.0 L875.8 418.2 L878.0 418.5 L880.2 418.8 L882.5 419.2 L884.8 419.6 L887.0 420.0 L889.2 420.5 L891.5 421.0 L893.8 421.6 L896.0 422.2 L898.2 422.9 L900.5 423.6 L902.8 424.3 L905.0 425.1 L907.2 425.9 L909.5 426.7 L911.8 427.6 L914.0 428.5 L916.2 429.5 L918.5 430.5 L920.8 431.6 L923.0 432.7 L925.2 433.8 L927.5 435.0 L929.8 436.2 L932.0 437.5 L934.2 438.8 L936.5 440.1 L938.8 441.5 L941.0 442.9 L943.2 444.4 L945.5 445.9 L947.8 447.4 L950.0 449.0 L952.2 450.6 L954.5 452.2 L956.8 453.9 L959.0 455.6 L961.2 457.3 L963.5 459.1 L965.8 460.9 L968.0 462.7 L970.2 464.5 L972.5 466.3 L974.8 468.1 L977.0 469.9 L979.2 471.6 L981.5 473.3 L983.8 475.0 L986.0 476.5 L988.2 478.0 L990.5 479.2 L992.8 480.4 L995.0 481.3 L997.2 481.9 L999.5 482.3 L1001.8 482.4 L1004.0 482.2" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M990.8 484.8V477.8" stroke="#203447" stroke-width="1.5"/>
+<circle cx="990.8" cy="481.3" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M860.0 420.1V412.1" stroke="#203447" stroke-width="1.5"/>
+<circle cx="860.0" cy="416.1" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M999.4 483.6V476.3" stroke="#203447" stroke-width="1.5"/>
+<circle cx="999.4" cy="479.9" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M867.3 419.2V412.3" stroke="#203447" stroke-width="1.5"/>
+<circle cx="867.3" cy="415.8" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M934.7 446.9V439.0" stroke="#203447" stroke-width="1.5"/>
+<circle cx="934.7" cy="442.9" r="4" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="520" y="626" font-size="13" text-anchor="middle" fill="#5b6b7a">Phase of the wide orbit
+(0 is periastron)</text></g></svg>

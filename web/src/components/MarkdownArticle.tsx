@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { slugifyHeading } from "@/lib/documents";
+import { figureHref } from "@/lib/figures";
+import { collectListItems } from "@/lib/markdown-list";
 
 interface MarkdownArticleProps {
   markdown: string;
@@ -217,6 +219,25 @@ export function MarkdownArticle({
       continue;
     }
 
+    // Figure: an image alone on its line
+    const figure = /^!\[([^\]]+)\]\(([^)\s]+)\)$/.exec(line);
+    const figureSrc =
+      figure && currentRelPath
+        ? figureHref(resolveRelativeRepoPath(currentRelPath, figure[2]))
+        : null;
+    if (figure && figureSrc) {
+      blocks.push(
+        <figure
+          key={`fig-${key++}`}
+          className="my-6 overflow-x-auto rounded-md border border-[var(--border-default)] bg-white p-3"
+        >
+          <img src={figureSrc} alt={figure[1]} className="w-full min-w-[620px]" />
+        </figure>
+      );
+      i += 1;
+      continue;
+    }
+
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) {
       blocks.push(<hr key={`hr-${key++}`} className="my-6 border-zinc-200" />);
@@ -309,7 +330,9 @@ export function MarkdownArticle({
           key={`tbl-${key++}`}
           className="my-5 overflow-x-auto rounded-md border border-zinc-200"
         >
-          <table className="w-full border-collapse text-left text-xs tnum">
+          <table
+            className={`w-full border-collapse text-left text-xs tnum ${headers.length > 4 ? "min-w-[620px]" : ""}`}
+          >
             <thead>
               <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
                 {headers.map((head, idx) => (
@@ -374,18 +397,8 @@ export function MarkdownArticle({
 
     // Unordered list
     if (/^[-*]\s+/.test(line)) {
-      const items: string[] = [];
-      while (i < lines.length) {
-        const cur = lines[i].trim();
-        if (/^[-*]\s+/.test(cur)) {
-          items.push(cur.replace(/^[-*]\s+/, ""));
-          i += 1;
-        } else if (cur === "" && i + 1 < lines.length && /^[-*]\s+/.test(lines[i + 1].trim())) {
-          i += 1;
-        } else {
-          break;
-        }
-      }
+      const { items, next } = collectListItems(lines, i, /^[-*]\s+/);
+      i = next;
       blocks.push(
         <ul
           key={`ul-${key++}`}
@@ -403,18 +416,8 @@ export function MarkdownArticle({
 
     // Ordered list
     if (/^\d+\.\s+/.test(line)) {
-      const items: string[] = [];
-      while (i < lines.length) {
-        const cur = lines[i].trim();
-        if (/^\d+\.\s+/.test(cur)) {
-          items.push(cur.replace(/^\d+\.\s+/, ""));
-          i += 1;
-        } else if (cur === "" && i + 1 < lines.length && /^\d+\.\s+/.test(lines[i + 1].trim())) {
-          i += 1;
-        } else {
-          break;
-        }
-      }
+      const { items, next } = collectListItems(lines, i, /^\d+\.\s+/);
+      i = next;
       blocks.push(
         <ol
           key={`ol-${key++}`}

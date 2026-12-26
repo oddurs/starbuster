@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
+import { collectListItems } from "../out/checks/lib/markdown-list.js";
+import { figureHref } from "../out/checks/lib/figures.js";
 import {
   buildVelocityExplorerData,
   loadComparisonCandidates,
@@ -1433,4 +1435,32 @@ test("the build reads fonts from the repository", () => {
   for (const file of files) {
     assert.equal(fs.readFileSync(path.join(appDir, file)).subarray(0, 4).toString("latin1"), "wOF2");
   }
+});
+
+test("reports show only tracked figures from their run folder", () => {
+  assert.equal(
+    figureHref("results/deep-2026-12-12/predictions.svg"),
+    "/api/figures/results/deep-2026-12-12/predictions.svg"
+  );
+  for (const bad of ["results/../secret.svg", "results/x/../../a.svg", "docs/a/b.svg", "results/a/b.html"]) {
+    assert.equal(figureHref(bad), null, bad);
+  }
+  const root = path.resolve(import.meta.dirname, "../..");
+  for (const run of fs.readdirSync(path.join(root, "results"))) {
+    const report = path.join(root, "results", run, "README.md");
+    if (!fs.existsSync(report)) continue;
+    for (const [, target] of fs.readFileSync(report, "utf8").matchAll(/^!\[[^\]]+\]\(([^)\s]+)\)$/gm)) {
+      assert.ok(figureHref(`results/${run}/${target}`), `${run}/${target} is not a figure path`);
+      assert.ok(fs.existsSync(path.join(root, "results", run, target)), `${run}/${target} is missing`);
+    }
+  }
+});
+
+test("a wrapped list item stays one item", () => {
+  const lines = ["1. **First** goes", "   on here.", "2. Second is", "   -0.97 long.", "", "3. Third", "", "After."];
+  assert.deepEqual(collectListItems(lines, 0, /^\d+\.\s+/), {
+    items: ["**First** goes on here.", "Second is -0.97 long.", "Third"],
+    next: 6,
+  });
+  assert.deepEqual(collectListItems(["- a", "Text"], 0, /^[-*]\s+/), { items: ["a"], next: 1 });
 });
