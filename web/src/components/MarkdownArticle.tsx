@@ -331,7 +331,7 @@ export function MarkdownArticle({
           className="my-5 overflow-x-auto rounded-md border border-zinc-200"
         >
           <table
-            className={`w-full border-collapse text-left text-xs tnum ${headers.length > 4 ? "min-w-[620px]" : ""}`}
+            className={`w-full border-collapse text-left text-xs tnum [overflow-wrap:normal] ${headers.length > 4 ? "min-w-[620px]" : ""}`}
           >
             <thead>
               <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
