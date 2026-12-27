@@ -16,7 +16,7 @@ import requests
 
 _MAST = "https://mast.stsci.edu"
 _FILE = f"{_MAST}/api/v0.1/Download/file/?uri=mast:HLSP"
-_BIN_DAYS = 1800.0 / 86400.0
+_BIN_SECONDS = 1800.0
 
 
 def light_curve_urls(tic: int, sector: int) -> list[str]:
@@ -30,7 +30,9 @@ def light_curve_urls(tic: int, sector: int) -> list[str]:
     ]
 
 
-def bin_curve(time_days: np.ndarray, flux: np.ndarray, width: float = _BIN_DAYS) -> tuple[np.ndarray, np.ndarray]:
+def bin_curve(
+    time_days: np.ndarray, flux: np.ndarray, width: float = _BIN_SECONDS / 86400.0
+) -> tuple[np.ndarray, np.ndarray]:
     """Average samples into bins of at least ``width`` days. Slower cadences pass through unchanged."""
     if len(time_days) < 2 or np.median(np.diff(time_days)) >= width * 0.99:
         return time_days, flux
@@ -39,7 +41,7 @@ def bin_curve(time_days: np.ndarray, flux: np.ndarray, width: float = _BIN_DAYS)
     return np.bincount(inverse, time_days) / count, np.bincount(inverse, flux) / count
 
 
-def read_light_curve(content: bytes) -> tuple[np.ndarray, np.ndarray]:
+def read_light_curve(content: bytes, bin_seconds: float = _BIN_SECONDS) -> tuple[np.ndarray, np.ndarray]:
     """Barycentric times (BJD) and relative simple-aperture flux of the good cadences."""
     from astropy.io import fits
 
@@ -49,7 +51,7 @@ def read_light_curve(content: bytes) -> tuple[np.ndarray, np.ndarray]:
         times = np.asarray(table["TIME"], dtype=float)
         flux = np.asarray(table["SAP_FLUX"], dtype=float)
         good = (np.asarray(table["QUALITY"]) == 0) & np.isfinite(times) & np.isfinite(flux) & (flux > 0)
-    times, flux = bin_curve(times[good], flux[good])
+    times, flux = bin_curve(times[good], flux[good], bin_seconds / 86400.0)
     return times + zero, flux / np.median(flux) if len(flux) else flux
 
 
@@ -82,7 +84,7 @@ def find_tic(session: requests.Session, ra: float, dec: float, g_mag: float) -> 
     return {"tic": int(best["ID"]), "tmag": best["Tmag"], "contamination": best["contratio"]}
 
 
-def fetch_star(star: dict[str, Any], out: Path, max_sectors: int) -> dict[str, Any]:
+def fetch_star(star: dict[str, Any], out: Path, max_sectors: int, bin_seconds: float) -> dict[str, Any]:
     record: dict[str, Any] = {"source_id": star["source_id"]}
     target = out / f"{star['source_id']}.npz"
     with requests.Session() as session:
@@ -101,7 +103,7 @@ def fetch_star(star: dict[str, Any], out: Path, max_sectors: int) -> dict[str, A
                 response = _get(session, url)
                 if response is None:
                     continue
-                times, flux = read_light_curve(response.content)
+                times, flux = read_light_curve(response.content, bin_seconds)
                 if len(times) > 200:
                     # Offsets from the sector start keep sub-second precision in four bytes.
                     curves[f"z{sector}"] = times[:1]
@@ -118,6 +120,7 @@ def main() -> None:
     parser.add_argument("--stars", type=Path, required=True, help="CSV with source_id, ra, dec, phot_g_mean_mag")
     parser.add_argument("--out", type=Path, required=True, help="Folder for one .npz file per star")
     parser.add_argument("--max-sectors", type=int, default=16)
+    parser.add_argument("--bin-seconds", type=float, default=_BIN_SECONDS, help="Use 1 to keep the original cadence")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
@@ -132,7 +135,7 @@ def main() -> None:
 
     def attempt(star: dict[str, Any]) -> dict[str, Any] | None:
         try:
-            return fetch_star(star, args.out, args.max_sectors)
+            return fetch_star(star, args.out, args.max_sectors, args.bin_seconds)
         except (requests.RequestException, OSError, ValueError) as error:
             print(f"{star['source_id']}: {error!r}", flush=True)
             return None

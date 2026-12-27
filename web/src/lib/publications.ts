@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "multi-clock-run-2026-12-27",
+    relPath: "results/multi-clock-2026-12-27/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "multi-clock-2026-12-27",
+    summary:
+      "TESS timing of up to six signals per star against Gaia DR4 orbits, with 18 companions weighed by several signals and 31 new companion signals.",
+    fallbackDate: "2026-12-27",
+  },
+  {
     slug: "pair-clock-run-2026-12-25",
     relPath: "results/pair-clock-2026-12-25/README.md",
     documentType: "Release report",

@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "multi-clock-2026-12-27",
+    relPath: "results/multi-clock-2026-12-27/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: -1,
+    summary:
+      "Follows up to six signals per star. In 18 hidden companions, two to six separate signals agree on the mass ratio. The run adds 31 companion signals that the first timing run missed.",
+    keyTakeaways: [
+      "18 companions have two to six signals that agree on the ratio of the masses.",
+      "31 more companions have a confirmed signal. 22 of them look like pulsating stars beside giants.",
+      "In the best system, six signals weigh a 1.88 ± 0.13 Msun companion of a giant without a stellar model.",
+      "9 stars pass with the orbit reversed. Most of them fit a visible star that pulsates, but a few detections can be false.",
+    ],
+    tags: ["pulsating companions", "delta Scuti", "light travel time", "TESS", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "2283713727094226944", role: "Six signals, mass ratio 1.220 ± 0.033" },
+      { sourceId: "5537912212792483328", role: "Five signals, mass ratio 1.172 ± 0.048" },
+    ],
+  },
+  {
     slug: "pair-clock-2026-12-25",
     relPath: "results/pair-clock-2026-12-25/README.md",
     kind: "Discovery release",

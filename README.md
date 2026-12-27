@@ -124,6 +124,8 @@ python scripts/paper_figures.py
 
 ## Discovery search records
 
+The [multi-signal run](results/multi-clock-2026-12-27/README.md) follows up to six signals per star. In 18 systems, two to six independent signals of the companion agree on the mass ratio. It adds 31 confirmed companion signals.
+
 The [companion timing run](results/pair-clock-2026-12-25/README.md) times the flicker of heavy companions with TESS. 101 signals follow the Gaia orbit of the companion, and 60 of them have no earlier record in our search. The test needs no eclipse.
 
 The [orbit census](results/orbit-census-2026-12-25/README.md) measures companion light for 334,802 Gaia DR4 orbits. 863 heavy companions emit light but are too faint to be one star. Of these candidate hidden pairs, 86 contain a known eclipsing binary.
