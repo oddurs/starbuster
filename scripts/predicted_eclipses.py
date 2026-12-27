@@ -43,7 +43,13 @@ def crossing(orbit: dict[str, Any], side: str, r_host: float, draws: int = 2000)
     start = around("t_periastron", "t_periastron_error")
     omega = np.radians(around("arg_periastron", "arg_periastron_error") - float(orbit["arg_periastron"]))
     omega += np.radians(float(orbit["omega"]))
-    if float(orbit["eccentricity_error"]) > 0.3 * max(float(orbit["eccentricity"]), 0.01):
+    correlation = orbit.get("periastron_correlation")
+    if correlation is not None:
+        # The archive gives the correlation of periastron angle and time. Most of the two errors cancels.
+        joint = correlation * (omega - omega[0]) / np.radians(float(orbit["arg_periastron_error"]))
+        joint += np.sqrt(1 - correlation**2) * (start - start[0]) / float(orbit["t_periastron_error"])
+        start = start[0] + joint * float(orbit["t_periastron_error"])
+    elif float(orbit["eccentricity_error"]) > 0.3 * max(float(orbit["eccentricity"]), 0.01):
         # On a nearly circular orbit the errors of periastron time and angle cancel. Keep the well-measured sum.
         omega = np.full(draws + 1, omega[0])
         start = start[0] + np.append(0.0, rng.normal(0, 0.01, draws)) * period
@@ -64,6 +70,7 @@ def crossing(orbit: dict[str, Any], side: str, r_host: float, draws: int = 2000)
         "epoch_error": float(np.std(phase * period[0])),
         "impact": float(impact[0]),
         "reach": reach,
+        "distance": float(distance[0]),
         "chance": float((impact[1:] < reach).mean()),
         "duration": float(2 * reach / speed[0]),
     }

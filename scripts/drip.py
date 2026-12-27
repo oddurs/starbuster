@@ -12,6 +12,7 @@ import json
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise, zip_longest
 from pathlib import Path
 from typing import Any
 
@@ -21,9 +22,10 @@ import requests
 from scipy.stats import norm
 
 from scripts import census_fetch, eclipse_pixels, tess_fetch
+from scripts.eclipse_figure import sheet
 from scripts.orbit_census import companion_masses
 from scripts.pair_clock import _GAIA_EPOCH, velocity_node
-from scripts.predicted_eclipses import _CHANCE, _SHIFTS, _SUN_AU, crossing, radius, survey_star, windows
+from scripts.predicted_eclipses import _CHANCE, _SHIFTS, _SUN_AU, crossing, load_raw, radius, survey_star, windows
 
 _TESS_START = 2458325.0  # BJD of the first sector
 _FAINTEST = 14.5  # Gaia G; TESS light curves of fainter stars are rare
@@ -39,11 +41,20 @@ _CATALOGUES = (
     "J/A+A/691/A242/obaf-eb1",
 )
 _VIZIER = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
+_VELOCITY = ("SB1", "SB2")
+_MASS_UNKNOWN = 1.2  # solar masses, for a star without a mass in the archive
+# Periods of the velocity lanes in days. Below 1.5 days a search window covers too much of the orbit.
+_BANDS = [1.5, 5.0, 20.0, 100.0, np.inf]
+# The eclipses of 665 Gaia binaries lie 1.4 times farther from the predicted dates than the archive errors say.
+_ERROR_SCALE = 1.5
+_SHALLOW = 0.005  # dip depth that is hard to see
+_RECENT = 400  # searches that decide how many places a lane gets
 _ECLIPSING = ("EclipsingBinary", "EclipsingSpectroSB1", "EclipsingSpectroSB2")
 # Absolute G magnitude of a main-sequence star against its mass. It only sets the order of the queue.
 _MASS = np.log10([0.2, 0.5, 0.7, 0.85, 1.0, 1.2, 1.5, 2.0, 3.0, 5.0, 10.0])
 _ABSOLUTE_G = [13.0, 9.0, 7.0, 5.8, 4.7, 3.8, 2.8, 1.6, 0.3, -1.2, -3.0]
 _KEEP = ["source_id", "solution_type", "ra", "dec", "m1", "m2", "v_arg_periastron"]
+_KEEP += ["semi_amplitude_primary", "periastron_correlation"]
 _KEEP += [
     c + s
     for c in ("period", "eccentricity", "t_periastron", "inclination", "arg_periastron", "parallax")
@@ -51,7 +62,7 @@ _KEEP += [
 ]
 
 # States of a star: guess (brightness unknown), ready, waiting (no data on a predicted date yet),
-# done, find, rejected, failed.
+# done, find, rejected, listed (a Gaia eclipsing binary), failed.
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS stars (
     source_id TEXT PRIMARY KEY, lane TEXT NOT NULL, state TEXT NOT NULL, rank REAL NOT NULL, orbit TEXT NOT NULL,
@@ -114,6 +125,37 @@ def new_orbits(orbits: pd.DataFrame, masses: pd.DataFrame, today: float) -> pd.D
     return table[table["rank"] > 0.001]
 
 
+def velocity_mass(orbit: dict[str, Any] | pd.DataFrame, m1: Any) -> np.ndarray:
+    """Mass of the companion for an orbit that we see from the side. An eclipse needs that view."""
+    function = 1.0361e-7 * orbit["semi_amplitude_primary"] ** 3 * orbit["period"]
+    function = function * (1 - orbit["eccentricity"] ** 2) ** 1.5
+    function, m1 = np.broadcast_arrays(np.atleast_1d(function), np.atleast_1d(m1))
+    return np.asarray(companion_masses(function.astype(float), m1.astype(float)))
+
+
+def velocity_orbits(orbits: pd.DataFrame, today: float) -> pd.DataFrame:
+    """Stars with a velocity orbit only. The inclination is unknown, so each star gets the chance of a random view."""
+    astro = set(orbits.loc[orbits["solution_type"].isin(census_fetch._ASTRO), "source_id"])
+    table = orbits[orbits["solution_type"].isin(_VELOCITY) & ~orbits["source_id"].isin(astro)]
+    table = table.sort_values("significance", ascending=False).drop_duplicates("source_id")
+    table = table[(table["significance"] > 5) & (table["period"] > _BANDS[0])]
+    table = table[(table["arg_periastron_error"] > 0) & (table["t_periastron_error"] > 0)].copy()
+    # Order of the parameters: period, systemic velocity, amplitude, eccentricity, angle and time of periastron.
+    # An SB2 orbit has a second amplitude. The last value is always the correlation of the last two.
+    table["periastron_correlation"] = [float(np.clip(c[-1], -1, 1)) for c in table["correlations"]]
+    for name in ("period", "eccentricity", "t_periastron", "arg_periastron"):
+        table[f"{name}_error"] *= _ERROR_SCALE
+    table["v_arg_periastron"] = table["arg_periastron"]
+    table["inclination"], table["inclination_error"] = 90.0, 0.0
+    table["m1"] = _MASS_UNKNOWN
+    table["m2"] = velocity_mass(table, _MASS_UNKNOWN)
+    axis = ((table["m1"] + table["m2"]) * (table["period"] / 365.25) ** 2) ** (1 / 3) * _SUN_AU
+    size = radius(_MASS_UNKNOWN) + table["m2"] ** 0.9
+    chance = (size / axis / (1 - table["eccentricity"] ** 2)).clip(upper=1)
+    table["rank"] = chance * value(table, today)
+    return table[table["rank"] > 0.001]
+
+
 def add_stars(db: sqlite3.Connection, table: pd.DataFrame, lane: str, state: str, checked: float | None = None) -> int:
     before = db.total_changes
     rows = [
@@ -134,19 +176,22 @@ def fill(db: sqlite3.Connection, today: float, workers: int, limit: int | None) 
         url.rsplit("NssMasses", 1)[-1]: (url, size) for url, size in census_fetch.archive_jobs(census_fetch._MASSES)
     }
 
-    def part(job: tuple[str, int]) -> tuple[pd.DataFrame, list[str]]:
+    def part(job: tuple[str, int]) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
         orbits = census_fetch.read(job, pair=False)
         weights = census_fetch.read_whole(
             masses[job[0].rsplit("NssTwoBodyOrbit", 1)[-1]], ["source_id", "combination_method", "m1"]
         )
         eclipsing = orbits.loc[orbits["solution_type"].isin(_ECLIPSING), "source_id"].astype(str)
-        return new_orbits(orbits, weights, today), eclipsing.tolist()
+        return new_orbits(orbits, weights, today), velocity_orbits(orbits, today), eclipsing.tolist()
 
     jobs = census_fetch.archive_jobs(census_fetch._ORBITS)[:limit]
     added = 0
     with ThreadPoolExecutor(workers) as pool:
-        for table, eclipsing in pool.map(part, jobs):
+        for table, velocity, eclipsing in pool.map(part, jobs):
             added += add_stars(db, table, "new orbit", "guess")
+            for low, high in pairwise(_BANDS):
+                band = velocity[velocity["period"].between(low, high, inclusive="left")]
+                added += add_stars(db, band, f"velocity {low:g}-{high:g} d", "guess")
             db.executemany("INSERT OR IGNORE INTO known VALUES (?)", [(s,) for s in eclipsing])
         for table in pool.map(census_fetch.read_eclipses, census_fetch.archive_jobs(census_fetch._ECLIPSES)[:limit]):
             db.executemany("INSERT OR IGNORE INTO known VALUES (?)", [(str(s),) for s in table["source_id"]])
@@ -166,23 +211,48 @@ def prospect(orbit: dict[str, Any], today: float) -> float:
         event = crossing({**orbit, "omega": omega}, side, r_host)
         if event["chance"] >= _CHANCE:
             dates = len(windows(event, orbit["period"], orbit["period_error"], [(span, span)], 0.0))
-            missed *= 1 - event["chance"] * (1 - _UNSEEN**dates)
+            chance = event["chance"]
+            if orbit["solution_type"] in _VELOCITY:
+                # A small star in front of a giant makes no visible dip.
+                depth = min(1.0, (radius(orbit["m2"]) / r_host) ** 2)
+                chance = min(1.0, event["reach"] / event["distance"]) * depth / (depth + _SHALLOW)
+            missed *= 1 - chance * (1 - _UNSEEN**dates)
     return 1 - missed
 
 
 def vet(db: sqlite3.Connection, count: int, today: float) -> int:
-    """Get the real brightness and radius of the next stars, and the exact chance of an eclipse."""
-    rows = db.execute("SELECT source_id, orbit FROM stars WHERE state = 'guess' ORDER BY rank DESC LIMIT ?", (count,))
-    orbits = {source_id: json.loads(orbit) for source_id, orbit in rows}
-    if not orbits:
+    """Get the brightness, radius and place of the next stars, and the exact chance of an eclipse.
+
+    One call serves the lane with the fewest stars that are ready.
+    """
+    short = "SELECT lane, SUM(state = 'ready') AS ready FROM stars GROUP BY lane HAVING SUM(state = 'guess') > 0"
+    lane = db.execute(short + " ORDER BY ready LIMIT 1").fetchone()
+    if lane is None:
         return 0
-    light = census_fetch.photometry(list(orbits), workers=1)
+    rows = db.execute(
+        "SELECT source_id, orbit FROM stars WHERE state = 'guess' AND lane = ? ORDER BY rank DESC LIMIT ?",
+        (lane[0], count),
+    )
+    orbits = {source_id: json.loads(orbit) for source_id, orbit in rows}
+    light = census_fetch.photometry(list(orbits), workers=1, absent=0.05)
     light.index = pd.Index(light["source_id"].astype(str))
     for source_id, orbit in orbits.items():
+        if db.execute("SELECT 1 FROM known WHERE source_id = ?", (source_id,)).fetchone():
+            db.execute("UPDATE stars SET state = 'listed' WHERE source_id = ?", (source_id,))
+            continue
+        if source_id not in light.index:
+            # A few orbits have no row in the main table. They must not hold up the lane.
+            db.execute("UPDATE stars SET state = 'failed' WHERE source_id = ?", (source_id,))
+            continue
         star = light.loc[source_id]
         orbit["phot_g_mean_mag"] = float(star["phot_g_mean_mag"])
         size = float(star["radius_gspphot"])
         orbit["radius_gspphot"] = size if np.isfinite(size) else None
+        if orbit["solution_type"] in _VELOCITY:
+            mass = float(star["mass_flame"])
+            orbit["ra"], orbit["dec"] = float(star["ra"]), float(star["dec"])
+            orbit["m1"] = mass if np.isfinite(mass) else _MASS_UNKNOWN
+            orbit["m2"] = float(velocity_mass(orbit, orbit["m1"])[0])
         rank = prospect(orbit, today) if orbit["phot_g_mean_mag"] < _FAINTEST else 0.0
         state = "ready" if rank > 0 else "rejected"
         db.execute(
@@ -193,11 +263,31 @@ def vet(db: sqlite3.Connection, count: int, today: float) -> int:
     return len(orbits)
 
 
+def places(db: sqlite3.Connection, count: int) -> dict[str, int]:
+    """Divide the places of a run between the lanes. A lane that gave more new eclipses lately gets more places."""
+    lanes = [lane for (lane,) in db.execute("SELECT DISTINCT lane FROM stars WHERE state = 'ready' ORDER BY lane")]
+    rates = {}
+    for lane in lanes:
+        recent = db.execute(
+            "SELECT detail FROM stars LEFT JOIN finds USING (source_id) WHERE lane = ? AND state IN "
+            "('done', 'find', 'waiting') AND checked IS NOT NULL ORDER BY checked DESC LIMIT ?",
+            (lane, _RECENT),
+        ).fetchall()
+        new = sum(text is not None and not json.loads(text)["listed"] for (text,) in recent)
+        # A lane starts with the rate of 2 in 50, so that a few unlucky stars do not close it.
+        rates[lane] = (new + 2) / (len(recent) + 50)
+    total = sum(rates.values())
+    return {lane: max(1, round(count * rate / total)) for lane, rate in rates.items()}
+
+
 def next_stars(db: sqlite3.Connection, count: int, today: float) -> list[dict[str, Any]]:
     """The best new stars. One star in five is a star that waits for new TESS data, when one is due."""
     columns = "SELECT orbit, tries FROM stars WHERE state = "
     due = columns + "'waiting' AND checked < ? ORDER BY rank DESC LIMIT ?"
-    ready = db.execute(columns + "'ready' ORDER BY tries, rank DESC LIMIT ?", (count,)).fetchall()
+    best = columns + "'ready' AND lane = ? ORDER BY tries, rank DESC LIMIT ?"
+    lanes = [db.execute(best, (lane, n)).fetchall() for lane, n in places(db, count).items()]
+    # Take one star from each lane in turn, so that the stars that wait take places from all lanes.
+    ready = [star for turn in zip_longest(*lanes) for star in turn if star is not None]
     room = max(count // 5, count - len(ready))
     old = db.execute(due, (today - _AGAIN_DAYS, room)).fetchall()
     return [json.loads(orbit) | {"tries": tries} for orbit, tries in [*old, *ready][:count]]
@@ -302,8 +392,8 @@ def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, worker
     curves = folder / "curves"
     curves.mkdir(exist_ok=True)
     notes = []
-    ready = db.execute("SELECT COUNT(*) FROM stars WHERE state = 'ready'").fetchone()[0]
-    if ready < 20 * count:
+    lanes = "SELECT 1 FROM stars GROUP BY lane HAVING SUM(state = 'guess') > 0 AND SUM(state = 'ready') < ? LIMIT 1"
+    if db.execute(lanes, (5 * count,)).fetchone():
         try:
             vet(db, vet_count, today)
         except (requests.RequestException, RuntimeError, ValueError) as error:
@@ -360,6 +450,19 @@ def finds(db: sqlite3.Connection) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def unlisted(table: pd.DataFrame) -> pd.DataFrame:
+    """Finds on the correct star that are in no catalogue that we search."""
+    if table.empty:
+        return table
+    return table[table["listed"].map(lambda x: x == []) & (table["pixels"] == "target")]
+
+
+def draw(db: sqlite3.Connection, curves: Path, count: int) -> str:
+    """The light curves of the newest unlisted finds, for a person to look at."""
+    table = unlisted(finds(db)).tail(count).rename(columns={"period": "period_d"})
+    return sheet([(row, load_raw(curves / f"{row['source_id']}.npz")) for row in table.to_dict("records")])
+
+
 def status(db: sqlite3.Connection) -> None:
     print("Queue")
     for lane, state, n in db.execute(
@@ -371,9 +474,10 @@ def status(db: sqlite3.Connection) -> None:
     wrong = sum(counts.get(s, 0) for s in _SHIFTS[1:]) / len(_SHIFTS[1:])
     print(f"Stars with data on a predicted date: {on_time:,}")
     print(f"Eclipses on the predicted date: {counts.get(0.0, 0)}. On wrong dates: {wrong:.1f}")
+    print("Places in a run of 100: " + ", ".join(f"{lane} {n}" for lane, n in places(db, 100).items()))
     table = finds(db)
     if len(table):
-        clean = table[table["listed"].map(lambda x: x == []) & (table["pixels"] == "target")]
+        clean = unlisted(table)
         print(f"Finds: {len(table)}. On the correct star and in no catalogue that we search: {len(clean)}")
         for row in clean.tail(10).itertuples():
             print(
@@ -396,10 +500,13 @@ def main() -> None:
     waiter.add_argument("--orbits", type=Path, required=True)
     waiter.add_argument("--searched", type=Path, required=True, help="Table from predicted_eclipses.py")
     runner = commands.add_parser("run", help="Search the next stars")
-    runner.add_argument("--stars", type=int, default=50)
+    runner.add_argument("--stars", type=int, default=100)
     runner.add_argument("--vet", type=int, default=1000, help="Stars to look up in the Gaia archive")
     runner.add_argument("--workers", type=int, default=3)
     commands.add_parser("status", help="Show the progress")
+    drawer = commands.add_parser("draw", help="Draw the light curves of the newest unlisted finds")
+    drawer.add_argument("--stars", type=int, default=40)
+    drawer.add_argument("--out", type=Path, required=True)
     exporter = commands.add_parser("export", help="Write the finds to a CSV file")
     exporter.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -410,6 +517,9 @@ def main() -> None:
         return
     if args.command == "export":
         finds(db).to_csv(args.out, index=False)
+        return
+    if args.command == "draw":
+        args.out.write_text(draw(db, args.folder / "curves", args.stars), encoding="utf-8")
         return
     with open(args.folder / "lock", "w") as lock:
         try:

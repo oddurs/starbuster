@@ -71,6 +71,13 @@ class PredictedEclipseTest(unittest.TestCase):
         self.assertGreater(edge["chance"], 0.95)
         self.assertEqual(tilted["chance"], 0.0)
 
+    def test_errors_of_periastron_angle_and_time_that_move_together_do_not_blur_the_date(self) -> None:
+        loose = {**_ORBIT, "omega": 60.0, "arg_periastron_error": 9.0, "t_periastron_error": 2.0}
+        apart = ecl.crossing(loose, "front", 2.0)
+        together = ecl.crossing({**loose, "periastron_correlation": 0.999}, "front", 2.0)
+        self.assertEqual(apart["epoch"], together["epoch"])
+        self.assertLess(together["epoch_error"], 0.5 * apart["epoch_error"])
+
     def test_a_dip_on_the_predicted_date_passes_only_on_that_date(self) -> None:
         rows = _survey([0.0])
         passed = [(r["side"], r["shift"]) for r in rows if r["passes"]]
