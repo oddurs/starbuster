@@ -202,6 +202,7 @@ function walkMarkdownFiles(dir: string, repoRoot: string, out: string[]): void {
 }
 
 const RUN_PRIORITY: Record<string, number> = {
+  "results/eclipse-calendar-2026-12-27/README.md": -2.5,
   "results/predicted-eclipses-2026-12-27/README.md": -2,
   "results/deep-timing-2026-12-27/README.md": -1.5,
   "results/multi-clock-2026-12-27/README.md": -1,

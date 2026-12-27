@@ -79,8 +79,9 @@ We fixed the rule on 1,152 stars. We then opened the other stars.
 
 - "No earlier record" means that our search found none. SIMBAD was not available, and we did not read the tables of all
   papers. Some large files in 7 Zenodo records were not read. A few of the 163 stars can thus be known.
-- TESS pixels are large. A dip can come from a neighbour of the star. The match with the predicted date makes this
-  improbable, but we did not test the pixels.
+- TESS pixels are large. A dip can come from a neighbour of the star. A [later test](../eclipse-calendar-2026-12-27/README.md)
+  of the 163 stars without an earlier record found 152 dips on the correct star and none on a neighbour. We did not test
+  the other stars.
 - The search misses eclipses in stars with strong spots. `1436143918827699328` is an example: it eclipses on the predicted
   dates and does not pass.
 - The masses in the table come from the census and not from the eclipses.

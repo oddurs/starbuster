@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "eclipse-calendar-2026-12-27",
+    relPath: "results/eclipse-calendar-2026-12-27/README.md",
+    kind: "Discovery release",
+    featured: false,
+    order: -2.5,
+    summary:
+      "Checks the 163 new eclipsing stars in the TESS images and predicts their eclipses in 2027. 152 dips are on the correct star and none is on a neighbour.",
+    keyTakeaways: [
+      "152 of 163 dips are on the correct star. The other 11 are not decided.",
+      "63 stars now have a period from the eclipses themselves, typically 200 times more exact than the Gaia period.",
+      "The calendar has 1,610 eclipses of 161 stars in 2027.",
+      "In a test with 45 hidden eclipses, the median miss is 1.8 minutes and 90% are within 8 minutes.",
+    ],
+    tags: ["eclipsing binaries", "ephemerides", "TESS", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "3404186685061564288", role: "G = 9.9, 17-day orbit, both eclipses timed" },
+      { sourceId: "3493660130964683776", role: "G = 9.8, 68-day orbit, needs a second eclipse" },
+    ],
+  },
+  {
     slug: "predicted-eclipses-2026-12-27",
     relPath: "results/predicted-eclipses-2026-12-27/README.md",
     kind: "Discovery release",
