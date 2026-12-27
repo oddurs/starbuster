@@ -44,7 +44,7 @@ def crossing(orbit: dict[str, Any], side: str, r_host: float, draws: int = 2000)
     omega = np.radians(around("arg_periastron", "arg_periastron_error") - float(orbit["arg_periastron"]))
     omega += np.radians(float(orbit["omega"]))
     correlation = orbit.get("periastron_correlation")
-    if correlation is not None:
+    if correlation is not None and np.isfinite(correlation):
         # The archive gives the correlation of periastron angle and time. Most of the two errors cancels.
         joint = correlation * (omega - omega[0]) / np.radians(float(orbit["arg_periastron_error"]))
         joint += np.sqrt(1 - correlation**2) * (start - start[0]) / float(orbit["t_periastron_error"])
@@ -132,11 +132,16 @@ def windows(
 
 
 def survey_star(job: tuple[dict[str, Any], Path]) -> list[dict[str, Any]]:
+    """Search the stored light curves of one star."""
+    orbit, path = job
+    return survey(orbit, load_raw(path))
+
+
+def survey(orbit: dict[str, Any], curves: Curves, smallest: float = _CHANCE) -> list[dict[str, Any]]:
     """The strongest dip in the windows of each crossing, for the true epoch and for shifted epochs.
 
     The shifted epochs are the control: the same star and the same search on the wrong dates.
     """
-    orbit, path = job
     omega = velocity_node(orbit)
     if omega is None:
         return []
@@ -145,10 +150,7 @@ def survey_star(job: tuple[dict[str, Any], Path]) -> list[dict[str, Any]]:
     r_host = known if np.isfinite(known) else radius(float(orbit["m1"]))
     period, error = float(orbit["period"]), float(orbit["period_error"])
     events = {side: crossing(orbit, side, r_host) for side in _SIDES}
-    if max(e["chance"] for e in events.values()) < _CHANCE:
-        return []
-    curves = load_raw(path)
-    if not curves:
+    if max(e["chance"] for e in events.values()) < smallest or not curves:
         return []
 
     def close(times: np.ndarray, places: list[tuple[float, float]], margin: float) -> np.ndarray:
@@ -160,7 +162,7 @@ def survey_star(job: tuple[dict[str, Any], Path]) -> list[dict[str, Any]]:
     true = {side: windows(e, period, error, curves, 0.0) for side, e in events.items()}
     rows = []
     for side, event in events.items():
-        if event["chance"] < _CHANCE:
+        if event["chance"] < smallest:
             continue
         grid = pd.concat([dip_grid(t, x, event["duration"]) for t, x in curves], ignore_index=True)
         times = grid["time"].to_numpy()

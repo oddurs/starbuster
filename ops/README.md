@@ -23,8 +23,12 @@ the period of the predicted time. The errors in the archive are about 1.4 times 
 2. Take 100 stars with the best chance to show an eclipse. Up to 20 of them are stars that wait for new TESS data.
 3. Read their TESS light curves and apply the rule of `scripts/predicted_eclipses.py`. The rule does not change.
 4. Apply the same rule on six wrong dates. This counts the false detections.
-5. For each find, look in six catalogue tables and in the Gaia eclipsing binaries, and test the pixels.
-6. Delete the light curves of the stars without a find.
+5. Look for a triple star with `scripts/triple_eclipses.py`: a close pair that eclipses, and more dips on the predicted date.
+   Test in the images that all dips come from the star. Most candidates fail, because the pair is a neighbour.
+6. For each find, look in six catalogue tables and in the Gaia eclipsing binaries, and test the pixels.
+7. Look for more eclipses of one find in the ZTF survey, with `scripts/ztf_check.py`. The archive is slow, so each step takes
+   one star. ZTF sees only stars north of -28 degrees and fainter than G = 11.8.
+8. Delete the light curves of the stars without a find.
 
 A star without data on a predicted date returns after 45 days, because TESS adds a sector each month. Thus the queue does
 not end.

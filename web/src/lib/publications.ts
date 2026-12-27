@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "triple-stars-run-2026-12-27",
+    relPath: "results/triple-stars-2026-12-27/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "triple-stars-2026-12-27",
+    summary:
+      "A search for three stars that all eclipse: two known triples found again and a second new candidate.",
+    fallbackDate: "2026-12-27",
+  },
+  {
     slug: "drip-finds-run-2026-12-27",
     relPath: "results/drip-finds-2026-12-27/README.md",
     documentType: "Release report",

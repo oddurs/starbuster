@@ -128,6 +128,8 @@ The drip engine (`scripts/drip.py`) continues this search without an end. See [o
 
 The [first drip finds](results/drip-finds-2026-12-27/README.md) are a candidate for three stars that all eclipse, with the next event near 22 January 2027, and 35 more eclipsing stars.
 
+The [search for triple stars](results/triple-stars-2026-12-27/README.md) found two known triples again and a second new candidate.
+
 The [eclipse calendar](results/eclipse-calendar-2026-12-27/README.md) checks the 163 new eclipsing stars in the TESS images and predicts their eclipses in 2027.
 
 The [predicted eclipse run](results/predicted-eclipses-2026-12-27/README.md) calculates eclipse dates from Gaia orbits and finds the dips in TESS data. 922 stars eclipse on the predicted date, against 17 on wrong dates. 163 of them have no earlier record in our search.
