@@ -124,6 +124,8 @@ python scripts/paper_figures.py
 
 ## Discovery search records
 
+The [predicted eclipse run](results/predicted-eclipses-2026-12-27/README.md) calculates eclipse dates from Gaia orbits and finds the dips in TESS data. 922 stars eclipse on the predicted date, against 17 on wrong dates. 163 of them have no earlier record in our search.
+
 The [multi-signal run](results/multi-clock-2026-12-27/README.md) follows up to six signals per star. In 18 systems, two to six independent signals of the companion agree on the mass ratio. It adds 31 confirmed companion signals.
 
 The [companion timing run](results/pair-clock-2026-12-25/README.md) times the flicker of heavy companions with TESS. 101 signals follow the Gaia orbit of the companion, and 60 of them have no earlier record in our search. The test needs no eclipse.

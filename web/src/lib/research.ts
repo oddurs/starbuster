@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "predicted-eclipses-2026-12-27",
+    relPath: "results/predicted-eclipses-2026-12-27/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: -2,
+    summary:
+      "Uses Gaia orbits to predict when one star crosses the other, and finds the dip in TESS data. 922 stars eclipse on the predicted date. 163 of them have no earlier record in our search.",
+    keyTakeaways: [
+      "922 of 5,976 stars eclipse on the predicted date. The same search on wrong dates gives 17 on average.",
+      "163 stars have no earlier record that we found. 56 of them have periods above 100 days.",
+      "Other groups ran similar searches in the same weeks. The table names the earlier record of each star.",
+      "SIMBAD was not available for this check, so a few of the 163 stars can be known.",
+    ],
+    tags: ["eclipsing binaries", "astrometric orbits", "TESS", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "3493660130964683776", role: "68-day orbit, eccentricity 0.79, 12.5% dip" },
+      { sourceId: "343551513429985536", role: "352-day orbit, 4.0% dip" },
+    ],
+  },
+  {
     slug: "multi-clock-2026-12-27",
     relPath: "results/multi-clock-2026-12-27/README.md",
     kind: "Discovery release",

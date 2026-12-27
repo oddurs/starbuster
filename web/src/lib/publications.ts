@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "predicted-eclipses-run-2026-12-27",
+    relPath: "results/predicted-eclipses-2026-12-27/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "predicted-eclipses-2026-12-27",
+    summary:
+      "Eclipse dates calculated from Gaia DR4 orbits and found in TESS light curves: 922 stars, 163 of them without an earlier record in our search.",
+    fallbackDate: "2026-12-27",
+  },
+  {
     slug: "multi-clock-run-2026-12-27",
     relPath: "results/multi-clock-2026-12-27/README.md",
     documentType: "Release report",
