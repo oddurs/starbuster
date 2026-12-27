@@ -2,10 +2,25 @@
 
 `scripts/drip.py` searches Gaia DR4 orbits for eclipses in small steps. A timer starts one step every 15 minutes.
 
+## The lanes
+
+| Lane | Orbit | What is unknown |
+| --- | --- | --- |
+| `new orbit` | Movement on the sky, no velocity | Which star is in front |
+| `velocity` (four ranges of period) | Velocity, no movement on the sky | The inclination |
+| `census` | Both. These stars had no TESS data on a predicted date | Nothing |
+
+A lane that gave more uncatalogued eclipses in its last 400 searches gets more places in the next step. Each lane keeps at
+least one place.
+
+The dates of the velocity lanes are tested with 665 eclipsing binaries of Gaia DR4. Half of the eclipses are within 0.8% of
+the period of the predicted time. The errors in the archive are about 1.4 times too small, so the engine multiplies them by 1.5.
+
 ## One step
 
-1. Get the real brightness of the next 1,000 stars, if fewer than 1,000 stars are ready.
-2. Take the 50 stars with the best chance to show an eclipse. Up to 10 of them are stars that wait for new TESS data.
+1. Get the real brightness of the next 1,000 stars of a lane, if a lane has fewer than 500 stars that are ready. Set the
+   known Gaia eclipsing binaries aside.
+2. Take 100 stars with the best chance to show an eclipse. Up to 20 of them are stars that wait for new TESS data.
 3. Read their TESS light curves and apply the rule of `scripts/predicted_eclipses.py`. The rule does not change.
 4. Apply the same rule on six wrong dates. This counts the false detections.
 5. For each find, look in six catalogue tables and in the Gaia eclipsing binaries, and test the pixels.
@@ -37,6 +52,7 @@ The service expects the repository in `~/Code/starnoodle`. It has the lowest pri
 ```bash
 python -m scripts.drip status                     # queue, finds, false detections, last runs
 python -m scripts.drip export --out finds.csv     # all finds
+python -m scripts.drip draw --out finds.svg        # light curves of the newest unlisted finds
 journalctl --user -u starbuster-drip -n 20        # messages
 systemctl --user stop starbuster-drip.timer       # pause until the next start of the computer
 systemctl --user disable --now starbuster-drip.timer    # stop

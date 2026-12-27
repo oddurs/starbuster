@@ -52,19 +52,11 @@ def panel(row: dict[str, Any], curves: Curves, x0: float, y0: float) -> str:
     )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--eclipses", type=Path, required=True, help="Table of eclipses with predicted_bjd and dip_bjd")
-    parser.add_argument("--curves", type=Path, required=True, nargs="+", help="Folders written by tess_fetch.py")
-    parser.add_argument("--stars", required=True, help="Gaia source ids, with commas")
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    table = pd.read_csv(args.eclipses, dtype={"source_id": str}).set_index("source_id", drop=False)
-    body = []
-    for n, star in enumerate(args.stars.split(",")):
-        path = next(p for f in args.curves if (p := f / f"{star}.npz").exists())
-        x0, y0 = n % _COLUMNS * _WIDE, _TOP + n // _COLUMNS * _HIGH
-        body.append(panel(table.loc[star].to_dict(), load_raw(path), x0, y0))
+def sheet(panels: list[tuple[dict[str, Any], Curves]]) -> str:
+    """One picture with a panel for each star."""
+    body = [
+        panel(row, curves, n % _COLUMNS * _WIDE, _TOP + n // _COLUMNS * _HIGH) for n, (row, curves) in enumerate(panels)
+    ]
     tall = _TOP + -(-len(body) // _COLUMNS) * _HIGH
     head = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 {tall:.0f}" width="1000" height="{tall:.0f}">',
@@ -77,7 +69,22 @@ def main() -> None:
         '<text x="296" y="31" font-size="13">Error of the prediction</text>'
         '<circle cx="470" cy="26" r="2.4"/><text x="480" y="31" font-size="13">Brightness measured by TESS</text>',
     ]
-    args.out.write_text("\n".join([*head, *body, "</g></svg>\n"]), encoding="utf-8")
+    return "\n".join([*head, *body, "</g></svg>\n"])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--eclipses", type=Path, required=True, help="Table of eclipses with predicted_bjd and dip_bjd")
+    parser.add_argument("--curves", type=Path, required=True, nargs="+", help="Folders written by tess_fetch.py")
+    parser.add_argument("--stars", required=True, help="Gaia source ids, with commas")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    table = pd.read_csv(args.eclipses, dtype={"source_id": str}).set_index("source_id", drop=False)
+    panels = []
+    for star in args.stars.split(","):
+        path = next(p for f in args.curves if (p := f / f"{star}.npz").exists())
+        panels.append((table.loc[star].to_dict(), load_raw(path)))
+    args.out.write_text(sheet(panels), encoding="utf-8")
 
 
 if __name__ == "__main__":

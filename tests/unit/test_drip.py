@@ -120,6 +120,43 @@ class DripTest(unittest.TestCase):
         self.assertEqual(drip.prospect(_orbit("1", period_error=2.0), _TODAY), 0.0)
         self.assertEqual(drip.prospect(_orbit("1", inclination=60.0), _TODAY), 0.0)
 
+    def test_a_lane_with_more_new_finds_gets_more_places(self) -> None:
+        for lane, listed in (("poor", ["B/vsx/vsx"]), ("rich", [])):
+            table = pd.DataFrame([_orbit(f"{lane}{n}") | {"rank": 0.5} for n in range(40)])
+            drip.add_stars(self.db, table, lane, "ready")
+            for n in range(20):
+                name = f"{lane}{n}"
+                self.db.execute("UPDATE stars SET state = 'find', checked = 1 WHERE source_id = ?", (name,))
+                self.db.execute("INSERT INTO finds VALUES (?, 1, ?)", (name, json.dumps({"listed": listed})))
+        share = drip.places(self.db, 100)
+        self.assertGreater(share["rich"], 5 * share["poor"])
+        self.assertGreaterEqual(share["poor"], 1)
+
+    def test_a_star_without_a_row_in_the_main_table_does_not_hold_up_its_lane(self) -> None:
+        for name in ("1", "2", "3"):
+            self._add(name, "guess", 0.5)
+        self.db.execute("INSERT INTO known VALUES ('3')")
+        light = pd.DataFrame({"source_id": ["1", "3"], "phot_g_mean_mag": 11.0, "radius_gspphot": 1.0})
+        with mock.patch.object(drip.census_fetch, "photometry", return_value=light):
+            drip.vet(self.db, 10, _TODAY)
+        self.assertEqual([self._state(s) for s in ("1", "2", "3")], ["ready", "failed", "listed"])
+
+    def _velocity(self, **changes: Any) -> pd.DataFrame:
+        orbit = _orbit("1", solution_type="SB1", semi_amplitude_primary=30.0, significance=20.0, period=10.0)
+        orbit |= {"ra": np.nan, "dec": np.nan, "correlations": np.array([0.1, 0.99]), "period_error": 1e-4}
+        return pd.DataFrame([{k: v for k, v in orbit.items() if k not in ("m1", "m2")} | changes])
+
+    def test_a_velocity_orbit_gets_the_chance_of_a_random_view(self) -> None:
+        table = drip.velocity_orbits(self._velocity(), _TODAY)
+        self.assertEqual(table["periastron_correlation"].tolist(), [0.99])
+        self.assertTrue(0.03 < table["rank"].iloc[0] < 0.2)
+        orbit = table.iloc[0].to_dict() | {"radius_gspphot": 1.2}
+        self.assertTrue(0.03 < drip.prospect(orbit, _TODAY) < 0.2)
+        # The dip of a small star in front of a giant is too shallow.
+        self.assertLess(drip.prospect(orbit | {"radius_gspphot": 12.0}, _TODAY), 0.5 * 13 / 25)
+        both = pd.concat([self._velocity(), self._velocity(solution_type="Orbital")])
+        self.assertTrue(drip.velocity_orbits(both, _TODAY).empty)
+
     def test_the_queue_takes_orbits_without_a_velocity(self) -> None:
         base = {**_orbit("0"), "significance": 30.0, "semi_major_axis": 0.4}
         orbits = pd.DataFrame([{**base, "source_id": s} for s in ("1", "2")])

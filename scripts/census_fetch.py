@@ -61,10 +61,14 @@ def pair_orbits(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def read(job: tuple[str, int], pair: bool = True) -> pd.DataFrame:
-    """Orbits of one archive file: one row per star with both kinds of orbit, or all rows if ``pair`` is false."""
+    """Orbits of one archive file: one row per star with both kinds of orbit, or all rows if ``pair`` is false.
+
+    All rows also have the correlations between the errors of each orbit.
+    """
     import pyarrow.parquet as pq
 
     url, size = job
+    columns = _COLUMNS if pair else [*_COLUMNS, "correlations"]
     with requests.Session() as session:
         for attempt in range(4):
             try:
@@ -78,7 +82,7 @@ def read(job: tuple[str, int], pair: bool = True) -> pd.DataFrame:
                 for i in range(meta.num_row_groups):
                     for j in range(meta.num_columns):
                         col = meta.row_group(i).column(j)
-                        if col.path_in_schema.split(".")[0] in _COLUMNS:
+                        if col.path_in_schema.split(".")[0] in columns:
                             first = col.dictionary_page_offset if col.has_dictionary_page else col.data_page_offset
                             stop = first + col.total_compressed_size
                             if blocks and first - blocks[-1][1] < 500_000:
@@ -88,7 +92,7 @@ def read(job: tuple[str, int], pair: bool = True) -> pd.DataFrame:
                     for first, stop in blocks:
                         buffer.seek(first)
                         buffer.write(_chunk(session, url, size, first, stop))
-                    table = pq.ParquetFile(buffer, metadata=meta).read(columns=_COLUMNS).to_pandas()
+                    table = pq.ParquetFile(buffer, metadata=meta).read(columns=columns).to_pandas()
                     return pair_orbits(table) if pair else table
             except (requests.RequestException, ValueError):
                 if attempt == 3:
@@ -122,12 +126,12 @@ def read_eclipses(job: tuple[str, int]) -> pd.DataFrame:
     return read_whole(job, ["source_id", "frequency", "derived_primary_ecl_depth", "global_ranking"])
 
 
-def photometry(source_ids: list[str], batch: int = 500, workers: int = 3) -> pd.DataFrame:
-    """Magnitudes and stellar parameters. Fails if the archive returns no row for a star."""
+def photometry(source_ids: list[str], batch: int = 500, workers: int = 3, absent: float = 0.0) -> pd.DataFrame:
+    """Magnitudes and stellar parameters. Fails if more than the fraction ``absent`` of the stars has no row."""
 
     def fetch(ids: list[str]) -> pd.DataFrame:
         query = (
-            "SELECT s.source_id, s.phot_g_mean_mag, s.bp_rp, s.ipd_frac_multi_peak, a.ag_gspphot, a.logg_gspphot, "
+            "SELECT s.source_id, s.ra, s.dec, s.phot_g_mean_mag, s.bp_rp, s.ipd_frac_multi_peak, a.ag_gspphot, a.logg_gspphot, "
             "a.teff_gspphot, a.radius_gspphot, a.mass_flame FROM gaiadr4.gaia_source AS s "
             "LEFT JOIN gaiadr4.ap_xp AS a ON a.source_id = s.source_id "
             f"WHERE s.source_id IN ({','.join(ids)})"
@@ -145,7 +149,7 @@ def photometry(source_ids: list[str], batch: int = 500, workers: int = 3) -> pd.
     with ThreadPoolExecutor(workers) as pool:
         table = pd.concat(pool.map(fetch, [ids[i : i + batch] for i in range(0, len(ids), batch)]), ignore_index=True)
     missing = set(ids) - set(table["source_id"].astype(str))
-    if missing:
+    if len(missing) > absent * len(ids):
         raise ValueError(f"Gaia returned no photometry for {len(missing)} stars")
     return table
 
