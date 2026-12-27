@@ -124,6 +124,8 @@ python scripts/paper_figures.py
 
 ## Discovery search records
 
+The drip engine (`scripts/drip.py`) continues this search without an end. See [ops/README.md](ops/README.md).
+
 The [eclipse calendar](results/eclipse-calendar-2026-12-27/README.md) checks the 163 new eclipsing stars in the TESS images and predicts their eclipses in 2027.
 
 The [predicted eclipse run](results/predicted-eclipses-2026-12-27/README.md) calculates eclipse dates from Gaia orbits and finds the dips in TESS data. 922 stars eclipse on the predicted date, against 17 on wrong dates. 163 of them have no earlier record in our search.
