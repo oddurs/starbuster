@@ -21,7 +21,7 @@ import pandas as pd
 import requests
 from scipy.stats import norm
 
-from scripts import census_fetch, eclipse_pixels, tess_fetch
+from scripts import census_fetch, eclipse_pixels, tess_fetch, triple_eclipses, ztf_check
 from scripts.eclipse_figure import sheet
 from scripts.orbit_census import companion_masses
 from scripts.pair_clock import _GAIA_EPOCH, velocity_node
@@ -71,6 +71,7 @@ CREATE INDEX IF NOT EXISTS queue ON stars (state, rank DESC);
 CREATE TABLE IF NOT EXISTS searches (
     source_id TEXT, shift REAL, passed INTEGER, PRIMARY KEY (source_id, shift));
 CREATE TABLE IF NOT EXISTS finds (source_id TEXT PRIMARY KEY, found REAL NOT NULL, detail TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS triples (source_id TEXT PRIMARY KEY, found REAL NOT NULL, detail TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS known (source_id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS runs (started REAL PRIMARY KEY, seconds REAL, searched INTEGER, found INTEGER, note TEXT);
 """
@@ -387,6 +388,73 @@ def examine(db: sqlite3.Connection, curves: Path) -> None:
         db.commit()
 
 
+def record_triple(db: sqlite3.Connection, orbit: dict[str, Any], path: Path, today: float) -> bool:
+    """Look for a close pair with a third star. The rule for eclipses rejects such a star, because it has other dips."""
+    best = triple_eclipses.third_star(triple_eclipses.scan_star((orbit, path)))
+    if best is None:
+        return False
+    detail = {k: orbit.get(k) for k in ("source_id", "ra", "dec", "phot_g_mean_mag", "period")} | best
+    detail |= {"listed": None, "places": None}
+    db.execute("INSERT OR REPLACE INTO triples VALUES (?, ?, ?)", (orbit["source_id"], today, json.dumps(detail)))
+    return True
+
+
+def examine_triples(db: sqlite3.Connection, curves: Path) -> None:
+    """Test which star makes the dips of the pair and of the third star. Most candidates fail here."""
+    for source_id, text in db.execute("SELECT source_id, detail FROM triples").fetchall():
+        detail = json.loads(text)
+        if detail["places"] is not None and detail["listed"] is not None:
+            continue
+        images = curves.parent / "images"
+        images.mkdir(exist_ok=True)
+        try:
+            detail["listed"] = catalogues(detail)
+            detail["places"] = triple_eclipses.places(detail, detail, curves / f"{source_id}.npz", images)
+        except (requests.RequestException, OSError) as error:
+            print(f"{source_id}: triple star not tested: {error!r:.100}")
+        except ValueError as error:
+            detail["places"] = {"outer": f"not possible: {error}", "pair": ""}
+        for image in images.glob(f"{source_id}-*.fits"):
+            image.unlink()
+        db.execute("UPDATE triples SET detail = ? WHERE source_id = ?", (json.dumps(detail), source_id))
+        db.commit()
+
+
+def confirm(db: sqlite3.Connection) -> None:
+    """Look for more eclipses of one unlisted find in ZTF. The archive is slow, so each run takes one star.
+
+    The star with the fewest tries is first, so a star that always fails does not hold up the others.
+    """
+    table = unlisted(finds(db))
+    if table.empty:
+        return
+    details = {row["source_id"]: row for row in table.to_dict("records") if ztf_check.visible(row)}
+    stored = {s: json.loads(d) for s, d in db.execute("SELECT source_id, detail FROM finds") if s in details}
+    queue = [s for s, d in stored.items() if "ztf" not in d]
+    if not queue:
+        return
+    source_id = min(queue, key=lambda s: stored[s].get("ztf_tries", 0))
+    detail = stored[source_id]
+    orbit = json.loads(db.execute("SELECT orbit FROM stars WHERE source_id = ?", (source_id,)).fetchone()[0])
+    try:
+        light = ztf_check.fetch(detail["ra"], detail["dec"])
+        detail["ztf"] = ztf_check.repeats(
+            light["hjd"].to_numpy(),
+            light["fainter"].to_numpy(),
+            detail["dip_bjd"],
+            detail["period"],
+            orbit["period_error"],
+            detail["dip_depth"],
+            1.5 * detail["dip_width_d"],
+        )
+        print(f"{source_id}: ZTF {detail['ztf']['verdict']}")
+    except requests.RequestException as error:
+        detail["ztf_tries"] = detail.get("ztf_tries", 0) + 1
+        print(f"{source_id}: ZTF not available: {error!r:.100}")
+    db.execute("UPDATE finds SET detail = ? WHERE source_id = ?", (json.dumps(detail), source_id))
+    db.commit()
+
+
 def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, workers: int, today: float) -> None:
     started = time.time()
     curves = folder / "curves"
@@ -423,6 +491,7 @@ def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, worker
                 continue
             rows = survey_star((orbit, path)) if path.exists() else []
             state = record(db, orbit, rows, curves, today)
+            triple = path.exists() and record_triple(db, orbit, path, today)
             db.execute(
                 "UPDATE stars SET state = ?, sectors = ?, checked = ?, tries = 0 WHERE source_id = ?",
                 (state, reply["sectors"], today, source_id),
@@ -430,15 +499,17 @@ def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, worker
             db.commit()
             searched += 1
             found += state == "find"
-            if state != "find":
+            if state != "find" and not triple:
                 path.unlink(missing_ok=True)
     if failed:
         notes.append(f"{failed} stars not fetched")
     examine(db, curves)
+    examine_triples(db, curves)
     note = "; ".join(notes)
     db.execute("INSERT INTO runs VALUES (?, ?, ?, ?, ?)", (started, time.time() - started, searched, found, note))
     db.commit()
     print(f"{searched} stars searched, {found} finds. {note}")
+    confirm(db)
     if batch and failed == len(batch):
         raise SystemExit("No star could be fetched.")
 
@@ -479,9 +550,22 @@ def status(db: sqlite3.Connection) -> None:
     if len(table):
         clean = unlisted(table)
         print(f"Finds: {len(table)}. On the correct star and in no catalogue that we search: {len(clean)}")
+        again = [z for z in clean.get("ztf", pd.Series(dtype=object)) if isinstance(z, dict)]
+        seen = sum(z["verdict"] == "seen again" for z in again)
+        print(
+            f"Eclipses seen again by ZTF: {seen} of {sum(z['verdict'] != 'not possible' for z in again)} tested stars"
+        )
         for row in clean.tail(10).itertuples():
             print(
                 f"  {row.source_id:>19}  G {row.phot_g_mean_mag:4.1f}  P {row.period:7.1f} d  dip {row.dip_depth:5.1%}"
+            )
+    print("Triple star candidates with all tested dips on the star")
+    for text, *_ in db.execute("SELECT detail FROM triples ORDER BY found"):
+        row = json.loads(text)
+        if row["places"] and triple_eclipses.on_star(row["places"]):
+            print(
+                f"  {row['source_id']:>19}  G {row['phot_g_mean_mag']:4.1f}  pair {row['inner_period']:.2f} d  "
+                f"third star {row['period']:.1f} d  listed in {row['listed']}"
             )
     print("Last runs (UTC)")
     for started, seconds, searched, found, note in db.execute("SELECT * FROM runs ORDER BY started DESC LIMIT 5"):

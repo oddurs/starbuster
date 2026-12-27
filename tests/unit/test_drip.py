@@ -51,6 +51,7 @@ class DripTest(unittest.TestCase):
         self.folder = Path(folder.name)
         self.db = drip.connect(self.folder / "drip.db")
         self.addCleanup(self.db.close)
+        self.triple: list[dict[str, Any]] = []
 
     def _add(self, source_id: str, state: str, rank: float, checked: float | None = None) -> None:
         drip.add_stars(self.db, pd.DataFrame([_orbit(source_id) | {"rank": rank}]), "test", state, checked)
@@ -63,6 +64,9 @@ class DripTest(unittest.TestCase):
             mock.patch.object(drip.tess_fetch, "fetch_star", fetch),
             mock.patch.object(drip, "survey_star", lambda job: rows),
             mock.patch.object(drip, "examine"),
+            mock.patch.object(drip, "examine_triples"),
+            mock.patch.object(drip.triple_eclipses, "scan_star", lambda job: self.triple),
+            mock.patch.object(drip, "confirm"),
         ):
             drip.run(self.db, self.folder, count=10, vet_count=0, workers=1, today=_TODAY)
 
@@ -82,6 +86,14 @@ class DripTest(unittest.TestCase):
         self.assertEqual(self._state("2"), "find")
         self.assertTrue((self.folder / "curves" / "2.npz").exists())
         self.assertEqual(len(drip.finds(self.db)), 1)
+
+    def test_a_triple_star_is_kept_although_the_eclipse_rule_rejects_it(self) -> None:
+        self._add("1", "ready", 0.5)
+        self.triple = [{"source_id": "1"}, _row(0.0, True) | {"inner_period": 2.0}]
+        self._run(self._fetch, [_row(0.0, False)])
+        self.assertEqual(self._state("1"), "done")
+        self.assertTrue((self.folder / "curves" / "1.npz").exists())
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM triples").fetchone()[0], 1)
 
     def test_a_star_without_data_on_a_date_returns_after_new_sectors(self) -> None:
         self._add("1", "ready", 0.5)
@@ -140,6 +152,17 @@ class DripTest(unittest.TestCase):
         with mock.patch.object(drip.census_fetch, "photometry", return_value=light):
             drip.vet(self.db, 10, _TODAY)
         self.assertEqual([self._state(s) for s in ("1", "2", "3")], ["ready", "failed", "listed"])
+
+    def test_a_find_that_ztf_cannot_deliver_does_not_hold_up_the_next(self) -> None:
+        for name in ("1", "2"):
+            self._add(name, "find", 0.5)
+            detail = {"listed": [], "pixels": "target", "ra": 1.0, "dec": 2.0, "phot_g_mean_mag": 13.0}
+            self.db.execute("INSERT INTO finds VALUES (?, 1, ?)", (name, json.dumps(detail)))
+        with mock.patch.object(drip.ztf_check, "fetch", side_effect=requests.Timeout) as fetch:
+            drip.confirm(self.db)
+            drip.confirm(self.db)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(drip.finds(self.db)["ztf_tries"].tolist(), [1, 1])
 
     def _velocity(self, **changes: Any) -> pd.DataFrame:
         orbit = _orbit("1", solution_type="SB1", semi_amplitude_primary=30.0, significance=20.0, period=10.0)

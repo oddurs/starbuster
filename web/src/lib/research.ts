@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "triple-stars-2026-12-27",
+    relPath: "results/triple-stars-2026-12-27/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: -3.5,
+    summary:
+      "A search of 67,145 light curves for three stars that all eclipse. It found two known triple stars again and a second new candidate.",
+    keyTakeaways: [
+      "Gaia DR4 2325938753170457216 has small dips from a close pair and two wide dips on the date that its 231-day Gaia orbit predicts.",
+      "The search also found the published triples TIC 321978218 and TIC 295741342.",
+      "16 stars dip on the predicted date, against an average of 1 on wrong dates. Four pass the image test.",
+      "ZTF saw the eclipses of three more of our stars again.",
+    ],
+    tags: ["triple stars", "eclipsing binaries", "TESS", "ZTF", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "2325938753170457216", role: "Triple star candidate, G = 11.7, outer orbit 231 days" },
+      { sourceId: "2950766334789742080", role: "Triple star candidate, G = 12.8, outer orbit 116 days" },
+    ],
+  },
+  {
     slug: "drip-finds-2026-12-27",
     relPath: "results/drip-finds-2026-12-27/README.md",
     kind: "Discovery release",
