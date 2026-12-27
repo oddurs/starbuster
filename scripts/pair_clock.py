@@ -76,12 +76,13 @@ def spectrum(curves: list[tuple[np.ndarray, np.ndarray]], freqs: np.ndarray) -> 
     """Sum over sectors of the normalised power at each frequency."""
     power = np.zeros(len(freqs))
     step = freqs[1] - freqs[0]
+    block = 64
     for t, x in curves:
-        base = np.exp(-2j * np.pi * freqs[0] * t) * x
-        turn = np.exp(-2j * np.pi * step * t)
-        for i in range(len(freqs)):
-            power[i] += 2 * abs(base.sum()) ** 2 / (len(t) * np.var(x))
-            base *= turn
+        since = t - t[0]
+        near = np.exp(-2j * np.pi * step * np.arange(block)[:, None] * since)
+        for i in range(0, len(freqs), block):
+            sums = near[: len(freqs) - i] @ (np.exp(-2j * np.pi * freqs[i] * since) * x)
+            power[i : i + block] += 2 * abs(sums) ** 2 / (len(t) * np.var(x))
     return power
 
 
@@ -126,6 +127,12 @@ def harmonic_power(chunks: Chunks, freq: float, late: np.ndarray, offsets: np.nd
         chunks._replace(total=np.where(np.arange(_HARMONICS)[:, None] == k, chunks.total, 0)) for k in range(_HARMONICS)
     ]
     return np.array([coherent_power(c, freq, np.array([offset]), late)[0] for c in single])
+
+
+def offset_grid(chunks: Chunks) -> np.ndarray:
+    """Frequency offsets fine enough for the highest harmonic over the whole time span."""
+    width = 0.15 / 27.0
+    return np.arange(-width, width, 1.0 / (3 * _HARMONICS * float(np.ptp(chunks.time))))
 
 
 def best_offset(chunks: Chunks, freq: float, offsets: np.ndarray, late: np.ndarray) -> tuple[float, float]:
@@ -240,8 +247,7 @@ def time_signal(
     """Compare the places that the signal can come from, and measure r = M1/M2 when it is free."""
     chunks = fold_chunks(curves, freq)
     span = float(np.ptp(chunks.time))
-    width = 0.15 / 27.0
-    offsets = np.arange(-width, width, 1.0 / (3 * _HARMONICS * span))
+    offsets = offset_grid(chunks)
     expected = float(orbit["m1"]) / float(orbit["m2"])
 
     def best_power(ratio: float, late: np.ndarray) -> float:

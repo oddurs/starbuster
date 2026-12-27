@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1636" width="1000" height="1636">
+<title>Mass ratio from each signal of the companions with several signals</title>
+<desc>Each point uses one pulsation or eclipse signal. The line is the ratio expected from light.</desc>
+<rect width="1000" height="1636" fill="white"/><g fill="#203447" font-family="Arial, sans-serif">
+<circle cx="26" cy="28" r="4.5"/><text x="40" y="33" font-size="13">Mass ratio from the timing of one signal</text><path d="M330 18v20" stroke="#2a78d6" stroke-width="2.5"/><text x="342" y="33" font-size="13">Ratio expected from the light of both stars</text>
+<path d="M270.0 66V1578.0" stroke="#e3e8ee"/><text x="270.0" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0</text>
+<path d="M386.7 66V1578.0" stroke="#e3e8ee"/><text x="386.7" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">0.5</text>
+<path d="M503.3 66V1578.0" stroke="#e3e8ee"/><text x="503.3" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1</text>
+<path d="M620.0 66V1578.0" stroke="#e3e8ee"/><text x="620.0" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">1.5</text>
+<path d="M736.7 66V1578.0" stroke="#e3e8ee"/><text x="736.7" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">2</text>
+<path d="M853.3 66V1578.0" stroke="#e3e8ee"/><text x="853.3" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">2.5</text>
+<path d="M970.0 66V1578.0" stroke="#e3e8ee"/><text x="970.0" y="1598.0" font-size="12" text-anchor="middle" fill="#5b6b7a">3</text>
+<text x="20" y="91" font-size="13" font-weight="600">TYC 6563-741-1</text>
+<text x="256.0" y="91" font-size="12" text-anchor="end" fill="#5b6b7a">2.53 h</text><path d="M498.0 86.0H594.7" stroke="#203447" stroke-width="1.5"/><circle cx="546.4" cy="86.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="113" font-size="12" text-anchor="end" fill="#5b6b7a">2.80 h</text><path d="M447.7 108.0H579.0" stroke="#203447" stroke-width="1.5"/><circle cx="513.4" cy="108.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="135" font-size="12" text-anchor="end" fill="#5b6b7a">2.70 h</text><path d="M503.9 130.0H557.2" stroke="#203447" stroke-width="1.5"/><circle cx="530.5" cy="130.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="157" font-size="12" text-anchor="end" fill="#5b6b7a">2.06 h</text><path d="M548.4 152.0H631.8" stroke="#203447" stroke-width="1.5"/><circle cx="590.1" cy="152.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="179" font-size="12" text-anchor="end" fill="#5b6b7a">1.99 h</text><path d="M539.5 174.0H585.5" stroke="#203447" stroke-width="1.5"/><circle cx="562.5" cy="174.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="201" font-size="12" text-anchor="end" fill="#5b6b7a">2.47 h</text><path d="M503.5 196.0H562.3" stroke="#203447" stroke-width="1.5"/><circle cx="532.9" cy="196.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M560.9 77.0V205.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 214.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="237" font-size="13" font-weight="600">TYC 4603-1480-1</text>
+<text x="256.0" y="237" font-size="12" text-anchor="end" fill="#5b6b7a">1.84 h</text><path d="M542.9 232.0H559.1" stroke="#203447" stroke-width="1.5"/><circle cx="551.0" cy="232.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="259" font-size="12" text-anchor="end" fill="#5b6b7a">2.62 h</text><path d="M539.5 254.0H566.3" stroke="#203447" stroke-width="1.5"/><circle cx="552.9" cy="254.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="281" font-size="12" text-anchor="end" fill="#5b6b7a">2.23 h</text><path d="M542.8 276.0H565.0" stroke="#203447" stroke-width="1.5"/><circle cx="553.9" cy="276.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="303" font-size="12" text-anchor="end" fill="#5b6b7a">2.35 h</text><path d="M542.6 298.0H570.4" stroke="#203447" stroke-width="1.5"/><circle cx="556.5" cy="298.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="325" font-size="12" text-anchor="end" fill="#5b6b7a">2.52 h</text><path d="M553.2 320.0H581.7" stroke="#203447" stroke-width="1.5"/><circle cx="567.5" cy="320.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="347" font-size="12" text-anchor="end" fill="#5b6b7a">3.03 h</text><path d="M536.0 342.0H571.8" stroke="#203447" stroke-width="1.5"/><circle cx="553.9" cy="342.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M566.4 223.0V351.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 360.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="383" font-size="13" font-weight="600">HIP 109883</text>
+<text x="256.0" y="383" font-size="12" text-anchor="end" fill="#5b6b7a">1.99 h</text><path d="M457.1 378.0H550.9" stroke="#203447" stroke-width="1.5"/><circle cx="504.0" cy="378.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="405" font-size="12" text-anchor="end" fill="#5b6b7a">1.57 h</text><path d="M438.1 400.0H535.5" stroke="#203447" stroke-width="1.5"/><circle cx="486.8" cy="400.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="427" font-size="12" text-anchor="end" fill="#5b6b7a">1.70 h</text><path d="M443.5 422.0H529.8" stroke="#203447" stroke-width="1.5"/><circle cx="486.6" cy="422.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="449" font-size="12" text-anchor="end" fill="#5b6b7a">1.20 h</text><path d="M454.9 444.0H540.7" stroke="#203447" stroke-width="1.5"/><circle cx="497.8" cy="444.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="471" font-size="12" text-anchor="end" fill="#5b6b7a">1.86 h</text><path d="M424.1 466.0H536.7" stroke="#203447" stroke-width="1.5"/><circle cx="480.4" cy="466.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M560.6 369.0V475.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 484.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="507" font-size="13" font-weight="600">TYC 7659-2519-1</text>
+<text x="256.0" y="507" font-size="12" text-anchor="end" fill="#5b6b7a">1.95 h</text><path d="M536.1 502.0H557.1" stroke="#203447" stroke-width="1.5"/><circle cx="546.6" cy="502.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="529" font-size="12" text-anchor="end" fill="#5b6b7a">2.25 h</text><path d="M519.7 524.0H556.4" stroke="#203447" stroke-width="1.5"/><circle cx="538.0" cy="524.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="551" font-size="12" text-anchor="end" fill="#5b6b7a">1.88 h</text><path d="M507.5 546.0H577.7" stroke="#203447" stroke-width="1.5"/><circle cx="542.6" cy="546.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="573" font-size="12" text-anchor="end" fill="#5b6b7a">1.91 h</text><path d="M518.2 568.0H563.2" stroke="#203447" stroke-width="1.5"/><circle cx="540.7" cy="568.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="595" font-size="12" text-anchor="end" fill="#5b6b7a">1.82 h</text><path d="M518.9 590.0H561.2" stroke="#203447" stroke-width="1.5"/><circle cx="540.0" cy="590.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M558.6 493.0V599.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 608.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="631" font-size="13" font-weight="600">HIP 88279</text>
+<text x="256.0" y="631" font-size="12" text-anchor="end" fill="#5b6b7a">2.11 h</text><path d="M466.6 626.0H555.8" stroke="#203447" stroke-width="1.5"/><circle cx="511.2" cy="626.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="653" font-size="12" text-anchor="end" fill="#5b6b7a">2.31 h</text><path d="M599.2 648.0H728.9" stroke="#203447" stroke-width="1.5"/><circle cx="664.1" cy="648.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="675" font-size="12" text-anchor="end" fill="#5b6b7a">2.35 h</text><path d="M490.1 670.0H587.9" stroke="#203447" stroke-width="1.5"/><circle cx="539.0" cy="670.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="697" font-size="12" text-anchor="end" fill="#5b6b7a">1.81 h</text><path d="M475.6 692.0H570.3" stroke="#203447" stroke-width="1.5"/><circle cx="523.0" cy="692.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M558.3 617.0V701.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 710.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="733" font-size="13" font-weight="600">TYC 5978-128-1</text>
+<text x="256.0" y="733" font-size="12" text-anchor="end" fill="#5b6b7a">2.62 h</text><path d="M571.7 728.0H732.9" stroke="#203447" stroke-width="1.5"/><circle cx="652.3" cy="728.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="755" font-size="12" text-anchor="end" fill="#5b6b7a">1.84 h</text><path d="M437.2 750.0H497.8" stroke="#203447" stroke-width="1.5"/><circle cx="467.5" cy="750.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="777" font-size="12" text-anchor="end" fill="#5b6b7a">3.42 h</text><path d="M536.6 772.0H644.4" stroke="#203447" stroke-width="1.5"/><circle cx="590.5" cy="772.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="799" font-size="12" text-anchor="end" fill="#5b6b7a">2.63 h</text><path d="M451.2 794.0H574.1" stroke="#203447" stroke-width="1.5"/><circle cx="512.7" cy="794.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M561.9 719.0V803.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 812.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="835" font-size="13" font-weight="600">TYC 3559-2764-1</text>
+<text x="256.0" y="835" font-size="12" text-anchor="end" fill="#5b6b7a">2.00 h</text><path d="M701.9 830.0H900.7" stroke="#203447" stroke-width="1.5"/><circle cx="801.3" cy="830.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="857" font-size="12" text-anchor="end" fill="#5b6b7a">1.53 h</text><path d="M731.3 852.0H865.1" stroke="#203447" stroke-width="1.5"/><circle cx="798.2" cy="852.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="879" font-size="12" text-anchor="end" fill="#5b6b7a">2.03 h</text><path d="M784.3 874.0H926.7" stroke="#203447" stroke-width="1.5"/><circle cx="855.5" cy="874.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M772.1 821.0V883.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 892.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="915" font-size="13" font-weight="600">TYC 4470-525-1</text>
+<text x="256.0" y="915" font-size="12" text-anchor="end" fill="#5b6b7a">7.55 h</text><path d="M486.8 910.0H545.1" stroke="#203447" stroke-width="1.5"/><circle cx="515.9" cy="910.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="937" font-size="12" text-anchor="end" fill="#5b6b7a">2.60 h</text><path d="M485.8 932.0H526.3" stroke="#203447" stroke-width="1.5"/><circle cx="506.0" cy="932.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="959" font-size="12" text-anchor="end" fill="#5b6b7a">3.55 h</text><path d="M503.8 954.0H575.4" stroke="#203447" stroke-width="1.5"/><circle cx="539.6" cy="954.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M516.7 901.0V963.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 972.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="995" font-size="13" font-weight="600">TYC 9433-553-1</text>
+<text x="256.0" y="995" font-size="12" text-anchor="end" fill="#5b6b7a">1.64 h</text><path d="M504.8 990.0H684.7" stroke="#203447" stroke-width="1.5"/><circle cx="594.7" cy="990.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1017" font-size="12" text-anchor="end" fill="#5b6b7a">1.63 h</text><path d="M518.3 1012.0H611.5" stroke="#203447" stroke-width="1.5"/><circle cx="564.9" cy="1012.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1039" font-size="12" text-anchor="end" fill="#5b6b7a">1.84 h</text><path d="M624.5 1034.0H729.3" stroke="#203447" stroke-width="1.5"/><circle cx="676.9" cy="1034.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M573.2 981.0V1043.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1052.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1075" font-size="13" font-weight="600">HIP 111046</text>
+<text x="256.0" y="1075" font-size="12" text-anchor="end" fill="#5b6b7a">8.34 h</text><path d="M388.9 1070.0H436.0" stroke="#203447" stroke-width="1.5"/><circle cx="412.5" cy="1070.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1097" font-size="12" text-anchor="end" fill="#5b6b7a">5.13 h</text><path d="M398.5 1092.0H453.2" stroke="#203447" stroke-width="1.5"/><circle cx="425.9" cy="1092.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M440.2 1061.0V1101.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1110.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1133" font-size="13" font-weight="600">HIP 70154</text>
+<text x="256.0" y="1133" font-size="12" text-anchor="end" fill="#5b6b7a">4.22 h</text><path d="M479.3 1128.0H538.6" stroke="#203447" stroke-width="1.5"/><circle cx="508.9" cy="1128.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1155" font-size="12" text-anchor="end" fill="#5b6b7a">3.27 h</text><path d="M520.9 1150.0H569.7" stroke="#203447" stroke-width="1.5"/><circle cx="545.3" cy="1150.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M543.4 1119.0V1159.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1168.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1191" font-size="13" font-weight="600">TYC 7110-949-1</text>
+<text x="256.0" y="1191" font-size="12" text-anchor="end" fill="#5b6b7a">1.33 h</text><path d="M595.8 1186.0H694.8" stroke="#203447" stroke-width="1.5"/><circle cx="645.3" cy="1186.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1213" font-size="12" text-anchor="end" fill="#5b6b7a">1.37 h</text><path d="M571.2 1208.0H693.1" stroke="#203447" stroke-width="1.5"/><circle cx="632.1" cy="1208.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M612.3 1177.0V1217.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1226.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1249" font-size="13" font-weight="600">TYC 3572-1551-1</text>
+<text x="256.0" y="1249" font-size="12" text-anchor="end" fill="#5b6b7a">2.79 h</text><path d="M501.9 1244.0H538.8" stroke="#203447" stroke-width="1.5"/><circle cx="520.3" cy="1244.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1271" font-size="12" text-anchor="end" fill="#5b6b7a">1.85 h</text><path d="M512.5 1266.0H541.3" stroke="#203447" stroke-width="1.5"/><circle cx="526.9" cy="1266.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M578.8 1235.0V1275.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1284.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1307" font-size="13" font-weight="600">HD 281342</text>
+<text x="256.0" y="1307" font-size="12" text-anchor="end" fill="#5b6b7a">2.85 h</text><path d="M482.7 1302.0H526.3" stroke="#203447" stroke-width="1.5"/><circle cx="504.5" cy="1302.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1329" font-size="12" text-anchor="end" fill="#5b6b7a">1.38 h</text><path d="M480.5 1324.0H499.3" stroke="#203447" stroke-width="1.5"/><circle cx="489.9" cy="1324.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M494.5 1293.0V1333.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1342.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1365" font-size="13" font-weight="600">TYC 8618-1271-1</text>
+<text x="256.0" y="1365" font-size="12" text-anchor="end" fill="#5b6b7a">2.08 h</text><path d="M590.6 1360.0H724.5" stroke="#203447" stroke-width="1.5"/><circle cx="657.5" cy="1360.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1387" font-size="12" text-anchor="end" fill="#5b6b7a">1.83 h</text><path d="M616.8 1382.0H696.0" stroke="#203447" stroke-width="1.5"/><circle cx="656.4" cy="1382.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M519.9 1351.0V1391.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1400.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1423" font-size="13" font-weight="600">TYC 8944-1235-1</text>
+<text x="256.0" y="1423" font-size="12" text-anchor="end" fill="#5b6b7a">1.94 h</text><path d="M466.1 1418.0H518.0" stroke="#203447" stroke-width="1.5"/><circle cx="492.1" cy="1418.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1445" font-size="12" text-anchor="end" fill="#5b6b7a">2.59 h</text><path d="M464.0 1440.0H520.3" stroke="#203447" stroke-width="1.5"/><circle cx="492.2" cy="1440.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M508.4 1409.0V1449.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1458.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1481" font-size="13" font-weight="600">TYC 8154-6826-1</text>
+<text x="256.0" y="1481" font-size="12" text-anchor="end" fill="#5b6b7a">2.20 h</text><path d="M489.4 1476.0H686.6" stroke="#203447" stroke-width="1.5"/><circle cx="588.0" cy="1476.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1503" font-size="12" text-anchor="end" fill="#5b6b7a">2.11 h</text><path d="M501.2 1498.0H614.0" stroke="#203447" stroke-width="1.5"/><circle cx="557.6" cy="1498.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M598.3 1467.0V1507.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1516.0H970.0" stroke="#e3e8ee"/>
+<text x="20" y="1539" font-size="13" font-weight="600">TYC 8993-645-1</text>
+<text x="256.0" y="1539" font-size="12" text-anchor="end" fill="#5b6b7a">3.26 h</text><path d="M526.7 1534.0H638.0" stroke="#203447" stroke-width="1.5"/><circle cx="582.4" cy="1534.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<text x="256.0" y="1561" font-size="12" text-anchor="end" fill="#5b6b7a">3.43 h</text><path d="M562.1 1556.0H657.8" stroke="#203447" stroke-width="1.5"/><circle cx="609.9" cy="1556.0" r="4.5" fill="#203447" stroke="white" stroke-width="1.5"/>
+<path d="M482.6 1525.0V1565.0" stroke="#2a78d6" stroke-width="2.5"/>
+<path d="M20 1574.0H970.0" stroke="#e3e8ee"/>
+<text x="620.0" y="1624" font-size="13" text-anchor="middle" fill="#5b6b7a">Mass of the visible star / mass of the companion</text></g></svg>

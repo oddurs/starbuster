@@ -7,6 +7,10 @@ A steady signal is a clock. When its source moves away from us, the signal arriv
 the delay of each star is known before we look. The visible star and its companion move in opposite directions. Their
 delays therefore have opposite signs. This test needs no eclipse.
 
+> **Correction, 27 December 2026.** The [follow-up run](../multi-clock-2026-12-27/README.md) withdraws one of the 101
+> systems, `5534054370086140160`. Its cycle count is ambiguous, and its ratio changes sign after a small change of the
+> frequency. The numbers below are those of the first run.
+
 ## Results
 
 1. **101 companions carry a clock that follows the Gaia orbit.** We timed 11,108 systems with TESS. The signal comes from
