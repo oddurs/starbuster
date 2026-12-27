@@ -1,0 +1,15 @@
+[Unit]
+Description=Starbuster: search the next stars for eclipses
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Code/starnoodle
+Environment=PYTHONPATH=. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+ExecStart=%h/Code/starnoodle/.venv/bin/python -m scripts.drip run
+# The computer is shared. This job must give way to all other work.
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=10
+CPUQuota=100%
+MemoryMax=2G
+TimeoutStartSec=12min

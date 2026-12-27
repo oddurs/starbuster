@@ -1,0 +1,10 @@
+[Unit]
+Description=Starbuster: search the next stars every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

@@ -60,7 +60,8 @@ def pair_orbits(table: pd.DataFrame) -> pd.DataFrame:
     return order.drop_duplicates("source_id").drop(columns=["_rank", "v_source_id"])
 
 
-def read(job: tuple[str, int]) -> pd.DataFrame:
+def read(job: tuple[str, int], pair: bool = True) -> pd.DataFrame:
+    """Orbits of one archive file: one row per star with both kinds of orbit, or all rows if ``pair`` is false."""
     import pyarrow.parquet as pq
 
     url, size = job
@@ -87,7 +88,8 @@ def read(job: tuple[str, int]) -> pd.DataFrame:
                     for first, stop in blocks:
                         buffer.seek(first)
                         buffer.write(_chunk(session, url, size, first, stop))
-                    return pair_orbits(pq.ParquetFile(buffer, metadata=meta).read(columns=_COLUMNS).to_pandas())
+                    table = pq.ParquetFile(buffer, metadata=meta).read(columns=_COLUMNS).to_pandas()
+                    return pair_orbits(table) if pair else table
             except (requests.RequestException, ValueError):
                 if attempt == 3:
                     raise
