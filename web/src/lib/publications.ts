@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "eclipse-calendar-run-2026-12-27",
+    relPath: "results/eclipse-calendar-2026-12-27/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "eclipse-calendar-2026-12-27",
+    summary:
+      "Pixel test, eclipse times and a 2027 calendar for the 163 eclipsing stars without an earlier record in our search.",
+    fallbackDate: "2026-12-27",
+  },
+  {
     slug: "predicted-eclipses-run-2026-12-27",
     relPath: "results/predicted-eclipses-2026-12-27/README.md",
     documentType: "Release report",
