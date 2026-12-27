@@ -203,6 +203,7 @@ function walkMarkdownFiles(dir: string, repoRoot: string, out: string[]): void {
 
 const RUN_PRIORITY: Record<string, number> = {
   "results/predicted-eclipses-2026-12-27/README.md": -2,
+  "results/deep-timing-2026-12-27/README.md": -1.5,
   "results/multi-clock-2026-12-27/README.md": -1,
   "results/pair-clock-2026-12-25/README.md": 0,
   "results/orbit-census-2026-12-25/README.md": 1,

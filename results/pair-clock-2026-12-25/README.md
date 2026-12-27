@@ -10,6 +10,10 @@ delays therefore have opposite signs. This test needs no eclipse.
 > **Correction, 27 December 2026.** The [follow-up run](../multi-clock-2026-12-27/README.md) withdraws one of the 101
 > systems, `5534054370086140160`. Its cycle count is ambiguous, and its ratio changes sign after a small change of the
 > frequency. The numbers below are those of the first run.
+>
+> The [phase test](../deep-timing-2026-12-27/README.md) makes 8 more systems doubtful: `1404013779586943488`,
+> `1971407619728314496`, `2066093953320470784`, `3342219064417130496`, `4714104568778128256`, `5364879559665964416`,
+> `5437474574366697088` and `5606631620809206912`. Their signals fit the orbit better at another phase.
 
 ## Results
 
