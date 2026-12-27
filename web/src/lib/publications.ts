@@ -435,6 +435,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-12",
   },
   {
+    slug: "drip-finds-run-2026-12-27",
+    relPath: "results/drip-finds-2026-12-27/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "drip-finds-2026-12-27",
+    summary:
+      "A triple star candidate with an event near 22 January 2027, and 35 more eclipsing stars from the drip engine.",
+    fallbackDate: "2026-12-27",
+  },
+  {
     slug: "eclipse-calendar-run-2026-12-27",
     relPath: "results/eclipse-calendar-2026-12-27/README.md",
     documentType: "Release report",

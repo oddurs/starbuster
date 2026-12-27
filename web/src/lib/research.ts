@@ -97,6 +97,26 @@ interface CuratedPostSpec {
 
 const CURATED_POSTS: readonly CuratedPostSpec[] = [
   {
+    slug: "drip-finds-2026-12-27",
+    relPath: "results/drip-finds-2026-12-27/README.md",
+    kind: "Discovery release",
+    featured: true,
+    order: -3,
+    summary:
+      "A candidate for three stars that all eclipse, with the next event near 22 January 2027, and 35 more eclipsing stars in no catalogue that we searched.",
+    keyTakeaways: [
+      "Gaia DR4 2950766334789742080 has small dips each 8.68 days and a group of three larger dips on the date that its 116-day Gaia orbit predicts.",
+      "ZTF saw a dip of the same size 13 orbits later, in two colours.",
+      "The next group of dips is expected on 22 January 2027, with an error of about one day.",
+      "51 of 1,268 stars dip on the predicted date, against an average of 1.7 on wrong dates.",
+    ],
+    tags: ["triple stars", "eclipsing binaries", "TESS", "ZTF", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "2950766334789742080", role: "Triple star candidate, G = 12.8, outer orbit 116 days" },
+      { sourceId: "6628047686430516480", role: "G = 9.4, 211-day orbit" },
+    ],
+  },
+  {
     slug: "eclipse-calendar-2026-12-27",
     relPath: "results/eclipse-calendar-2026-12-27/README.md",
     kind: "Discovery release",
