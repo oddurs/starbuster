@@ -91,25 +91,34 @@ def joint_fakes(signals: list[tuple[float, Curves, float]], orbit: dict[str, Any
 
 def joint_grade(row: dict[str, Any]) -> str:
     """The limits of the single-signal rule, applied to the sum over at least two signals that each prefer the
-    companion."""
-    passed = row["joint_static"] > 25 and row["joint_host"] > 25 and row["joint_static"] > row["joint_mirror"]
-    return "confirmed" if passed and row["supporting"] >= 2 and row["joint_fake_rate"] <= 0.05 else ""
+    companion. The grade "reversed" means that the reversed orbit passes the same limits."""
+    pair, mirror, host = row["joint_static"], row["joint_mirror"], row["joint_static"] - row["joint_host"]
+    if min(pair, pair - host) > 25 and pair > mirror:
+        return "confirmed" if row["supporting"] >= 2 and row["joint_fake_rate"] <= 0.05 else ""
+    if min(mirror, mirror - host) > 25 and mirror > pair:
+        return "reversed" if row["opposing"] >= 2 and row["joint_mirror_fake_rate"] <= 0.05 else ""
+    return ""
 
 
 def passes(row: dict[str, Any], sign: int = 1) -> bool:
-    """The single-signal rule, with a mass ratio near the one from the census. A sign of -1 tests the reversed orbit,
-    which estimates the false detections."""
+    """The single-signal rule, with a mass ratio near the one from the census.
+
+    A sign of -1 applies the same limits to the reversed orbit, which estimates the false detections. That signal must
+    also beat the visible star, because a visible star that pulsates has a negative ratio too.
+    """
     ratio = sign * row.get("r", np.nan) / row["r_expected"]
     if not 0.4 < ratio < 2.5:
         return False
     if sign > 0:
         return str(row["grade"]).startswith("confirmed")
     mirror = row["mirror_over_static"]
+    host = row["pair_over_static"] - row["pair_over_host"]
     return bool(
         mirror > 25
+        and mirror - host > 25
         and mirror > row["pair_over_static"]
+        and row["mirror_fake_rate"] <= 0.05
         and -row["r"] > 3 * row["r_error"]
-        and row["grade"] != "visible star signal"
     )
 
 
@@ -137,12 +146,17 @@ def survey_star(job: tuple[dict[str, Any], Path]) -> list[dict[str, Any]]:
         "joint_host": sum(r["pair_over_host"] for r in rows),
         "joint_mirror": sum(r["mirror_over_static"] for r in rows),
         "supporting": sum(r["pair_over_static"] > 6 and r["pair_over_host"] > 6 for r in rows),
-        "opposing": sum(r["mirror_over_static"] > 6 for r in rows),
+        "opposing": sum(
+            min(r["mirror_over_static"], r["mirror_over_static"] - r["pair_over_static"] + r["pair_over_host"]) > 6
+            for r in rows
+        ),
         "joint_fake_rate": np.nan,
+        "joint_mirror_fake_rate": np.nan,
     }
-    if len(rows) > 1 and joint["joint_static"] > 16:
+    if len(rows) > 1 and max(joint["joint_static"], joint["joint_mirror"]) > 16:
         fakes = joint_fakes(used, orbit)
         joint["joint_fake_rate"] = float((1 + (fakes >= joint["joint_static"]).sum()) / (1 + len(fakes)))
+        joint["joint_mirror_fake_rate"] = float((1 + (fakes >= joint["joint_mirror"]).sum()) / (1 + len(fakes)))
     joint["joint_grade"] = joint_grade(joint)
     return [{**row, **joint} for row in rows]
 
@@ -167,7 +181,7 @@ def main() -> None:
     table.to_csv(args.out, index=False)
     print(f"{table['source_id'].nunique()} stars, {len(table)} signals")
     print(table.groupby("rank")[["confirmed", "reversed"]].sum().to_string())
-    print("Joint:", table[table["joint_grade"] == "confirmed"]["source_id"].nunique())
+    print("Joint:", table.drop_duplicates("source_id")["joint_grade"].value_counts().to_dict())
 
 
 if __name__ == "__main__":

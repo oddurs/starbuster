@@ -445,6 +445,16 @@ const TECHNICAL_REPORT_SPECS: readonly TechnicalReportSpec[] = [
     fallbackDate: "2026-12-27",
   },
   {
+    slug: "deep-timing-run-2026-12-27",
+    relPath: "results/deep-timing-2026-12-27/README.md",
+    documentType: "Release report",
+    statusLabel: "Tracked discovery report",
+    researchSlug: "deep-timing-2026-12-27",
+    summary:
+      "TESS timing of 31,643 stars with lighter companions, with 15 companion signals that fit the Gaia DR4 orbit at the measured phase.",
+    fallbackDate: "2026-12-27",
+  },
+  {
     slug: "multi-clock-run-2026-12-27",
     relPath: "results/multi-clock-2026-12-27/README.md",
     documentType: "Release report",

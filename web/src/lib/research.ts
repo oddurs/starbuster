@@ -117,6 +117,26 @@ const CURATED_POSTS: readonly CuratedPostSpec[] = [
     ],
   },
   {
+    slug: "deep-timing-2026-12-27",
+    relPath: "results/deep-timing-2026-12-27/README.md",
+    kind: "Discovery release",
+    featured: false,
+    order: -1.5,
+    summary:
+      "Times 31,643 more stars with lighter companions and adds a stronger test. 15 signals follow the companion at the orbit phase that Gaia measured.",
+    keyTakeaways: [
+      "15 of 25 stars pass a new test: the signal must fit the orbit best at the phase that Gaia measured.",
+      "The naked-eye star HR 6826 has four such signals, but a normal companion of its mass does not pulsate so fast.",
+      "The companion of HR 6826 should cross in front of the star on 10 January 2028, plus or minus 3 days.",
+      "Below 0.9 Msun the method does not work well: 4 stars pass and 4 pass with the orbit reversed.",
+    ],
+    tags: ["pulsating companions", "delta Scuti", "light travel time", "TESS", "Gaia DR4"],
+    relatedSources: [
+      { sourceId: "2109179141088143232", role: "HR 6826, four signals, mass ratio 2.37 ± 0.13" },
+      { sourceId: "5287084198549723392", role: "Giant with a pulsating companion, 3,130-day orbit" },
+    ],
+  },
+  {
     slug: "multi-clock-2026-12-27",
     relPath: "results/multi-clock-2026-12-27/README.md",
     kind: "Discovery release",

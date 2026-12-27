@@ -48,7 +48,15 @@ class TestSignals(unittest.TestCase):
         self.assertAlmostEqual(rows[1]["r"], 0.9, delta=3 * rows[1]["r_error"])
 
 
-_GOOD = {"joint_static": 40.0, "joint_host": 90.0, "joint_mirror": -50.0, "supporting": 2, "joint_fake_rate": 0.01}
+_GOOD = {
+    "joint_static": 40.0,
+    "joint_host": 90.0,
+    "joint_mirror": -50.0,
+    "supporting": 2,
+    "opposing": 0,
+    "joint_fake_rate": 0.01,
+    "joint_mirror_fake_rate": 1.0,
+}
 
 
 class TestJointGrade(unittest.TestCase):
@@ -64,16 +72,26 @@ class TestJointGrade(unittest.TestCase):
         ):
             self.assertEqual(multi.joint_grade({**_GOOD, **change}), "", change)
 
+    def test_the_reversed_orbit_must_pass_the_same_limits(self):
+        back = {**_GOOD, "joint_static": -50.0, "joint_host": -40.0, "joint_mirror": 40.0}
+        back |= {"supporting": 0, "opposing": 2, "joint_mirror_fake_rate": 0.01}
+        self.assertEqual(multi.joint_grade(back), "reversed")
+        for change in ({"joint_host": -70.0}, {"opposing": 1}, {"joint_mirror_fake_rate": 0.2}, {"joint_mirror": 24.0}):
+            self.assertEqual(multi.joint_grade({**back, **change}), "", change)
+
     def test_a_signal_needs_a_plausible_mass_ratio(self):
         row = {"grade": "confirmed pair", "r": 0.9, "r_error": 0.1, "r_expected": 0.8}
-        row |= {"pair_over_static": 40.0, "mirror_over_static": -30.0}
+        row |= {"pair_over_static": 40.0, "pair_over_host": 60.0, "mirror_over_static": -30.0}
         self.assertTrue(multi.passes(row))
         self.assertFalse(multi.passes({**row, "r": 7.0}))
         self.assertFalse(multi.passes(row, -1))
         back = {**row, "grade": "", "r": -0.9, "pair_over_static": -30.0, "mirror_over_static": 40.0}
+        back |= {"pair_over_host": -20.0, "mirror_fake_rate": 0.01}
         self.assertTrue(multi.passes(back, -1))
         self.assertFalse(multi.passes({**back, "r": -9.0}, -1))
-        self.assertFalse(multi.passes({**back, "grade": "visible star signal"}, -1))
+        self.assertFalse(multi.passes({**back, "mirror_fake_rate": 0.2}, -1))
+        # The visible star explains this signal as well as the reversed orbit does.
+        self.assertFalse(multi.passes({**back, "pair_over_host": -65.0}, -1))
 
 
 class TestCommonRatio(unittest.TestCase):

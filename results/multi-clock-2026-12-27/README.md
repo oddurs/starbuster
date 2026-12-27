@@ -4,6 +4,11 @@ The [first timing run](../pair-clock-2026-12-25/README.md) followed the stronges
 companions whose signal arrives early and late as the Gaia orbit requires. This run follows up to six signals per star. A
 pulsating companion has several frequencies, and each one is a separate clock on the same orbit.
 
+> **Correction, 27 December 2026.** A later [phase test](../deep-timing-2026-12-27/README.md) makes 5 of the 31 new
+> companions doubtful: `5229828706785568000`, `5258403643912366464`, `5504223073427974272`, `5523999508042091648` and
+> `5604780623039220864`. Their signals fit the orbit better at another phase. The 18 companions with several clocks are not
+> in this list.
+
 ## Results
 
 1. **18 companions have two to six clocks that agree.** Each clock gives its own ratio of the two masses. No system has a
