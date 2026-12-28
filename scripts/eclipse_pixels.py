@@ -19,6 +19,8 @@ from astropy.io import fits
 from astropy.wcs import WCS
 from scipy.optimize import least_squares
 
+from scripts.tess_fetch import get_file, rows_of
+
 _CUT = "https://mast.stsci.edu/tesscut/api/v0.1/astrocut"
 _TIC = "https://mast.stsci.edu/api/v0/invoke"
 _SIZE = 11  # pixels on each side of an image
@@ -57,13 +59,9 @@ def neighbours(ra: float, dec: float) -> list[tuple[float, float, float]]:
         "pagesize": 2000,
         "params": {"ra": ra, "dec": dec, "radius": _REACH * _PIXEL / 3600},
     }
-    for attempt in range(4):
-        reply = requests.get(_TIC, params={"request": json.dumps(query)}, timeout=60)
-        if reply.ok:
-            return [(r["ra"], r["dec"], r["Tmag"]) for r in reply.json()["data"] if r["Tmag"] is not None]
-        time.sleep(5 * (attempt + 1))
-    reply.raise_for_status()
-    raise AssertionError("unreachable")
+    with requests.Session() as session:
+        rows = rows_of(lambda: get_file(session, _TIC, params={"request": json.dumps(query)}), "data")
+    return [(r["ra"], r["dec"], r["Tmag"]) for r in rows if r["Tmag"] is not None]
 
 
 def missing_light(times: np.ndarray, images: np.ndarray, middle: float, width: float) -> tuple[np.ndarray, np.ndarray]:

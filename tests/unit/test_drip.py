@@ -119,6 +119,27 @@ class DripTest(unittest.TestCase):
         self.assertEqual(self._state("1"), "ready")
         self.assertEqual(self.db.execute("SELECT note FROM runs").fetchone()[0], "1 stars not fetched")
 
+    def test_only_a_star_that_fails_alone_leaves_the_queue(self) -> None:
+        def broken_for(names: str) -> Any:
+            def fetch(star: dict[str, Any], out: Path, *rest: Any) -> dict[str, Any]:
+                if star["source_id"] in names:
+                    raise requests.ConnectionError("down")
+                return self._fetch(star, out, *rest)
+
+            return fetch
+
+        def tries() -> int:
+            return int(self.db.execute("SELECT tries FROM stars WHERE source_id = '1'").fetchone()[0])
+
+        for name in "123":
+            self._add(name, "ready", 0.5)
+        self._run(broken_for("12"), [_row(0.0, False)])
+        self.assertEqual(tries(), 0)
+        self._add("4", "ready", 0.5)
+        self._add("5", "ready", 0.5)
+        self._run(broken_for("1"), [_row(0.0, False)])
+        self.assertEqual(tries(), 1)
+
     def test_a_table_without_a_row_is_no_entry(self) -> None:
         self.assertEqual(drip.entries(_VIZIER_REPLY), ["B/vsx/vsx"])
 
