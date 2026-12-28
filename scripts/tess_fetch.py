@@ -6,6 +6,7 @@ import argparse
 import io
 import json
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -55,7 +56,7 @@ def read_light_curve(content: bytes, bin_seconds: float = _BIN_SECONDS) -> tuple
     return times + zero, flux / np.median(flux) if len(flux) else flux
 
 
-def _get(session: requests.Session, url: str, **kwargs: Any) -> requests.Response | None:
+def get_file(session: requests.Session, url: str, **kwargs: Any) -> requests.Response | None:
     """Return the response, or None when the file does not exist."""
     for attempt in range(4):
         try:
@@ -71,11 +72,27 @@ def _get(session: requests.Session, url: str, **kwargs: Any) -> requests.Respons
     raise AssertionError("unreachable")
 
 
+def rows_of(get: Callable[[], requests.Response | None], key: str, wait: float = 3.0) -> list[dict[str, Any]]:
+    """Rows of an archive reply. When the archive is busy, it sends status 200 and a message without rows."""
+    message = ""
+    for attempt in range(3):
+        if attempt:
+            time.sleep(wait * attempt)
+        response = get()
+        if response is None:
+            return []
+        reply = response.json()
+        if key in reply:
+            return list(reply[key])
+        message = f"{reply.get('status')}: {reply.get('msg')}"
+    raise requests.RequestException(f"The TESS archive sent no {key}. {message:.200}")
+
+
 def find_tic(session: requests.Session, ra: float, dec: float, g_mag: float) -> dict[str, Any] | None:
     """The TIC star within 10 arcsec whose brightness fits. Returns its ID, magnitude and contamination ratio."""
     request = {"service": "Mast.Catalogs.Tic.Cone", "params": {"ra": ra, "dec": dec, "radius": 10 / 3600}}
-    response = _get(session, f"{_MAST}/api/v0/invoke", params={"request": json.dumps({**request, "format": "json"})})
-    rows = response.json()["data"] if response is not None else []
+    params = {"request": json.dumps({**request, "format": "json"})}
+    rows = rows_of(lambda: get_file(session, f"{_MAST}/api/v0/invoke", params=params), "data")
     # TESS sees red light: a star is up to 1.5 mag brighter there than in Gaia G.
     rows = [r for r in rows if r["Tmag"] is not None and -1.8 < r["Tmag"] - g_mag < 0.5]
     if not rows:
@@ -92,15 +109,15 @@ def fetch_star(star: dict[str, Any], out: Path, max_sectors: int, bin_seconds: f
         if match is None:
             return {**record, "sectors": 0}
         place = {"ra": star["ra"], "dec": star["dec"]}
-        listing = _get(session, f"{_MAST}/tesscut/api/v0.1/sector", params=place)
-        sectors = sorted({int(r["sector"]) for r in listing.json()["results"]}) if listing is not None else []
+        listing = rows_of(lambda: get_file(session, f"{_MAST}/tesscut/api/v0.1/sector", params=place), "results")
+        sectors = sorted({int(r["sector"]) for r in listing})
         if len(sectors) > max_sectors:
             # Spread the choice over the whole mission: the outer orbit needs a long baseline.
             sectors = [sectors[i] for i in np.unique(np.linspace(0, len(sectors) - 1, max_sectors).round().astype(int))]
         curves: dict[str, np.ndarray] = {}
         for sector in sectors:
             for url in light_curve_urls(match["tic"], sector):
-                response = _get(session, url)
+                response = get_file(session, url)
                 if response is None:
                     continue
                 times, flux = read_light_curve(response.content, bin_seconds)

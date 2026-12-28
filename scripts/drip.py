@@ -475,19 +475,14 @@ def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, worker
             print(f"{orbit['source_id']}: {error!r}")
             return None
 
-    searched = found = failed = 0
+    searched = found = 0
+    failed = []
     with ThreadPoolExecutor(workers) as pool:
         for orbit, reply in zip(batch, pool.map(fetch, batch), strict=True):
             source_id = orbit["source_id"]
             path = curves / f"{source_id}.npz"
             if reply is None:
-                failed += 1
-                state = "failed" if orbit["tries"] + 1 >= _TRIES else None
-                db.execute(
-                    "UPDATE stars SET tries = tries + 1, state = COALESCE(?, state) WHERE source_id = ?",
-                    (state, source_id),
-                )
-                db.commit()
+                failed.append(orbit)
                 continue
             rows = survey_star((orbit, path)) if path.exists() else []
             state = record(db, orbit, rows, curves, today)
@@ -502,7 +497,16 @@ def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, worker
             if state != "find" and not triple:
                 path.unlink(missing_ok=True)
     if failed:
-        notes.append(f"{failed} stars not fetched")
+        notes.append(f"{len(failed)} stars not fetched")
+    # When most stars fail, the archive is down. That must not remove good stars from the queue.
+    if 2 * len(failed) <= len(batch):
+        for orbit in failed:
+            given_up = "failed" if orbit["tries"] + 1 >= _TRIES else None
+            db.execute(
+                "UPDATE stars SET tries = tries + 1, state = COALESCE(?, state) WHERE source_id = ?",
+                (given_up, orbit["source_id"]),
+            )
+        db.commit()
     examine(db, curves)
     examine_triples(db, curves)
     note = "; ".join(notes)
@@ -510,7 +514,7 @@ def run(db: sqlite3.Connection, folder: Path, count: int, vet_count: int, worker
     db.commit()
     print(f"{searched} stars searched, {found} finds. {note}")
     confirm(db)
-    if batch and failed == len(batch):
+    if batch and len(failed) == len(batch):
         raise SystemExit("No star could be fetched.")
 
 
